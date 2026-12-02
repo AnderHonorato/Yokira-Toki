@@ -91,15 +91,15 @@ function extrairLinks(html: string, base: string, hosts: string[], termo: string
     return encontrados;
 }
 function extrairLinksAnimes(html: string, base: string, hosts: string[], consulta: string): { titulo: string; url: string }[] {
-    const nome = normalize(consulta.replace(/\\b(?:epis[oó]dio|ep)\\.?\\s*\\d+\\b/gi, ' ').replace(/\\b(?:dublado|legendado|dual[ -]?audio)\\b/gi, ' '));
+    const nome = normalize(consulta.replace(/\b(?:epis[oó]dio|ep)\.?\s*\d+\b/gi, ' ').replace(/\b(?:dublado|legendado|dual[ -]?audio)\b/gi, ' '));
     const tokens = nome.split(' ').filter(x => x.length > 1);
     const encontrados: { titulo: string; url: string }[] = [];
-    for (const m of html.matchAll(/<a\\b([^>]*?)>([\\s\\S]*?)<\\/a>/gi)) {
-        const href = /\\b(?:href|data-href)=["']([^"']+)["']/i.exec(m[1])?.[1];
+    for (const m of html.matchAll(/<a\b([^>]*?)>([\s\S]*?)<\/a>/gi)) {
+        const href = /\b(?:href|data-href)=["']([^"']+)["']/i.exec(m[1])?.[1];
         if (!href) continue;
         const url = safePageUrl(href, base, hosts);
-        if (!url || !/\\/(?:anime|animes|serie|series)\\//i.test(new URL(url).pathname)) continue;
-        const titulo = plain(m[2]) || plain(/\\btitle=["']([^"']+)["']/i.exec(m[1])?.[1] || '');
+        if (!url || !/(?:^|\/)(?:anime|animes|serie|series)\//i.test(new URL(url).pathname)) continue;
+        const titulo = plain(m[2]) || plain(/\btitle=["']([^"']+)["']/i.exec(m[1])?.[1] || '');
         const alvo = normalize(titulo + ' ' + new URL(url).pathname);
         if (!titulo || (tokens.length && !tokens.every(t => alvo.includes(t)))) continue;
         if (!encontrados.some(x => x.url === url)) encontrados.push({ titulo, url });
@@ -108,18 +108,18 @@ function extrairLinksAnimes(html: string, base: string, hosts: string[], consult
     return encontrados;
 }
 function extrairEpisodios(html: string, base: string, hosts: string[], consulta: string): { titulo: string; url: string }[] {
-    const numero = /\\b(?:epis[oó]dio|ep)\\.?\\s*(\\d+)\\b/i.exec(consulta)?.[1];
+    const numero = /\b(?:epis[oó]dio|ep)\.?\s*(\d+)\b/i.exec(consulta)?.[1];
     const encontrados: { titulo: string; url: string }[] = [];
-    for (const m of html.matchAll(/<a\\b([^>]*?)>([\\s\\S]*?)<\\/a>/gi)) {
-        const href = /\\b(?:href|data-href)=["']([^"']+)["']/i.exec(m[1])?.[1];
+    for (const m of html.matchAll(/<a\b([^>]*?)>([\s\S]*?)<\/a>/gi)) {
+        const href = /\b(?:href|data-href)=["']([^"']+)["']/i.exec(m[1])?.[1];
         if (!href) continue;
         const url = safePageUrl(href, base, hosts);
-        if (!url || !/\\/(?:episodio|episode|video)\\//i.test(new URL(url).pathname)) continue;
-        const titulo = plain(m[2]) || plain(/\\btitle=["']([^"']+)["']/i.exec(m[1])?.[1] || '');
+        if (!url || !/(?:^|\/)(?:episodio|episode|video)\//i.test(new URL(url).pathname)) continue;
+        const titulo = plain(m[2]) || plain(/\btitle=["']([^"']+)["']/i.exec(m[1])?.[1] || '');
         if (!titulo) continue;
         if (numero) {
             const texto = normalize(titulo + ' ' + new URL(url).pathname);
-            const padrao = new RegExp('(?:episodio|ep)[ -]?' + numero + '(?:\\\\D|$)|(?:^|\\\\D)' + numero + '(?:\\\\D|$)');
+            const padrao = new RegExp('(?:episodio|ep)[ -]?' + numero + '(?:\\D|$)|(?:^|\\D)' + numero + '(?:\\D|$)');
             if (!padrao.test(texto)) continue;
         }
         if (!encontrados.some(x => x.url === url)) encontrados.push({ titulo, url });
