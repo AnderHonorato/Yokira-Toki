@@ -1,0 +1,27 @@
+name: Preparar Yokira-Toki
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar a versao confirmada
+        run: |
+          set -euo pipefail
+          cat .yokira-real/patch-*.txt > /tmp/yokira.patch
+          curl -fsSL --retry 3 https://github.com/AnderHonorato/Yokira-2.0/archive/25afce82e1983f6add6397ea7a946a39ba673f0b.tar.gz -o /tmp/yokira.tar.gz
+          mkdir -p /tmp/yokira-base
+          tar -xzf /tmp/yokira.tar.gz -C /tmp/yokira-base --strip-components=2 --wildcards "*/versao-sites/*"
+          cp -a /tmp/yokira-base/. .
+          git apply /tmp/yokira.patch
+          rm -rf .yokira-real .yokira-copia .yokira-ajustes .yokira-bootstrap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Copiar versao-sites e adaptar player"
+          git push
