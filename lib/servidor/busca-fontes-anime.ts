@@ -1,14 +1,16 @@
 const PROVEDORES = [
-    { id: 'superanimes', nome: 'SuperAnimes', dominios: ['superanimes.org', 'superanimes.com.br'] },
-    { id: 'redecanais', nome: 'RedeCanais', dominios: ['redecanais.now'] },
+    { nome: 'SuperAnimes', dominios: ['superanimes.org', 'superanimes.com.br'] },
+    { nome: 'RedeCanais', dominios: ['redecanais.now'] },
 ] as const;
 
 export type ResultadoFonteAnime = { provedor: string; titulo: string; url: string; resumo: string };
 
 function decodificarHtml(valor: string): string {
-    return valor.replace(/&amp;/g, '&').replace(/&#x([\da-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
-        .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
-        .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    return valor.replace(/&amp;/g, '&').replace(/&#x([\da-f]+);/gi, (_, n: string) => {
+        const codigo = parseInt(n, 16); return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : '';
+    }).replace(/&#(\d+);/g, (_, n: string) => {
+        const codigo = Number(n); return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : '';
+    }).replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 }
 function textoHtml(valor: string): string {
     return decodificarHtml(valor.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
@@ -30,15 +32,17 @@ function urlResultado(href: string, dominios: readonly string[]): string | null 
 
 /** Lê somente resultados públicos do índice de busca. Não visita páginas de episódios nem extrai mídia. */
 export function analisarResultadosBusca(html: string, dominios: readonly string[], provedor: string): ResultadoFonteAnime[] {
+    const ancoras = [...html.matchAll(/<a\b([^>]*class=["'][^"']*result__a[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi)];
     const resultados: ResultadoFonteAnime[] = [];
-    const blocos = html.match(/<div[^>]+class=["'][^"']*result[^"']*["'][^>]*>[\s\S]*?(?=<div[^>]+class=["'][^"']*result[^"']*["']|$)/gi) || [];
-    for (const bloco of blocos) {
-        const ancora = bloco.match(/<a\b([^>]*class=["'][^"']*result__a[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i);
-        if (!ancora) continue;
+    for (let i = 0; i < ancoras.length; i++) {
+        const ancora = ancoras[i];
         const href = /\bhref=["']([^"']+)["']/i.exec(ancora[1])?.[1];
         const url = href ? urlResultado(href, dominios) : null;
         if (!url) continue;
-        const resumo = bloco.match(/<(?:a|div)[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|div)>/i)?.[1] || '';
+        const inicio = (ancora.index || 0) + ancora[0].length;
+        const fim = ancoras[i + 1]?.index ?? Math.min(html.length, inicio + 5000);
+        const trecho = html.slice(inicio, fim);
+        const resumo = trecho.match(/<(?:a|div|span)[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|div|span)>/i)?.[1] || '';
         const titulo = textoHtml(ancora[2]);
         if (!titulo) continue;
         resultados.push({ provedor, titulo: titulo.slice(0, 240), url, resumo: textoHtml(resumo).slice(0, 500) });
