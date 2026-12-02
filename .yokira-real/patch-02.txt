@@ -1,0 +1,21 @@
+adding:16px 12px; } }
++
++.editor-fontes-guia{margin:16px 0;padding:14px 16px;border:1px solid #494054;border-radius:9px;background:#18131f;color:#bcb4ca;font-size:13px;line-height:1.65}
++.editor-fontes-guia summary{color:#d8c2f2;font-weight:600;cursor:pointer}
++.editor-fontes-guia summary:focus-visible,.editor-fontes-guia a:focus-visible{outline:2px solid #c0a4fb;outline-offset:3px}
++.editor-fontes-guia div{padding-top:10px}.editor-fontes-guia p{margin:8px 0}.editor-fontes-guia ul{margin:8px 0;padding-left:22px}.editor-fontes-guia a{color:#c9a9ed;text-decoration:underline;text-underline-offset:3px}
++@media(max-width:640px){.editor-fontes-guia{padding:12px;font-size:12px}}
+diff --git a/app/componentes/reproducao.tsx b/app/componentes/reproducao.tsx
+index 7109d66..78e870e 100644
+--- a/app/componentes/reproducao.tsx
++++ b/app/componentes/reproducao.tsx
+@@ -45,6 +45,7 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
+  const atual=episodios.find(item=>item.id===episodioId);
+  const fontes=atual?.fontes?.filter(item=>item.ativo)|| (atual?.videoUrl?[{id:'principal',nome:'Servidor principal',tipo:'direto' as const,url:atual.videoUrl,ordem:1,ativo:true}]:[]);
+  const fonte=fontes.find(item=>item.id===escolha)||fontes[0];
++ const hostFonte=(()=>{try{return fonte?new URL(fonte.url).hostname:'';}catch{return '';}})();
+  useAtividadeVideo(String(usuario?.id||''),atual?.id,!!atual&&!erro&&!carregando&&(fonte?.tipo==='direto'||incorporado===fonte?.id));
+  const proximo=episodios[episodios.findIndex(item=>item.id===episodioId)+1];
+  async function salvar(segundos:number){
+@@ -62,7 +63,7 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
+    <section className="fontes-player" aria-label="Escolher player"><div><h2>Escolh
