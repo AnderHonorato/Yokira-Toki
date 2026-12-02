@@ -1,6 +1,6 @@
 type Provedor = {
     id: string; nome: string; hosts: string[]; caminhoBusca: (termo: string) => string;
-    caminhoPublico: string; tipo: 'busca' | 'lista-episodios';
+    caminhoPublico: string; tipo: 'busca' | 'lista-episodios' | 'anime-episodios';
 };
 export type ResultadoFonteAnime = {
     provedor: string; titulo: string; url: string; embedUrl: string | null;
@@ -9,8 +9,8 @@ export type ResultadoFonteAnime = {
 const PROVEDORES: Provedor[] = [
     { id: 'superanimes', nome: 'SuperAnimes', hosts: ['superanimes.cyou'], caminhoBusca: () => '/lista-de-episodios/', caminhoPublico: 'https://superanimes.cyou/lista-de-episodios/', tipo: 'lista-episodios' },
     { id: 'animesbrasil', nome: 'Animes Brasil', hosts: ['animesbrasil.app', 'www.animesbrasil.app'], caminhoBusca: () => '/episodios', caminhoPublico: 'https://animesbrasil.app/episodios', tipo: 'lista-episodios' },
-    { id: 'animesonlinecc', nome: 'AnimesOnlineCC', hosts: ['animesonlinecc.to', 'www.animesonlinecc.to'], caminhoBusca: termo => '/?s=' + encodeURIComponent(termo), caminhoPublico: 'https://animesonlinecc.to/', tipo: 'busca' },
-    { id: 'animesdigital', nome: 'AnimesDigital', hosts: ['animesdigital.org', 'www.animesdigital.org'], caminhoBusca: termo => '/?s=' + encodeURIComponent(termo), caminhoPublico: 'https://animesdigital.org/', tipo: 'busca' },
+    { id: 'animesonlinecc', nome: 'AnimesOnlineCC', hosts: ['animesonlinecc.to', 'www.animesonlinecc.to'], caminhoBusca: termo => '/?s=' + encodeURIComponent(termo), caminhoPublico: 'https://animesonlinecc.to/', tipo: 'anime-episodios' },
+    { id: 'animesdigital', nome: 'AnimesDigital', hosts: ['animesdigital.org', 'www.animesdigital.org'], caminhoBusca: termo => '/?s=' + encodeURIComponent(termo), caminhoPublico: 'https://animesdigital.org/', tipo: 'anime-episodios' },
 ];
 const UA = 'YokiraToki/2.0 (+public anime source discovery)';
 const MAX_HTML = 900_000;
@@ -90,6 +90,44 @@ function extrairLinks(html: string, base: string, hosts: string[], termo: string
     }
     return encontrados;
 }
+function extrairLinksAnimes(html: string, base: string, hosts: string[], consulta: string): { titulo: string; url: string }[] {
+    const nome = normalize(consulta.replace(/\\b(?:epis[oó]dio|ep)\\.?\\s*\\d+\\b/gi, ' ').replace(/\\b(?:dublado|legendado|dual[ -]?audio)\\b/gi, ' '));
+    const tokens = nome.split(' ').filter(x => x.length > 1);
+    const encontrados: { titulo: string; url: string }[] = [];
+    for (const m of html.matchAll(/<a\\b([^>]*?)>([\\s\\S]*?)<\\/a>/gi)) {
+        const href = /\\b(?:href|data-href)=["']([^"']+)["']/i.exec(m[1])?.[1];
+        if (!href) continue;
+        const url = safePageUrl(href, base, hosts);
+        if (!url || !/\\/(?:anime|animes|serie|series)\\//i.test(new URL(url).pathname)) continue;
+        const titulo = plain(m[2]) || plain(/\\btitle=["']([^"']+)["']/i.exec(m[1])?.[1] || '');
+        const alvo = normalize(titulo + ' ' + new URL(url).pathname);
+        if (!titulo || (tokens.length && !tokens.every(t => alvo.includes(t)))) continue;
+        if (!encontrados.some(x => x.url === url)) encontrados.push({ titulo, url });
+        if (encontrados.length >= 4) break;
+    }
+    return encontrados;
+}
+function extrairEpisodios(html: string, base: string, hosts: string[], consulta: string): { titulo: string; url: string }[] {
+    const numero = /\\b(?:epis[oó]dio|ep)\\.?\\s*(\\d+)\\b/i.exec(consulta)?.[1];
+    const encontrados: { titulo: string; url: string }[] = [];
+    for (const m of html.matchAll(/<a\\b([^>]*?)>([\\s\\S]*?)<\\/a>/gi)) {
+        const href = /\\b(?:href|data-href)=["']([^"']+)["']/i.exec(m[1])?.[1];
+        if (!href) continue;
+        const url = safePageUrl(href, base, hosts);
+        if (!url || !/\\/(?:episodio|episode|video)\\//i.test(new URL(url).pathname)) continue;
+        const titulo = plain(m[2]) || plain(/\\btitle=["']([^"']+)["']/i.exec(m[1])?.[1] || '');
+        if (!titulo) continue;
+        if (numero) {
+            const texto = normalize(titulo + ' ' + new URL(url).pathname);
+            const padrao = new RegExp('(?:episodio|ep)[ -]?' + numero + '(?:\\\\D|$)|(?:^|\\\\D)' + numero + '(?:\\\\D|$)');
+            if (!padrao.test(texto)) continue;
+        }
+        if (!encontrados.some(x => x.url === url)) encontrados.push({ titulo, url });
+        if (encontrados.length >= 12) break;
+    }
+    return encontrados;
+}
+
 /** Retorna somente o iframe publicado na própria página do episódio; nunca abre o iframe nem extrai streams. */
 export function extrairPlayerPublicado(html: string, paginaUrl: string): string | null {
     const candidatos: string[] = [];
@@ -118,8 +156,17 @@ async function consultar(provedor: Provedor, consulta: string, buscar: typeof fe
     const base = provedor.caminhoPublico;
     const urlBusca = new URL(provedor.caminhoBusca(consulta), base).href;
     const html = await baixar(urlBusca, provedor.hosts, buscar);
-    const links = extrairLinks(html, urlBusca, provedor.hosts, consulta);
-    const resultados = await Promise.allSettled(links.slice(0, 6).map(async item => {
+    let links = extrairLinks(html, urlBusca, provedor.hosts, consulta);
+    if (provedor.tipo === 'anime-episodios') {
+        const animes = extrairLinksAnimes(html, urlBusca, provedor.hosts, consulta);
+        const listas = await Promise.allSettled(animes.map(async anime => {
+            const paginaAnime = await baixar(anime.url, provedor.hosts, buscar);
+            return extrairEpisodios(paginaAnime, anime.url, provedor.hosts, consulta);
+        }));
+        links = [...links, ...listas.flatMap(r => r.status === 'fulfilled' ? r.value : [])]
+            .filter((item, i, all) => all.findIndex(x => x.url === item.url) === i);
+    }
+    const resultados = await Promise.allSettled(links.slice(0, 8).map(async item => {
         const pagina = await baixar(item.url, provedor.hosts, buscar);
         const embedUrl = extrairPlayerPublicado(pagina, item.url);
         return { provedor: provedor.nome, titulo: item.titulo, url: item.url, embedUrl, resumo: embedUrl ? 'Player oficial publicado na página do episódio.' : 'A página não publicou um iframe identificável.', estado: embedUrl ? 'incorporavel' as const : 'somente-origem' as const };
