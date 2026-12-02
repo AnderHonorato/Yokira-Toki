@@ -1,66 +1,125 @@
-const PROVEDORES = [
-    { nome: 'SuperAnimes', dominios: ['superanimes.org', 'superanimes.com.br'] },
-    { nome: 'RedeCanais', dominios: ['redecanais.now'] },
-] as const;
-
-export type ResultadoFonteAnime = { provedor: string; titulo: string; url: string; resumo: string };
-
-function decodificarHtml(valor: string): string {
-    return valor.replace(/&amp;/g, '&').replace(/&#x([\da-f]+);/gi, (_, n: string) => {
-        const codigo = parseInt(n, 16); return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : '';
-    }).replace(/&#(\d+);/g, (_, n: string) => {
-        const codigo = Number(n); return codigo <= 0x10ffff ? String.fromCodePoint(codigo) : '';
-    }).replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+type Provedor = {
+    id: string; nome: string; hosts: string[]; caminhoBusca: (termo: string) => string;
+    caminhoPublico: string; tipo: 'busca' | 'lista-episodios';
+};
+export type ResultadoFonteAnime = {
+    provedor: string; titulo: string; url: string; embedUrl: string | null;
+    resumo: string; estado: 'incorporavel' | 'somente-origem';
+};
+const PROVEDORES: Provedor[] = [
+    { id: 'superanimes', nome: 'SuperAnimes', hosts: ['superanimes.cyou'], caminhoBusca: () => '/lista-de-episodios/', caminhoPublico: 'https://superanimes.cyou/lista-de-episodios/', tipo: 'lista-episodios' },
+    { id: 'animesbrasil', nome: 'Animes Brasil', hosts: ['animesbrasil.app', 'www.animesbrasil.app'], caminhoBusca: () => '/episodios', caminhoPublico: 'https://animesbrasil.app/episodios', tipo: 'lista-episodios' },
+    { id: 'animesonlinecc', nome: 'AnimesOnlineCC', hosts: ['animesonlinecc.to', 'www.animesonlinecc.to'], caminhoBusca: termo => '/?s=' + encodeURIComponent(termo), caminhoPublico: 'https://animesonlinecc.to/', tipo: 'busca' },
+    { id: 'animesdigital', nome: 'AnimesDigital', hosts: ['animesdigital.org', 'www.animesdigital.org'], caminhoBusca: termo => '/?s=' + encodeURIComponent(termo), caminhoPublico: 'https://animesdigital.org/', tipo: 'busca' },
+];
+const UA = 'YokiraToki/2.0 (+public anime source discovery)';
+const MAX_HTML = 900_000;
+function decodeHtml(v: string): string {
+    return v.replace(/&amp;/g, '&').replace(/&#x([\da-f]+);/gi, (_, n: string) => String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))))
+        .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Math.min(0x10ffff, Number(n))))
+        .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .replace(/&nbsp;/g, ' ');
 }
-function textoHtml(valor: string): string {
-    return decodificarHtml(valor.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim();
+function plain(v: string): string { return decodeHtml(v.replace(/<script\b[\s\S]*?<\/script>/gi, ' ').replace(/<style\b[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')).trim(); }
+function normalize(v: string): string {
+    return plain(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
-function urlResultado(href: string, dominios: readonly string[]): string | null {
+function safePageUrl(raw: string, base: string, hosts: string[]): string | null {
     try {
-        let url = new URL(decodificarHtml(href), 'https://html.duckduckgo.com');
-        if (url.hostname.endsWith('duckduckgo.com')) {
-            const destino = url.searchParams.get('uddg');
-            if (!destino) return null;
-            url = new URL(destino);
-        }
-        const host = url.hostname.toLowerCase().replace(/^www\./, '');
-        if (url.protocol !== 'https:' || url.username || url.password || !dominios.some(d => host === d || host.endsWith('.' + d))) return null;
-        url.hash = '';
-        return url.href;
+        const u = new URL(decodeHtml(raw), base);
+        const host = u.hostname.toLowerCase().replace(/^www\./, '');
+        if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443') ||
+            !hosts.some(h => host === h.replace(/^www\./, '') || host.endsWith('.' + h.replace(/^www\./, '')))) return null;
+        u.hash = '';
+        return u.href;
     } catch { return null; }
 }
-
-/** Lê somente resultados públicos do índice de busca. Não visita páginas de episódios nem extrai mídia. */
-export function analisarResultadosBusca(html: string, dominios: readonly string[], provedor: string): ResultadoFonteAnime[] {
-    const ancoras = [...html.matchAll(/<a\b([^>]*class=["'][^"']*result__a[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi)];
-    const resultados: ResultadoFonteAnime[] = [];
-    for (let i = 0; i < ancoras.length; i++) {
-        const ancora = ancoras[i];
-        const href = /\bhref=["']([^"']+)["']/i.exec(ancora[1])?.[1];
-        const url = href ? urlResultado(href, dominios) : null;
-        if (!url) continue;
-        const inicio = (ancora.index || 0) + ancora[0].length;
-        const fim = ancoras[i + 1]?.index ?? Math.min(html.length, inicio + 5000);
-        const trecho = html.slice(inicio, fim);
-        const resumo = trecho.match(/<(?:a|div|span)[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|div|span)>/i)?.[1] || '';
-        const titulo = textoHtml(ancora[2]);
-        if (!titulo) continue;
-        resultados.push({ provedor, titulo: titulo.slice(0, 240), url, resumo: textoHtml(resumo).slice(0, 500) });
-    }
-    return resultados.filter((item, i, lista) => lista.findIndex(x => x.url === item.url) === i).slice(0, 8);
+function safeEmbedUrl(raw: string, base: string): string | null {
+    try {
+        const u = new URL(decodeHtml(raw), base);
+        const host = u.hostname.toLowerCase().replace(/\.$/, '');
+        const parts = host.split('.').map(Number);
+        const ipv4 = /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host);
+        const privateIp = ipv4 && (parts[0] === 0 || parts[0] === 10 || parts[0] === 127 || parts[0] >= 224 ||
+            (parts[0] === 169 && parts[1] === 254) || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+            (parts[0] === 192 && parts[1] === 168));
+        if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443') ||
+            !host.includes('.') || host === 'localhost' || host.endsWith('.local') || privateIp) return null;
+        u.hash = '';
+        return u.href;
+    } catch { return null; }
 }
-
+async function baixar(url: string, hosts: string[], buscar: typeof fetch): Promise<string> {
+    const resposta = await buscar(url, { headers: { Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'pt-BR,pt;q=0.9', 'User-Agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
+    const final = new URL(resposta.url || url);
+    const host = final.hostname.toLowerCase().replace(/^www\./, '');
+    if (!hosts.some(h => host === h.replace(/^www\./, '') || host.endsWith('.' + h.replace(/^www\./, ''))))
+        throw new Error('O provedor redirecionou para um domínio não reconhecido.');
+    if (!resposta.ok) throw new Error('O provedor respondeu HTTP ' + resposta.status + '.');
+    const html = (await resposta.text()).slice(0, MAX_HTML);
+    return html;
+}
+function extrairLinks(html: string, base: string, hosts: string[], termo: string): { titulo: string; url: string }[] {
+    const encontrados: { titulo: string; url: string }[] = [];
+    const tokens = normalize(termo).split(' ').filter(x => x.length > 1);
+    const anchors = [...html.matchAll(/<a\b([^>]*?)>([\s\S]*?)<\/a>/gi)];
+    for (const m of anchors) {
+        const attrs = m[1];
+        const href = /\b(?:href|data-href)=["']([^"']+)["']/i.exec(attrs)?.[1];
+        if (!href) continue;
+        const url = safePageUrl(href, base, hosts);
+        if (!url || url === base || new URL(url).pathname === '/') continue;
+        const titulo = plain(m[2]) || plain(/\btitle=["']([^"']+)["']/i.exec(attrs)?.[1] || '');
+        if (titulo.length < 3 || titulo.length > 260) continue;
+        const path = new URL(url).pathname.toLowerCase();
+        if (!/(episod|episode|video|watch|assistir)/i.test(path + ' ' + titulo)) continue;
+        const haystack = normalize(titulo + ' ' + path);
+        if (tokens.length && !tokens.every(t => haystack.includes(t))) continue;
+        if (!encontrados.some(x => x.url === url)) encontrados.push({ titulo, url });
+        if (encontrados.length >= 10) break;
+    }
+    return encontrados;
+}
+/** Retorna somente o iframe publicado na própria página do episódio; nunca abre o iframe nem extrai streams. */
+export function extrairPlayerPublicado(html: string, paginaUrl: string): string | null {
+    const candidatos: string[] = [];
+    const blocos = [...html.matchAll(/<(?:div|li|section)\b([^>]*(?:id|class)=["'][^"']*(?:option-|player|server|tab)[^"']*["'][^>]*)>([\s\S]*?)(?=<(?:div|li|section)\b[^>]*(?:id|class)=["'][^"']*(?:option-|player|server|tab)[^"']*["']|$)/gi)];
+    for (const bloco of blocos) {
+        const attrs = bloco[1];
+        const direto = /\b(?:src|data-src|data-litespeed-src)=["']([^"']+)["']/i.exec(attrs)?.[1];
+        if (direto) candidatos.push(direto);
+        const frames = [...bloco[2].matchAll(/<iframe\b([^>]*)>/gi)];
+        for (const frame of frames) {
+            const src = /\b(?:src|data-src|data-litespeed-src)=["']([^"']+)["']/i.exec(frame[1])?.[1];
+            if (src) candidatos.push(src);
+        }
+    }
+    for (const frame of html.matchAll(/<iframe\b([^>]*)>/gi)) {
+        const src = /\b(?:src|data-src|data-litespeed-src)=["']([^"']+)["']/i.exec(frame[1])?.[1];
+        if (src) candidatos.push(src);
+    }
+    for (const candidate of candidatos) {
+        const embed = safeEmbedUrl(candidate, paginaUrl);
+        if (embed && embed !== paginaUrl) return embed;
+    }
+    return null;
+}
+async function consultar(provedor: Provedor, consulta: string, buscar: typeof fetch): Promise<ResultadoFonteAnime[]> {
+    const base = provedor.caminhoPublico;
+    const urlBusca = new URL(provedor.caminhoBusca(consulta), base).href;
+    const html = await baixar(urlBusca, provedor.hosts, buscar);
+    const links = extrairLinks(html, urlBusca, provedor.hosts, consulta);
+    const resultados = await Promise.allSettled(links.slice(0, 6).map(async item => {
+        const pagina = await baixar(item.url, provedor.hosts, buscar);
+        const embedUrl = extrairPlayerPublicado(pagina, item.url);
+        return { provedor: provedor.nome, titulo: item.titulo, url: item.url, embedUrl, resumo: embedUrl ? 'Player oficial publicado na página do episódio.' : 'A página não publicou um iframe identificável.', estado: embedUrl ? 'incorporavel' as const : 'somente-origem' as const };
+    }));
+    return resultados.flatMap(r => r.status === 'fulfilled' ? [r.value] : []);
+}
 export async function buscarFontesAnime(consulta: string, buscar: typeof fetch = fetch): Promise<ResultadoFonteAnime[]> {
     const termo = consulta.trim().replace(/\s+/g, ' ').slice(0, 120);
     if (termo.length < 2) throw new Error('Digite o nome do anime ou episódio para pesquisar.');
-    const tarefas = PROVEDORES.map(async provedor => {
-        const dominio = provedor.dominios.map(d => 'site:' + d).join(' OR ');
-        const url = 'https://html.duckduckgo.com/html/?' + new URLSearchParams({ q: termo + ' ' + dominio, kl: 'br-pt' });
-        const resposta = await buscar(url, { headers: { 'Accept': 'text/html', 'Accept-Language': 'pt-BR,pt;q=0.9', 'User-Agent': 'YokiraToki/1.0 (+public source discovery)' }, signal: AbortSignal.timeout(7000) });
-        if (!resposta.ok) throw new Error('Busca temporariamente indisponível.');
-        const html = (await resposta.text()).slice(0, 600_000);
-        return analisarResultadosBusca(html, provedor.dominios, provedor.nome);
-    });
-    const resultados = await Promise.allSettled(tarefas);
-    return resultados.flatMap(item => item.status === 'fulfilled' ? item.value : []);
+    const respostas = await Promise.allSettled(PROVEDORES.map(p => consultar(p, termo, buscar)));
+    return respostas.flatMap(r => r.status === 'fulfilled' ? r.value : [])
+        .filter((item, i, all) => all.findIndex(x => x.url === item.url) === i).slice(0, 24);
 }
