@@ -45,7 +45,6 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
  const atual=episodios.find(item=>item.id===episodioId);
  const fontes=atual?.fontes?.filter(item=>item.ativo)|| (atual?.videoUrl?[{id:'principal',nome:'Servidor principal',tipo:'direto' as const,url:atual.videoUrl,ordem:1,ativo:true}]:[]);
  const fonte=fontes.find(item=>item.id===escolha)||fontes[0];
- const hostFonte=(()=>{try{return fonte?new URL(fonte.url).hostname:'';}catch{return '';}})();
  useAtividadeVideo(String(usuario?.id||''),atual?.id,!!atual&&!erro&&!carregando&&(fonte?.tipo==='direto'||incorporado===fonte?.id));
  const proximo=episodios[episodios.findIndex(item=>item.id===episodioId)+1];
  async function salvar(segundos:number){
@@ -63,7 +62,7 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
    <section className="fontes-player" aria-label="Escolher player"><div><h2>Escolha o player</h2><p>{fontes.length} {fontes.length===1?'opção disponível':'opções disponíveis'} para este vídeo.</p></div><div className="fontes-player-opcoes">{fontes.map(item=><button key={item.id} className="button" aria-pressed={fonte?.id===item.id} onClick={()=>{setEscolha(item.id);setIncorporado('');}}><strong>{item.nome}</strong><small>{item.tipo==='drive'?'Google Drive':item.tipo==='incorporado'?'Player incorporado':'Player Yokira'}</small></button>)}</div></section>
    {fonte?.tipo==='direto'?<Player key={episodioId+fonte.id} url={fonte.url} titulo={atual.titulo} poster={atual.poster} idioma={idioma}
     inicio={posicoes[chavePosicao]??progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos??0} onProgresso={segundos=>void salvar(segundos)}/>:fonte&&<div className="fontes-player-externo">
-    {incorporado===fonte.id?<iframe key={episodioId+fonte.id} src={fonte.url} title={atual.titulo+' — '+fonte.nome} loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" referrerPolicy="strict-origin-when-cross-origin" allow="fullscreen; encrypted-media; picture-in-picture" allowFullScreen/>:<div className="fontes-player-carregar"><h3>{fonte.nome}</h3><p>O player externo vem de <strong>{hostFonte||'provedor externo'}</strong> e só será carregado após seu toque.</p><button className="button button-primary" onClick={()=>setIncorporado(fonte.id)}>Carregar {fonte.nome}</button></div>}
+    {incorporado===fonte.id?<iframe key={episodioId+fonte.id} src={fonte.url} title={atual.titulo+' — '+fonte.nome} sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" referrerPolicy="no-referrer" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen/>:<div className="fontes-player-carregar"><h3>{fonte.nome}</h3><p>Abra este player para assistir pelo provedor selecionado.</p><button className="button button-primary" onClick={()=>setIncorporado(fonte.id)}>Carregar {fonte.nome}</button></div>}
     <p>A retomada automática funciona no player Yokira. <a href={fonte.url} target="_blank" rel="noopener noreferrer">Abrir no provedor</a></p>
    </div>}
    {erroProgresso&&<p role="status">{erroProgresso}</p>}
