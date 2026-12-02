@@ -1,0 +1,42 @@
+oes/url-embed.test.ts
+@@ -0,0 +1,26 @@
++import { describe, expect, it } from 'vitest';
++import { ErroDeValidacao } from './erro-validacao';
++import { normalizarUrlDeEmbed, validarUrlDeEmbed } from './url-embed';
++
++describe('URLs de player externo', () => {
++  it('aceita embed de Blogger e YouTube', () => {
++    expect(normalizarUrlDeEmbed('https://www.blogger.com/video.g?token=abc')).toBe(
++      'https://www.blogger.com/video.g?token=abc'
++    );
++    expect(normalizarUrlDeEmbed('https://www.youtube-nocookie.com/embed/abcdefghijk')).toBe(
++      'https://www.youtube-nocookie.com/embed/abcdefghijk'
++    );
++  });
++
++  it('rejeita página comum, host parecido e protocolo inseguro', () => {
++    expect(normalizarUrlDeEmbed('https://www.blogger.com/')).toBeNull();
++    expect(normalizarUrlDeEmbed('https://www.blogger.com.example.org/video.g')).toBeNull();
++    expect(normalizarUrlDeEmbed('http://www.blogger.com/video.g')).toBeNull();
++    expect(normalizarUrlDeEmbed('javascript:alert(1)')).toBeNull();
++  });
++
++  it('limpa campo vazio e valida links informados', () => {
++    expect(validarUrlDeEmbed('  ')).toBeNull();
++    expect(() => validarUrlDeEmbed('https://example.org/video')).toThrow(ErroDeValidacao);
++  });
++});
+diff --git a/src/lib/validacoes/url-embed.ts b/src/lib/validacoes/url-embed.ts
+new file mode 100644
+index 0000000..103fd5a
+--- /dev/null
++++ b/src/lib/validacoes/url-embed.ts
+@@ -0,0 +1,48 @@
++import { ErroDeValidacao } from './erro-validacao';
++
++// Apenas players de provedores conhecidos; URLs arbitrarias poderiam carregar scripts
++// de terceiros dentro da pagina e ampliar a superficie de rastreamento.
++const CAMINHOS_PERMITIDOS: Record<string, RegExp> = {
++  'www.blogger.com': /^\/video\.g$/,
++  'www.youtube.com': /^\/embed\/[\w-]{11}$/,
++  'www.youtube
