@@ -7,6 +7,7 @@ import type { FonteEpisodio } from '../../lib/servidor/fontes-episodio';
 import { EditorFontes } from './editor-fontes';
 import { EnviarMidia } from './enviar-midia';
 import { useEnviosMidia } from './envios-midia';
+import { BuscaFontesAnime } from './busca-fontes-anime';
 
 type Acervo = { temporadas: Temporada[]; episodios: Episodio[] };
 type FormEpisodio = { id?: string; temporadaId: string; numero: string; titulo: string; sinopse: string; duracao: string; videoUrl: string; poster: string; publicado: boolean; estreiaEm: string; arquivado: boolean; fontes: FonteEpisodio[] };
