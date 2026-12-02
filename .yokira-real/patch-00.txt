@@ -1,0 +1,10 @@
+diff --git a/app/componentes/editor-fontes.tsx b/app/componentes/editor-fontes.tsx
+index 18374ea..e700a37 100644
+--- a/app/componentes/editor-fontes.tsx
++++ b/app/componentes/editor-fontes.tsx
+@@ -7,7 +7,7 @@ type Props = { fontes: FonteEpisodio[]; alterar: (atualizar: (fontes: FonteEpiso
+ export function EditorFontes({ fontes, alterar, bloqueado, onOcupado }: Props) {
+     function atualizar(id: string, campos: Partial<FonteEpisodio>) { alterar(atuais => atuais.map(fonte => fonte.id === id ? { ...fonte, ...campos } : fonte)); }
+     return <div className="editor-fontes editor-temporadas-longo">
+-        <h3>Servidores e fontes de reprodução</h3><p className="editor-temporadas-ajuda">Todas as fontes ativas aparecem para a pessoa escolher no player. Você pode oferecer seu servidor e provedores externos no mesmo episódio.</p>
++        <h3>Servidores e fontes de reprodução</h3><p className="editor-temporadas-ajuda">Todas as fontes ativas aparecem para a pessoa escolher no player. Você pode oferecer seu servidor e provedores externos no mesmo episódio.</p><details className="editor-fontes-guia"><summary>Como encontrar um link compatível</summary><div><p>Use o endereço de incorporação oficial do provedor (HTTPS), não o link da página que contém o vídeo. O Yokira não baixa nem hospeda o vídeo; o player externo só carrega depois que a pessoa toca em “Carregar”.</p><ul><li><a href="https://support.google.com/drive/answer/2423485" target="_blank" rel="noopener noreferrer">Google Drive: compartilhamento e acesso</a> — escolha “Google Drive” e cole o link /file/d/ID/view.</li><li><a href="https://developers.google.com/youtube/iframe_api_reference" target="_blank" rel="noopener noreferrer">YouTube: documentação do player incorporado</a> — use a URL /embed/ID do vídeo que você tem a
