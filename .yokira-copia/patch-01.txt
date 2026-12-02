@@ -1,0 +1,62 @@
++++ b/src/lib/componentes/admin/temporadas-e-episodios.svelte
+@@ -18,6 +18,7 @@
+     duracaoSegundos: number;
+     publicadoEm: Date;
+     miniaturaUrl: string | null;
++    urlEmbedExterno: string | null;
+     _count: { arquivos: number };
+   }
+ 
+@@ -98,6 +99,16 @@
+                     value={paraCampoLocal(episodio.publicadoEm)}
+                   />
+                 </label>
++                <label class="admin-campo admin-campo-largo">
++                  <span>Player externo (opcional)</span>
++                  <input
++                    type="url"
++                    name="urlEmbedExterno"
++                    value={episodio.urlEmbedExterno ?? ''}
++                    maxlength="2048"
++                    placeholder="Link de incorporação HTTPS do Blogger, YouTube ou Vimeo"
++                  />
++                </label>
+                 <BotaoPill variante="marca" tipo="submit">Salvar</BotaoPill>
+                 <BotaoPill variante="neutro" on:click={() => (editando = null)}>Cancelar</BotaoPill>
+               </form>
+diff --git a/src/lib/componentes/player/player-video.css b/src/lib/componentes/player/player-video.css
+index 2c81916..3f35196 100644
+--- a/src/lib/componentes/player/player-video.css
++++ b/src/lib/componentes/player/player-video.css
+@@ -91,3 +91,43 @@
+   background: var(--cor-sucesso);
+   animation: pulsar-ponto 1.6s ease-in-out infinite;
+ }
++
++
++.player-quadro-embed {
++  aspect-ratio: 16 / 9;
++}
++
++.player-embed {
++  display: block;
++  width: 100%;
++  height: 100%;
++  border: 0;
++  background: #000;
++}
++
++.player-acoes-externas {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: var(--espaco-3);
++  font-size: var(--texto-13);
++}
++
++.player-acoes-externas a {
++  color: var(--cor-marca);
++}
++
++.player-alternar-fonte {
++  align-s
