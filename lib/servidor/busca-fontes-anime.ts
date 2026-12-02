@@ -152,6 +152,41 @@ export function extrairPlayerPublicado(html: string, paginaUrl: string): string 
     }
     return null;
 }
+
+async function buscarNaWeb(provedor: Provedor, consulta: string, buscar: typeof fetch): Promise<{ titulo: string; url: string }[]> {
+    const dominio = provedor.hosts[0].replace(/^www\./, '');
+    const q = 'site:' + dominio + ' "' + consulta.slice(0, 100) + '"';
+    const motores = [
+        'https://html.duckduckgo.com/html/?' + new URLSearchParams({ q, kl: 'br-pt' }),
+        'https://www.bing.com/search?' + new URLSearchParams({ q, adlt: 'off' }),
+    ];
+    for (const motor of motores) {
+        try {
+            const resposta = await buscar(motor, { headers: { Accept: 'text/html', 'Accept-Language': 'pt-BR,pt;q=0.9', 'User-Agent': UA }, redirect: 'manual', signal: AbortSignal.timeout(7000) });
+            if (!resposta.ok || resposta.status >= 300) continue;
+            const html = (await resposta.text()).slice(0, MAX_HTML);
+            const encontrados: { titulo: string; url: string }[] = [];
+            for (const m of html.matchAll(/<a\b([^>]*?)>([\s\S]*?)<\/a>/gi)) {
+                let href = /\bhref=["']([^"']+)["']/i.exec(m[1])?.[1];
+                if (!href) continue;
+                try {
+                    const origem = new URL(decodeHtml(href), motor);
+                    if (origem.hostname.endsWith('duckduckgo.com')) href = origem.searchParams.get('uddg') || '';
+                    else if (origem.hostname.endsWith('bing.com')) continue;
+                } catch { continue; }
+                const url = safePageUrl(href, provedor.caminhoPublico, provedor.hosts);
+                if (!url || !/(?:^|\/)(?:episodio|episode|video|watch)\//i.test(new URL(url).pathname)) continue;
+                const titulo = plain(m[2]) || plain(/\btitle=["']([^"']+)["']/i.exec(m[1])?.[1] || '');
+                if (!titulo) continue;
+                if (!encontrados.some(x => x.url === url)) encontrados.push({ titulo, url });
+                if (encontrados.length >= 6) break;
+            }
+            if (encontrados.length) return encontrados;
+        } catch { /* motor indisponível: tenta o próximo */ }
+    }
+    return [];
+}
+
 async function consultar(provedor: Provedor, consulta: string, buscar: typeof fetch): Promise<ResultadoFonteAnime[]> {
     const base = provedor.caminhoPublico;
     const urlBusca = new URL(provedor.caminhoBusca(consulta), base).href;
@@ -166,6 +201,7 @@ async function consultar(provedor: Provedor, consulta: string, buscar: typeof fe
         links = [...links, ...listas.flatMap(r => r.status === 'fulfilled' ? r.value : [])]
             .filter((item, i, all) => all.findIndex(x => x.url === item.url) === i);
     }
+    if (!links.length) links = await buscarNaWeb(provedor, consulta, buscar);
     const resultados = await Promise.allSettled(links.slice(0, 8).map(async item => {
         const pagina = await baixar(item.url, provedor.hosts, buscar);
         const embedUrl = extrairPlayerPublicado(pagina, item.url);
