@@ -1,0 +1,55 @@
+elf: flex-start;
++  padding: var(--espaco-2) var(--espaco-3);
++  border: 1px solid var(--cor-borda);
++  border-radius: var(--raio-card);
++  color: var(--cor-texto);
++  background: var(--cor-superficie);
++  cursor: pointer;
++}
++
++.player-alternar-fonte:hover,
++.player-alternar-fonte:focus-visible {
++  border-color: var(--cor-marca);
++}
+diff --git a/src/lib/componentes/player/player-video.svelte b/src/lib/componentes/player/player-video.svelte
+index c623034..54b0a0f 100644
+--- a/src/lib/componentes/player/player-video.svelte
++++ b/src/lib/componentes/player/player-video.svelte
+@@ -19,7 +19,9 @@
+ 
+   export let episodioId: string;
+   export let temMidia = false;
++  export let urlEmbedExterno: string | null = null;
+   export let segundoInicial = 0;
++  let usandoEmbed = false;
+ 
+   let quadro: HTMLDivElement;
+   let video: HTMLVideoElement;
+@@ -124,7 +126,7 @@
+ </script>
+ 
+ <div class="player">
+-  {#if temMidia}
++  {#if temMidia && !usandoEmbed}
+     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+     <div
+       class="player-quadro"
+@@ -165,6 +167,34 @@
+     {#if mensagemErro}
+       <p class="player-erro" role="alert">{mensagemErro}</p>
+     {/if}
++    {#if urlEmbedExterno}
++      <button class="player-alternar-fonte" type="button" on:click={() => (usandoEmbed = true)}>
++        Tentar player externo
++      </button>
++    {/if}
++  {:else if urlEmbedExterno}
++    <div class="player-quadro player-quadro-embed">
++      <iframe
++        class="player-embed"
++        src={urlEmbedExterno}
++        title="Player externo do episódio"
++        loading="lazy"
++        referrerpolicy="strict-origin-when-cross-origin"
++        sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
++        allow="autoplay; fullscreen; picture-in-picture; encrypt
