@@ -1,0 +1,50 @@
+ed-media"
++        allowfullscreen
++      ></iframe>
++    </div>
++    <div class="player-acoes-externas">
++      {#if temMidia}
++        <button class="player-alternar-fonte" type="button" on:click={() => (usandoEmbed = false)}>
++          Voltar ao player Yokira
++        </button>
++      {/if}
++      <a href={urlEmbedExterno} target="_blank" rel="noopener noreferrer">
++        Abrir player original
++      </a>
++    </div>
+   {:else}
+     <div class="player-vazio">
+       <p>Este episódio ainda não tem vídeo processado.</p>
+diff --git a/src/lib/servidor/banco/administracao.ts b/src/lib/servidor/banco/administracao.ts
+index e69c67c..df592a1 100644
+--- a/src/lib/servidor/banco/administracao.ts
++++ b/src/lib/servidor/banco/administracao.ts
+@@ -60,6 +60,7 @@ export async function lerTituloDoPainel(id: string) {
+               duracaoSegundos: true,
+               publicadoEm: true,
+               miniaturaUrl: true,
++              urlEmbedExterno: true,
+               _count: { select: { arquivos: true } }
+             }
+           }
+@@ -162,12 +163,13 @@ export async function atualizarEpisodio(
+   numero: number,
+   nome: string,
+   duracaoSegundos: number,
+-  publicadoEm?: Date
++  publicadoEm: Date | undefined,
++  urlEmbedExterno: string | null
+ ) {
+   // `publicadoEm` indefinido nao zera a data: no Prisma, campo ausente em `data`
+   // fica como esta. Quem quiser antecipar a estreia escolhe uma data no passado.
+   return banco.episodio.update({
+-    data: { numero, nome, duracaoSegundos, publicadoEm },
++    data: { numero, nome, duracaoSegundos, publicadoEm, urlEmbedExterno },
+     where: { id }
+   });
+ }
+diff --git a/src/lib/validacoes/url-embed.test.ts b/src/lib/validacoes/url-embed.test.ts
+new file mode 100644
+index 0000000..c9db5fc
+--- /dev/null
++++ b/src/lib/validac
