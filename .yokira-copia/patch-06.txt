@@ -1,0 +1,33 @@
+xport const actions: Actions = {
+         validarNumeroDeEpisodio(formulario.get('numero')),
+         exigirTexto(formulario.get('nome'), 'nome', 160),
+         validarDuracaoEmMinutos(formulario.get('duracao')) * 60,
+-        validarDataDeEstreia(formulario.get('estreia'))
++        validarDataDeEstreia(formulario.get('estreia')),
++        validarUrlDeEmbed(formulario.get('urlEmbedExterno'))
+       );
+       await registrarAcaoAdministrativa(locals.usuario!.id, 'editar-episodio', id);
+       return { mensagem: 'Episódio salvo.' };
+diff --git a/src/routes/assistir/[episodioId]/+page.server.ts b/src/routes/assistir/[episodioId]/+page.server.ts
+index a9c3466..18e6b64 100644
+--- a/src/routes/assistir/[episodioId]/+page.server.ts
++++ b/src/routes/assistir/[episodioId]/+page.server.ts
+@@ -4,6 +4,7 @@ import { error } from '@sveltejs/kit';
+ import { banco } from '$servidor/banco/cliente';
+ import { estreou, podeVerAntesDaEstreia } from '$servidor/banco/estreia';
+ import { lerProgresso } from '$servidor/banco/progresso';
++import { normalizarUrlDeEmbed } from '$lib/validacoes/url-embed';
+ import type { PageServerLoad } from './$types';
+ 
+ export const load: PageServerLoad = async ({ params, locals }) => {
+@@ -36,6 +37,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
+       nome: episodio.nome,
+       duracaoMinutos: Math.round(episodio.duracaoSegundos / 60)
+     },
++    urlEmbedExterno: normalizarUrlDeEmbed(episodio.urlEmbedExterno),
+     titulo: { nome: episodio.temporada.titulo.nome, slug: episodio.temporada.titulo.slug },
+     temporada: episodio.temporada.numero,
+     temMidia,
+diff --git a/src/routes/assistir/[episodioId]/+page.svelte b/src/routes/assistir/[episodioId]/+page.svelte
+index 4a24901..80e5f11 100644
+--- a/src/routes/assistir/[episodioId]/
