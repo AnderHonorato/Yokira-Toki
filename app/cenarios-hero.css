@@ -1,0 +1,38 @@
+/* Arte cinematográfica e atmosfera por cena; seleção exclusivamente administrativa. */
+.intro-cenarios{position:absolute;inset:-22px -18px;z-index:-1;overflow:hidden;pointer-events:none;contain:paint;isolation:isolate;border-radius:16px;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 93%,transparent)}
+.cenario-camada{position:absolute;inset:0}.cenario-anterior{z-index:0}.cenario-atual{z-index:1;animation:cenario-revelar 1.8s ease-out both}
+.cenario-ilustracao{position:absolute;inset:-4%;transform-origin:70% 55%;animation:cenario-cinematico 32s ease-in-out infinite alternate;will-change:transform}
+.cenario-ilustracao>img{display:block;width:100%;height:100%;object-fit:cover;object-position:66% center}
+.intro-cenarios::after{content:'';position:absolute;inset:0;z-index:5;background:linear-gradient(90deg,var(--bg),color-mix(in srgb,var(--bg) 78%,transparent) 22%,color-mix(in srgb,var(--bg) 12%,transparent) 67%,color-mix(in srgb,var(--bg) 35%,transparent));pointer-events:none}
+.cenario-atmosfera{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.cenario-aurora{position:absolute;inset:-25%;z-index:2;opacity:.14;mix-blend-mode:screen;background:conic-gradient(from 80deg at 70% 45%,transparent 5%,color-mix(in srgb,var(--accent) 45%,transparent) 16%,transparent 26%,color-mix(in srgb,var(--gold) 20%,transparent) 34%,transparent 43%);animation:cenario-aurora 26s ease-in-out infinite alternate;transform-origin:70% 45%}
+.cenario-nevoa{position:absolute;inset:0;z-index:3;background:radial-gradient(ellipse at 75% 85%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 65%);animation:cenario-nevoa 18s ease-in-out infinite alternate;opacity:.6}
+.cenario-raios{position:absolute;inset:-30%;z-index:3;opacity:.06;background:repeating-conic-gradient(from -30deg at 80% 0%,transparent 0deg 13deg,var(--text) 14deg 15deg,transparent 17deg 28deg);mix-blend-mode:screen;animation:cenario-raios 36s ease-in-out infinite alternate}
+.intro-copy{position:relative;z-index:1}.intro-main{padding-bottom:0;min-height:430px}.intro-copy h1{text-shadow:0 2px 24px var(--bg)}
+@keyframes cenario-revelar{from{opacity:0}to{opacity:1}}
+@keyframes cenario-cinematico{from{transform:scale(1.025) translate3d(0,0,0)}to{transform:scale(1.09) translate3d(-1%,-1%,0)}}
+@keyframes cenario-aurora{from{transform:rotate(-9deg);opacity:.1}to{transform:rotate(10deg);opacity:.22}}
+@keyframes cenario-nevoa{from{transform:translateX(-3%);opacity:.4}to{transform:translateX(5%);opacity:.75}}
+@keyframes cenario-raios{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+html[data-efeitos=suave] .cenario-aurora,html[data-efeitos=suave] .cenario-raios{display:none}html[data-efeitos=suave] .cenario-ilustracao{animation:none;will-change:auto}
+@media(max-width:980px){.intro-cenarios{inset:-12px -12px;border-radius:10px}.cenario-ilustracao>img{object-position:72% center}.intro-main{padding-bottom:0}
+  /* Correção específica da seção abaixo de "O que vale descobrir". */
+  .trending-section{min-width:0;max-width:100%;overflow:clip}
+  .trending-section .section-title{min-width:0;flex-wrap:wrap}
+  .trending-section .section-title>div{min-width:0;max-width:100%}
+  .trending-section .section-title h2{min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
+  .trending-section .anime-grid{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px;
+    width:100%;max-width:100%;margin:0;padding:0;
+  }
+  .trending-section .anime-card{min-width:0;width:100%;max-width:100%;overflow:clip}
+  .trending-section .poster-wrap,.trending-section .poster-wrap>img{max-width:100%;min-width:0}
+  .trending-section .anime-card>strong,.trending-section .card-meta{
+    max-width:100%;min-width:0;overflow-wrap:anywhere;
+  }
+}
+
+@media(max-width:480px){.cenario-aurora,.cenario-raios{display:none}.intro-cenarios::after{background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 96%,transparent),color-mix(in srgb,var(--bg) 64%,transparent) 45%,color-mix(in srgb,var(--bg) 20%,transparent))}.trending-section .section-title{gap:8px}.trending-section .section-title .text-link{max-width:100%;margin-left:0}}
+@media(prefers-reduced-motion:reduce){.intro-cenarios *{animation:none!important;transition:none!important;will-change:auto!important}.cenario-atmosfera{display:none}}
+
+.intro-cenarios[data-pausado=true] :is(.cenario-ilustracao,.cenario-aurora,.cenario-nevoa,.cenario-raios){animation-play-state:paused;will-change:auto}

@@ -1,1 +1,0 @@
-Preparando a cópia do projeto.
