@@ -6,8 +6,8 @@ type Props = { onSelecionar:(item:Resultado)=>void; disabled?:boolean };
 export function BuscaFontesAnime({onSelecionar,disabled=false}:Props) {
  const [consulta,setConsulta]=useState(''); const [resultados,setResultados]=useState<Resultado[]>([]);
  const [carregando,setCarregando]=useState(false); const [erro,setErro]=useState('');
- async function pesquisar(evento:React.FormEvent) {
-  evento.preventDefault(); if(carregando||consulta.trim().length<2)return;
+ async function pesquisar() {
+  if(carregando||consulta.trim().length<2)return;
   setCarregando(true);setErro('');setResultados([]);
   try {
    const resposta=await fetch('/api/fontes-anime?q='+encodeURIComponent(consulta.trim()),{cache:'no-store'});
@@ -28,6 +28,6 @@ export function BuscaFontesAnime({onSelecionar,disabled=false}:Props) {
    <div><strong>{item.titulo}</strong><small>{item.provedor} · {item.resumo}</small></div>
    {item.embedUrl?<button type="button" className="button button-subtle" disabled={disabled} onClick={()=>onSelecionar(item)}>Adicionar player</button>:<a href={item.url} target="_blank" rel="noopener noreferrer">Abrir origem</a>}
   </li>)}</ul>}
-  <p className="busca-fontes-nota">Só são incorporados players HTTPS publicados na página. Fontes com acesso pago, login ou bloqueio de incorporação não são contornadas.</p>
+  <p className="busca-fontes-nota">Só são incorporados players HTTPS publicados na página. O RedeCanais informa cobrança de créditos por episódio, por isso não é consultado automaticamente. Fontes com acesso pago, login ou bloqueio de incorporação não são contornadas.</p>
  </section>;
 }
