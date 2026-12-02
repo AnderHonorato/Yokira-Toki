@@ -1,0 +1,54 @@
+-nocookie.com': /^\/embed\/[\w-]{11}$/,
++  'player.vimeo.com': /^\/video\/\d+$/
++};
++
++/** Retorna URL HTTPS de embed permitida, ou null para entrada vazia/insegura. */
++export function normalizarUrlDeEmbed(valor: unknown): string | null {
++  if (typeof valor !== 'string') return null;
++  const texto = valor.trim();
++  if (!texto) return null;
++  if (texto.length > 2048) return null;
++
++  try {
++    const url = new URL(texto);
++    const caminho = CAMINHOS_PERMITIDOS[url.hostname];
++    if (
++      url.protocol !== 'https:' ||
++      !caminho ||
++      url.username ||
++      url.password ||
++      url.port ||
++      url.hash ||
++      !caminho.test(url.pathname)
++    ) {
++      return null;
++    }
++    return url.href;
++  } catch {
++    return null;
++  }
++}
++
++export function validarUrlDeEmbed(valor: unknown): string | null {
++  const normalizada = normalizarUrlDeEmbed(valor);
++  if (typeof valor === 'string' && valor.trim() && !normalizada) {
++    throw new ErroDeValidacao(
++      'urlEmbedExterno',
++      'Use um link de incorporação HTTPS do Blogger, YouTube ou Vimeo. Não cole links de página ou de arquivo de vídeo.'
++    );
++  }
++  return normalizada;
++}
+diff --git a/src/routes/admin/titulos/[id]/+page.server.ts b/src/routes/admin/titulos/[id]/+page.server.ts
+index 12baf81..128065f 100644
+--- a/src/routes/admin/titulos/[id]/+page.server.ts
++++ b/src/routes/admin/titulos/[id]/+page.server.ts
+@@ -26,6 +26,7 @@ import {
+   validarNumeroDeTemporada
+ } from '$lib/validacoes/administracao';
+ import { ErroDeValidacao, exigirTexto } from '$lib/validacoes/erro-validacao';
++import { validarUrlDeEmbed } from '$lib/validacoes/url-embed';
+ import type { Actions, PageServerLoad } from './$types';
+ 
+ export const load: PageServerLoad = async ({ params }) => {
+@@ -156,7 +157,8 @@ e
