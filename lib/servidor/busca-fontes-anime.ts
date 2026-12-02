@@ -50,14 +50,24 @@ function safeEmbedUrl(raw: string, base: string): string | null {
     } catch { return null; }
 }
 async function baixar(url: string, hosts: string[], buscar: typeof fetch): Promise<string> {
-    const resposta = await buscar(url, { headers: { Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'pt-BR,pt;q=0.9', 'User-Agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
-    const final = new URL(resposta.url || url);
-    const host = final.hostname.toLowerCase().replace(/^www\./, '');
-    if (!hosts.some(h => host === h.replace(/^www\./, '') || host.endsWith('.' + h.replace(/^www\./, ''))))
-        throw new Error('O provedor redirecionou para um domínio não reconhecido.');
-    if (!resposta.ok) throw new Error('O provedor respondeu HTTP ' + resposta.status + '.');
-    const html = (await resposta.text()).slice(0, MAX_HTML);
-    return html;
+    let atual = safePageUrl(url, url, hosts);
+    if (!atual) throw new Error('Endereço inicial do provedor não permitido.');
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+        const resposta = await buscar(atual, { headers: { Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'pt-BR,pt;q=0.9', 'User-Agent': UA }, redirect: 'manual', signal: AbortSignal.timeout(9000) });
+        if (resposta.status >= 300 && resposta.status < 400) {
+            const destino = resposta.headers.get('location');
+            const proximo = destino ? safePageUrl(destino, atual, hosts) : null;
+            if (!proximo) throw new Error('Redirecionamento para domínio não autorizado.');
+            atual = proximo;
+            continue;
+        }
+        const host = new URL(atual).hostname.toLowerCase().replace(/^www\\./, '');
+        if (!hosts.some(h => host === h.replace(/^www\\./, '') || host.endsWith('.' + h.replace(/^www\\./, ''))))
+            throw new Error('O provedor redirecionou para um domínio não reconhecido.');
+        if (!resposta.ok) throw new Error('O provedor respondeu HTTP ' + resposta.status + '.');
+        return (await resposta.text()).slice(0, MAX_HTML);
+    }
+    throw new Error('O provedor excedeu o limite de redirecionamentos.');
 }
 function extrairLinks(html: string, base: string, hosts: string[], termo: string): { titulo: string; url: string }[] {
     const encontrados: { titulo: string; url: string }[] = [];
