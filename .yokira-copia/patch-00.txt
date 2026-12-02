@@ -1,0 +1,36 @@
+diff --git a/prisma/migrations/20261202034906_embed_externo_episodio/migration.sql b/prisma/migrations/20261202034906_embed_externo_episodio/migration.sql
+new file mode 100644
+index 0000000..2a23017
+--- /dev/null
++++ b/prisma/migrations/20261202034906_embed_externo_episodio/migration.sql
+@@ -0,0 +1,2 @@
++-- URL opcional para um player externo aprovado. Nenhum vídeo é copiado ou hospedado aqui.
++ALTER TABLE "Episodio" ADD COLUMN "urlEmbedExterno" TEXT;
+diff --git a/prisma/schema.prisma b/prisma/schema.prisma
+index 99187e0..c3481c2 100644
+--- a/prisma/schema.prisma
++++ b/prisma/schema.prisma
+@@ -211,6 +211,7 @@ model Episodio {
+   nome              String
+   duracaoSegundos   Int
+   miniaturaUrl      String?
++  urlEmbedExterno  String?
+   publicadoEm       DateTime @default(now())
+ 
+   temporada          Temporada         @relation(fields: [temporadaId], references: [id], onDelete: Cascade)
+diff --git a/src/hooks.server.ts b/src/hooks.server.ts
+index 5d84336..32821c2 100644
+--- a/src/hooks.server.ts
++++ b/src/hooks.server.ts
+@@ -11,6 +11,8 @@ import { NOME_COOKIE_TEMA, metaDeTema, normalizarTema } from '$lib/validacoes/te
+ const CABECALHOS_DE_SEGURANCA: Record<string, string> = {
+   'X-Content-Type-Options': 'nosniff',
+   'Referrer-Policy': 'strict-origin-when-cross-origin',
++  'Content-Security-Policy':
++    "frame-src 'self' https://www.blogger.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; frame-ancestors 'none'",
+   'X-Frame-Options': 'DENY',
+   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+ };
+diff --git a/src/lib/componentes/admin/temporadas-e-episodios.svelte b/src/lib/componentes/admin/temporadas-e-episodios.svelte
+index 1cbf3aa..def2a82 100644
+--- a/src/lib/componentes/admin/temporadas-e-episodios.svelte
