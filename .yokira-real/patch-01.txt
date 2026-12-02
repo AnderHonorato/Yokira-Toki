@@ -1,0 +1,12 @@
+utorização para exibir.</li><li><a href="https://developer.vimeo.com/player/embedding" target="_blank" rel="noopener noreferrer">Vimeo: documentação de incorporação</a> — copie o endereço do player que o Vimeo fornece.</li><li><a href="https://developers.cloudflare.com/stream/viewing-videos/using-the-stream-player/" target="_blank" rel="noopener noreferrer">Cloudflare Stream: player externo</a> — consulte o formato de embed disponibilizado para sua conta.</li></ul><p>Não cole HTML, script, links de páginas agregadoras nem endereços sem permissão. O provedor pode bloquear iframe; nesse caso, mantenha o link para abrir no próprio provedor.</p></div></details>
+         {fontes.map(fonte => <div key={fonte.id} className="editor-fontes-item"><div className="editor-temporadas-campos">
+             <label>Nome exibido<input disabled={bloqueado} required maxLength={80} value={fonte.nome} onChange={e => atualizar(fonte.id, { nome: e.target.value })} placeholder="Servidor principal" /></label>
+             <label>Tipo de reprodução<select disabled={bloqueado} value={fonte.tipo} onChange={e => atualizar(fonte.id, { tipo: e.target.value as FonteEpisodio['tipo'] })}><option value="direto">Servidor próprio / MP4 ou HLS</option><option value="drive">Google Drive</option><option value="incorporado">Player incorporado / outra nuvem</option></select></label>
+diff --git a/app/componentes/editor-temporadas.css b/app/componentes/editor-temporadas.css
+index 1b72106..ee49fd7 100644
+--- a/app/componentes/editor-temporadas.css
++++ b/app/componentes/editor-temporadas.css
+@@ -30,3 +30,9 @@
+ .editor-fontes-item .editor-temporadas-acoes { align-items:center;justify-content:space-between; }
+ .editor-fontes-item .editor-temporadas-check { margin:0; }
+ @media(max-width:640px) { .editor-fontes-item { p
