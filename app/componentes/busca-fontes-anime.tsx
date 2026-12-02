@@ -19,10 +19,10 @@ export function BuscaFontesAnime({onSelecionar,disabled=false}:Props) {
  }
  return <section className="busca-fontes-anime" aria-label="Encontrar player de episódio">
   <div><h3>Encontrar episódio na internet</h3><p>Os adaptadores consultam cada site, abrem a página pública do episódio e identificam somente o iframe que o próprio site publicou.</p></div>
-  <form onSubmit={evento=>void pesquisar(evento)}>
-   <label>Anime / episódio<input value={consulta} maxLength={120} onChange={evento=>setConsulta(evento.target.value)} placeholder="Ex.: Frieren episódio 12"/></label>
-   <button className="button button-primary" disabled={disabled||carregando||consulta.trim().length<2}>{carregando?'Buscando nos sites…':'Buscar players'}</button>
-  </form>
+  <div className="busca-fontes-anime-form">
+   <label>Anime / episódio<input value={consulta} maxLength={120} onChange={evento=>setConsulta(evento.target.value)} onKeyDown={evento=>{if(evento.key==='Enter'){evento.preventDefault();void pesquisar();}}} placeholder="Ex.: Frieren episódio 12"/></label>
+   <button type="button" className="button button-primary" onClick={()=>void pesquisar()} disabled={disabled||carregando||consulta.trim().length<2}>{carregando?'Buscando nos sites…':'Buscar players'}</button>
+  </div>
   {erro&&<p role="status">{erro}</p>}
   {!!resultados.length&&<ul>{resultados.map(item=><li key={item.url}>
    <div><strong>{item.titulo}</strong><small>{item.provedor} · {item.resumo}</small></div>
