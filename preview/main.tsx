@@ -5,6 +5,8 @@ import { catalogo, editoriais, demonstracaoVideo } from '../lib/catalogo';
 import { CENARIOS_HERO } from '../app/componentes/cenarios-hero';
 import '../app/globals.css';
 import '../app/efeitos-visuais.css';
+import '../app/responsivo-amplo.css';
+import '../app/componentes/ranking-destaque.css';
 
 // A hospedagem GitHub Pages usa /Yokira-2.0/, enquanto a aplicação Sites
 // oficial e as demais hospedagens servem os recursos na raiz /.
