@@ -1,4 +1,5 @@
 'use client';
+import { Seletor } from './seletor';
 import { useCallback, useEffect, useState } from 'react';
 import { confirmar } from '@/lib/confirmar';
 import { DURACOES_CHAT, type RegrasChat } from '@/lib/chat';
@@ -26,7 +27,7 @@ export default function ChatRegras({ administrador, notificar, aoSair }: { admin
    <fieldset><legend>As mensagens somem depois de</legend><div className="chat-duracoes">{DURACOES_CHAT.map(d => <button type="button" key={d.horas} aria-pressed={regras.duracaoHoras === d.horas} onClick={() => mudar({ duracaoHoras: d.horas })}>{d.nome}</button>)}</div><small>Conta a partir da hora em que cada mensagem foi enviada.</small></fieldset>
    <label className="chat-chave"><input type="checkbox" role="switch" checked={!regras.fechado} onChange={e => mudar({ fechado: !e.target.checked })}/><span>Chat aberto</span></label>
    <label className="chat-chave"><input type="checkbox" role="switch" checked={idade} disabled={ocupado} onChange={e => { const chat = e.target.checked; setIdade(chat); void requisicaoSocial(null, { acao: 'idade-configurar', chat }).then(() => notificar?.(chat ? 'O chat agora pede a selfie de idade.' : 'O chat voltou a ser livre.')).catch(x => { setIdade(!chat); notificar?.(mensagemErro(x)); }); }}/><span>Pedir selfie de idade</span></label>
-   <label>Modo lento<select value={regras.lento} onChange={e => mudar({ lento: Number(e.target.value) })}>{LENTOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+   <label>Modo lento<Seletor value={regras.lento} onChange={e => mudar({ lento: Number(e.target.value) })}>{LENTOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</Seletor></label>
    <label>Aviso no topo<input maxLength={160} value={regras.aviso} placeholder="Ex.: Sem spoilers do episódio de hoje" onChange={e => mudar({ aviso: e.target.value })}/></label>
    <label>Palavras bloqueadas<textarea rows={2} maxLength={2000} value={palavras} placeholder="Separe por vírgula" onChange={e => setPalavras(e.target.value)}/></label>
    <button className="button button-primary" disabled={ocupado}>{ocupado ? 'Salvando…' : 'Salvar regras'}</button>

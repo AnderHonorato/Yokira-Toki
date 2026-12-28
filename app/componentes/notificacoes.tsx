@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Sparkles, X, ArrowUpRight, Users } from 'lucide-react';
 import { origemNotificacao, type Notificacao } from '@/lib/notificacoes';
+import { avisarNoAparelho } from '@/lib/permissoes-aparelho';
 import { obterConquista } from '@/lib/conquistas';
 import type { Marco } from '@/lib/categorias';
 import Celebracao from './celebracao';
@@ -37,6 +38,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  const [pronto, setPronto] = useState(''), [marcos, setMarcos] = useState<Marco[]>([]);
  const raiz = useRef<HTMLDivElement>(null), sino = useRef<HTMLButtonElement>(null), painel = useRef<HTMLElement>(null);
  const dialogo = useRef<HTMLDialogElement>(null), versao = useRef(0);
+ const conhecidas = useRef<Set<string> | null>(null);
  const chave = usuario ? usuario.id || 'sessao' : '';
  const identidade = useRef(chave);
  useEffect(() => { identidade.current = chave; return () => { identidade.current = ''; }; }, [chave]);
@@ -48,6 +50,9 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
    const dados = await resposta.json() as { notificacoes?: Notificacao[]; marcos?: Marco[]; erro?: string };
    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível carregar as notificações.');
    if (identidade.current !== chave || requisicao !== versao.current) return;
+   const novas = (dados.notificacoes || []).filter(n => n.lidaEm === null), primeira = conhecidas.current === null, inedita = novas.find(n => !conhecidas.current?.has(n.id));
+   conhecidas.current = new Set((dados.notificacoes || []).map(n => n.id));
+   if (!primeira && inedita) void avisarNoAparelho(inedita.titulo, 'Toque para ver no Yōkira.');
    setLista(dados.notificacoes || []); setMarcos(dados.marcos || []); setErro(''); setPronto(chave);
   } catch (e) { if (identidade.current === chave) setErro(e instanceof Error ? e.message : 'Sem conexão. Tente novamente.'); }
  }, [chave]);
@@ -59,8 +64,10 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   const atualizar = () => { if (document.visibilityState === 'visible') void recarregar(); };
   window.addEventListener('focus', atualizar); document.addEventListener('visibilitychange', atualizar);
   const intervalo = window.setInterval(atualizar, 30000);
+  // Em outra aba, só confere de vez em quando, e apenas para quem quer ser avisado pelo aparelho.
+  const longe = window.setInterval(() => { if (document.visibilityState === 'hidden' && typeof Notification !== 'undefined' && Notification.permission === 'granted') void recarregar(); }, 240000);
   window.addEventListener(EVENTO_PONTOS, atualizar);
-  return () => { clearInterval(intervalo); window.removeEventListener(EVENTO_PONTOS, atualizar); window.removeEventListener('focus', atualizar); document.removeEventListener('visibilitychange', atualizar); };
+  return () => { clearInterval(intervalo); clearInterval(longe); window.removeEventListener(EVENTO_PONTOS, atualizar); window.removeEventListener('focus', atualizar); document.removeEventListener('visibilitychange', atualizar); };
  }, [recarregar, usuario?.xp, usuario?.nivel]);
  const pendentes = lista.filter(item => (item.tipo === 'nivel' || item.tipo === 'conquista') && item.celebradaEm === null && !vistas.has(item.id));
  const baus = pendentes.filter(item => item.tipo === 'conquista').length + (pendentes.some(item => item.tipo === 'nivel') ? 1 : 0);

@@ -17,7 +17,7 @@ async function quemDigita(db:Db,id:string){
  return {nomes:linhas.map(l=>nomeSeguro(l.nome)),total:Number(linhas[0]?.total||0)};
 }
 type Premio=Pick<Linha,'autorId'|'nome'|'handle'|'nivel'|'avatar'|'relacao'|'moldura'|'progresso'>&{tipo:string;titulo:string;badgeId:string|null;em:number};
-/** Prêmios revelados nos últimos dois dias, um aviso por pessoa e momento. Quem oculta as conquistas não é anunciado. */
+/** Prêmios revelados nos últimos dois dias, em um resumo por pessoa. Quem oculta as conquistas não é anunciado. */
 async function anunciosRecentes(db:Db,id:string,limite:number):Promise<AnuncioChat[]>{
  const linhas=await db.all<Premio>(sql`select n.tipo,n.titulo,n.badge_id badgeId,n.celebrada_em em,u.id autorId,u.nome,p.handle,p.avatar,
    cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,json_extract(p.visual,'$.moldura') moldura,${relacaoSql(id)}
@@ -26,15 +26,16 @@ async function anunciosRecentes(db:Db,id:string,limite:number):Promise<AnuncioCh
    where n.celebrada_em>${Math.max(limite,Date.now()-2*86400000)} and u.suspenso=0 and p.mostrar_conquistas=1
    and not exists(select 1 from bloqueios_sociais b where (b.autor_id=${id} and b.alvo_id=u.id) or (b.autor_id=u.id and b.alvo_id=${id}))
    order by n.celebrada_em desc limit 200`);
- const grupos=new Map<string,Premio[]>();
- for(const l of linhas){const chave=`${l.autorId}:${l.tipo}:${Math.floor(l.em/60000)}`;grupos.set(chave,[...(grupos.get(chave)||[]),l]);}
+ // Prêmios da mesma pessoa com até três horas entre um e outro viram um resumo só. O horário do primeiro identifica o grupo.
+ const grupos:Premio[][]=[],abertos=new Map<string,Premio[]>();
+ for(const l of linhas.reverse()){const g=abertos.get(l.autorId);if(g&&l.em-g[g.length-1].em<=3*3600000)g.push(l);else{const novo=[l];abertos.set(l.autorId,novo);grupos.push(novo);}}
  const numero=(l:Premio)=>Number(l.titulo.match(/\d+/)?.[0]||0),peso=(l:Premio)=>{const c=obterConquista(l.badgeId||'');return c?RARIDADES.indexOf(c.raridade)*10+c.estagio:-1;};
- return [...grupos].slice(0,20).flatMap(([chave,itens])=>{
-  const nivel=itens[0].tipo==='nivel',l=itens.reduce((a,b)=>(nivel?numero(b)>numero(a):peso(b)>peso(a))?b:a);
-  if(!nivel&&!obterConquista(l.badgeId||''))return [];
-  return [{id:chave,criadoEm:Math.max(...itens.map(i=>i.em)),nivel:nivel?numero(l):null,badgeId:nivel?null:l.badgeId,mais:nivel?0:itens.length-1,
+ return grupos.flatMap(itens=>{
+  const nivel=Math.max(0,...itens.filter(l=>l.tipo==='nivel').map(numero)),emblemas=itens.filter(l=>peso(l)>=0).sort((a,b)=>peso(b)-peso(a)),l=itens[0],fim=itens[itens.length-1];
+  if(!nivel&&!emblemas.length)return [];
+  return [{id:`${l.autorId}:${l.em}`,criadoEm:fim.em,nivel:nivel||null,badgeId:emblemas[0]?.badgeId||null,mais:Math.max(0,emblemas.length-1),
    autor:{id:l.autorId,nome:nomeSeguro(l.nome),handle:l.handle,nivel:l.nivel,relacao:l.relacao,avatar:l.avatar,moldura:l.moldura||'essencial',progresso:Number(l.progresso)}}];
- });
+ }).sort((a,b)=>b.criadoEm-a.criadoEm).slice(0,20);
 }
 /** O sinal dura poucos segundos: quem fecha a página some sozinho da lista. */
 export async function sinalizarDigitacao(db:Db,usuario:Usuario,p:Record<string,unknown>){

@@ -13,3 +13,9 @@ self.addEventListener('fetch', e => {
   return nova;
  }));
 });
+/* Tocar no aviso volta para o Yōkira já aberto. */
+self.addEventListener('notificationclick', e => {
+ e.notification.close();
+ const destino = new URL(e.notification.data || '/', location.origin);
+ e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(j => { const aberta = j.find(c => new URL(c.url).origin === location.origin); return aberta ? aberta.focus() : clients.openWindow(destino.origin === location.origin ? destino.href : '/'); }));
+});

@@ -1,4 +1,5 @@
 'use client';
+import { Seletor } from '../seletor';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ArrowLeft, Ban, CircleUserRound, Eraser, LogOut, MessageSquareWarning, MessagesSquare, MicOff, MoreHorizontal, PenLine, Search, ShieldCheck, Trash2, Undo2, UserRoundSearch, VolumeX, X, type LucideIcon } from 'lucide-react';
 import { haQuanto } from '@/lib/comunidade';
@@ -100,7 +101,7 @@ export default function Pessoas({ usuario, administrador, notificar, navegar, ab
  return <div className="ps" data-aberta={!!aberta}>
   <section className="ps-coluna" aria-label="Pessoas">
    <div className="ps-topo"><label className="ps-busca"><Search size={17} aria-hidden="true"/><span className="sr-only">Buscar pessoa</span><input type="search" value={busca} maxLength={80} placeholder="Nome ou @" onChange={e => setBusca(e.target.value)}/></label>
-    <label className="ps-ordem"><span className="sr-only">Ordenar</span><select value={ordem} onChange={e => setOrdem(e.target.value)}>{ORDENS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</select></label></div>
+    <label className="ps-ordem"><span className="sr-only">Ordenar</span><Seletor value={ordem} onChange={e => setOrdem(e.target.value)}>{ORDENS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</Seletor></label></div>
    <div className="ps-filtros" role="group" aria-label="Filtrar">{FILTROS.map(([v, r]) => <button type="button" key={v} aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{r}</button>)}</div>
    {lista.erro ? <div className="ps-vazio" role="alert"><p>{lista.erro}</p><button type="button" className="button button-subtle" onClick={atualizar}>Tentar de novo</button></div>
     : trocando && !lista.itens.length ? <div className="ps-lista" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <i key={i} className="ps-fantasma"/>)}</div>

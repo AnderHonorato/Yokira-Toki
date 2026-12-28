@@ -2,8 +2,20 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
+/** Proteções do navegador em toda resposta: ninguém embute o site em outra página, e só o próprio Yōkira pode pedir a câmera. */
+const PROTECAO: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Strict-Transport-Security': 'max-age=31536000', 'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+  'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+};
+function proteger(resposta: Response) {
+  const nova = new Response(resposta.body, resposta);
+  for (const [nome, valor] of Object.entries(PROTECAO)) if (!nova.headers.has(nome)) nova.headers.set(nome, valor);
+  return nova;
+}
+
 const worker = {
-  fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+  async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     // O acesso é só pela conta do site. Estes cabeçalhos servem apenas aos testes locais;
     // na internet qualquer visitante poderia forjá-los.
     if ((env as unknown as { IDENTIDADE_TESTE?: string }).IDENTIDADE_TESTE !== '1') {
@@ -30,7 +42,7 @@ const worker = {
         },
       };
     }
-    return runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
+    return proteger(await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx)));
   },
 };
 

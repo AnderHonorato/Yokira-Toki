@@ -1,4 +1,5 @@
 'use client';
+import { usePlayerExterno } from '@/lib/som';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {SalaDetalhe} from '../../lib/salas';
 import Player from './player';
@@ -60,6 +61,7 @@ export default function Sala({salaId,usuarioId,onSair}:Props) {
   finally{if(ativo.current)setOcupado(false);}
  }
  useAtividadeVideo(usuarioId,sala?.episodioId,!!sala);
+ usePlayerExterno(!!incorporado);
  const sair=()=>{if(sala?.donoId===usuarioId)setConfirmar('encerrar');else void acao('sala-sair').catch(()=>{});};
  if(!sala)return <section className="salas-pagina"><button className="button" onClick={onSair}>Voltar às salas</button><p role={erro?'alert':'status'}>{erro||'Carregando sala…'}</p></section>;
  const dono=sala.donoId===usuarioId,fonte=sala.episodio.fontes.find(f=>f.id===escolha)||sala.episodio.fontes[0];

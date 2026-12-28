@@ -1,12 +1,28 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { lerConsentimento } from '@/lib/consentimento';
+import { AnuncioSimulado } from './anuncio-simulado';
 import './anuncio.css';
 
-type Props = { cliente: string; bloco: string; rotulo: string };
+export type Publicidade = { cliente: string; bloco: string; meio: string };
+/** O portal decide se a página atual pode ter anúncio; as telas só marcam o lugar. */
+export const ContextoAnuncio = createContext<{ dados: Publicidade | null; simular: boolean; rotulo: string }>({ dados: null, simular: false, rotulo: 'Publicidade' });
+/** Um lugar de anúncio. Só carrega quando a pessoa chega perto: conta mais visualizações reais e não pesa na abertura. */
+export function EspacoAnuncio({ posicao = 'fim' }: { posicao?: 'fim' | 'meio' }) {
+  const { dados, simular, rotulo } = useContext(ContextoAnuncio), marca = useRef<HTMLSpanElement>(null), [perto, setPerto] = useState(false), bloco = dados?.[posicao === 'fim' ? 'bloco' : 'meio'];
+  useEffect(() => {
+    if (!marca.current || perto) return;
+    const o = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) setPerto(true); }, { rootMargin: '500px 0px' });
+    o.observe(marca.current); return () => o.disconnect();
+  }, [perto, bloco]);
+  if (simular) return <div className="anuncio-lugar"><AnuncioSimulado rotulo={rotulo}/></div>;
+  if (!dados || !bloco) return null;
+  return <div className="anuncio-lugar"><span ref={marca}/>{perto && <Anuncio cliente={dados.cliente} bloco={bloco} rotulo={rotulo}/>}</div>;
+}
 
+type Props = { cliente: string; bloco: string; rotulo: string };
 /** Um bloco responsivo do AdSense, fora do fluxo de navegação e do player. */
-export function Anuncio({ cliente, bloco, rotulo }: Props) {
+function Anuncio({ cliente, bloco, rotulo }: Props) {
   const elemento = useRef<HTMLModElement>(null);
   useEffect(() => {
     const src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + cliente;

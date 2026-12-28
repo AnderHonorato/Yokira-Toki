@@ -1,7 +1,7 @@
 import type {PessoaSocial} from './social';
 export type ConviteChat={id:string;titulo:string;participantes:number;capacidade:number;trancada:boolean;encerrada:boolean;participante:boolean};
 export type MensagemChat={id:string;corpo:string;criadoEm:number;autor:PessoaSocial&{moldura?:string;progresso?:number;papel?:string};imagem:string|null;sala:ConviteChat|null};
-/** Aviso do sistema: aparece quando a pessoa abre o baú. `mais` conta os outros prêmios do mesmo momento. */
+/** Aviso do sistema: um resumo por pessoa do que ela ganhou em sequência. `badgeId` é o emblema mais raro e `mais`, quantos vieram junto. */
 export type AnuncioChat={id:string;criadoEm:number;autor:MensagemChat['autor'];nivel:number|null;badgeId:string|null;mais:number};
 export type PainelChat={anuncios?:AnuncioChat[];mensagens:MensagemChat[];servidorEm:number;digitando?:{nomes:string[];total:number};regras?:Omit<RegrasChat,'palavras'>;equipe?:boolean;hoje?:number};
 export type RegrasChat={duracaoHoras:number;lento:number;fechado:boolean;aviso:string;palavras:string[]};

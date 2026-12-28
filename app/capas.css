@@ -1,0 +1,36 @@
+/* Capas sem moldura: a arte aparece inteira e só as bordas se dissolvem no fundo do site. */
+@property --capa-a{syntax:'<percentage>';inherits:false;initial-value:80%}
+@property --capa-b{syntax:'<percentage>';inherits:false;initial-value:101%}
+html body .anime-card .poster-wrap{aspect-ratio:2/3;overflow:visible;border:0;border-radius:20px;background:none;box-shadow:none!important}
+html body .anime-card .poster-wrap>img{height:100%;border-radius:20px 20px 12px 12px;scale:1;--capa-a:80%;--capa-b:101%;-webkit-mask-image:linear-gradient(#000 var(--capa-a),transparent var(--capa-b));mask-image:linear-gradient(#000 var(--capa-a),transparent var(--capa-b));transition:--capa-a .5s,--capa-b .5s,scale .6s cubic-bezier(.22,1,.3,1),filter .4s}
+html body .anime-card .poster-wrap::before{border-radius:20px}html body .anime-card .poster-wrap::after{border-radius:20px;overflow:hidden;display:none}
+html body .anime-card>strong{margin-top:4px;font-size:14px;line-height:1.4}
+html body .card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px}.card-nota{display:inline-flex;align-items:center;gap:4px;color:var(--gold);font-weight:650}.card-nota svg{fill:currentColor}
+html body .poster-overlay{border-radius:20px;background:radial-gradient(circle,#05070c8c,transparent 58%)}html body .poster-rank{border:0;background:none;text-shadow:0 2px 14px #000,0 0 3px #000}
+html body .anime-card .poster-wrap{--luz:color-mix(in srgb,var(--accent) 55%,transparent)}
+@media(hover:hover){html body .anime-card:is(:hover,:focus-visible) .poster-wrap>img{--capa-a:100%;--capa-b:125%;scale:1.03;filter:drop-shadow(0 20px 26px #0009)}}
+/* Página do anime */
+html body .detail-fundo{position:absolute;z-index:-1;top:-40px;left:50%;width:100vw;height:min(760px,110%);translate:-50% 0;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.detail-fundo img{position:absolute;inset:-12%;width:124%;height:124%;object-fit:cover;object-position:50% 30%;filter:blur(64px) saturate(1.5);opacity:.42}[data-theme=light] .detail-fundo img{opacity:.3}
+html body .detail-intro{grid-template-columns:minmax(0,1fr) clamp(300px,29vw,470px);align-items:center;gap:clamp(24px,4vw,80px);padding:0 0 34px}
+.detail-arte{position:relative;order:2;isolation:isolate}
+html body .detail-arte .detail-poster{position:relative;top:0;width:100%;height:auto;aspect-ratio:2/3;margin:0;border:0;border-radius:0;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent),linear-gradient(transparent,#000 9%,#000 84%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent),linear-gradient(transparent,#000 9%,#000 84%,transparent);mask-composite:intersect}
+html body .detail-copy{order:1;padding:0}html body .detail-copy h1{font-size:clamp(30px,4vw,68px);line-height:1.06;text-wrap:balance}
+html body .genre-chips a{display:inline-flex;align-items:center;min-height:36px;padding:0 15px;border:1px solid var(--border);font-size:13px;transition:background .25s;border-radius:99px;background:color-mix(in srgb,var(--text) 7%,transparent)}html body .detail-actions .button{border-radius:14px}
+@media(max-width:760px){
+ html body .detail-intro{display:block;padding-bottom:22px}html body .detail-arte{width:min(62vw,270px);margin:-6px auto -20px}html body .detail-copy{position:relative;width:100%;text-align:center}
+ html body .title-page .detail-arte .detail-poster{width:100%;height:auto}html body .detail-copy>.eyebrow,html body .detail-stats,html body .genre-chips{justify-content:center}html body .detail-copy h1{margin:8px 0 12px;font-size:clamp(26px,7.6vw,36px);text-shadow:0 2px 18px var(--bg)}
+ html body .detail-fundo{height:620px;top:-70px}html body .anime-card>strong{font-size:13.5px}
+}
+@media(prefers-reduced-motion:no-preference){html:not([data-efeitos=suave]) .detail-arte{animation:capa-respira 9s ease-in-out infinite}@keyframes capa-respira{50%{transform:translateY(-10px) scale(1.012)}}html:not([data-efeitos=suave]) .detail-fundo img{animation:capa-fundo 22s ease-in-out infinite alternate}@keyframes capa-fundo{to{transform:translate(4%,3%) scale(1.1) rotate(3deg)}}}
+/* Telas: a antiga recua e a nova desliza para o lugar, sem corte seco. Voltar faz o caminho inverso. */
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-efeitos=suave])::view-transition-old(root){animation:tela-sai .34s cubic-bezier(.4,0,.6,1) both}
+ html:not([data-efeitos=suave])::view-transition-new(root){animation:tela-chega .56s cubic-bezier(.22,1,.3,1) both}
+ html[data-rumo=volta]:not([data-efeitos=suave])::view-transition-old(root){--l:-1}html[data-rumo=volta]:not([data-efeitos=suave])::view-transition-new(root){--l:-1}
+ html:not([data-efeitos=suave])::view-transition-group(capa){animation-duration:.62s;animation-timing-function:cubic-bezier(.22,1,.3,1)}
+ html body .topbar{view-transition-name:topo}::view-transition-group(topo){z-index:5;animation-duration:.2s}
+}
+@keyframes tela-sai{to{opacity:0;transform:translateX(calc(var(--l,1)*-34px)) scale(.985)}}
+@keyframes tela-chega{from{opacity:0;transform:translateX(calc(var(--l,1)*46px))}}
+.aba-luz{position:absolute;inset:0;z-index:0;pointer-events:none;transform-origin:0 0;background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 70%,#fff),#9b6bff);mix-blend-mode:screen}[data-theme=light] .aba-luz{mix-blend-mode:multiply;opacity:.4}

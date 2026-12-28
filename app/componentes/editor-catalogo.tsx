@@ -1,4 +1,5 @@
 'use client';
+import { Seletor } from './seletor';
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -128,8 +129,8 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
         <header className="editor-acervo-cabecalho"><span>ACERVO</span><h1>Editar acervo</h1><p>Crie séries e filmes ou atualize títulos, imagens e textos editoriais. Toda alteração exige um motivo e fica registrada.</p><Link href="/?p=admin&s=catalogo">Voltar à administração</Link></header>
         <div className="editor-acervo-acoes editor-acervo-novo"><button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => novo('Série')}>Nova série</button><button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => novo('Filme')}>Novo filme</button></div>
         <div className="editor-acervo-selecao">
-            <label htmlFor="acervo-tipo">Conteúdo<select id="acervo-tipo" value={tipo} disabled={bloqueado} onChange={evento => selecionar(evento.target.value as typeof tipo)}><option value="titulo">Títulos do catálogo</option><option value="editorial">Editoriais</option></select></label>
-            <label htmlFor="acervo-item">Selecionar para editar<select id="acervo-item" value={alvoId} disabled={bloqueado || !itens?.length} onChange={evento => selecionar(tipo, evento.target.value)}>{criando && <option value="">Novo conteúdo · Rascunho</option>}{!itens?.length && !criando && <option value="">Nenhum conteúdo disponível</option>}{itens?.map(item => <option key={item.id} value={item.id}>{'nome' in item ? item.nome : item.titulo}{item.oculto ? ' · Oculto' : ''}</option>)}</select></label>
+            <label htmlFor="acervo-tipo">Conteúdo<Seletor id="acervo-tipo" value={tipo} disabled={bloqueado} onChange={evento => selecionar(evento.target.value as typeof tipo)}><option value="titulo">Títulos do catálogo</option><option value="editorial">Editoriais</option></Seletor></label>
+            <label htmlFor="acervo-item">Selecionar para editar<Seletor id="acervo-item" value={alvoId} disabled={bloqueado || !itens?.length} onChange={evento => selecionar(tipo, evento.target.value)}>{criando && <option value="">Novo conteúdo · Rascunho</option>}{!itens?.length && !criando && <option value="">Nenhum conteúdo disponível</option>}{itens?.map(item => <option key={item.id} value={item.id}>{'nome' in item ? item.nome : item.titulo}{item.oculto ? ' · Oculto' : ''}</option>)}</Seletor></label>
         </div>
         {erro && <div className="editor-acervo-aviso" role="alert"><p>{erro}</p>{!acervo && <button className="button button-subtle" disabled={bloqueado} onClick={() => setVersao(valor => valor + 1)}>Tentar novamente</button>}</div>}
         {sucesso && <p className="editor-acervo-aviso" role="status">{sucesso}</p>}
@@ -140,9 +141,9 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
                 {tipo === 'titulo' && <p className="editor-acervo-ajuda">{criando ? 'Salve o título para cadastrar seus vídeos nas temporadas ou no filme abaixo.' : 'Cadastre os vídeos nas temporadas ou no filme, na seção abaixo.'}</p>}
                 <div className="editor-acervo-campos">{(tipo === 'titulo' ? camposTitulo : camposEditorial).map(campo => {
                     const id = 'acervo-' + campo.nome;
-                    const comuns = { id, disabled: bloqueado, name: campo.nome, value: form[campo.nome] || '', onChange: (evento: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => atualizarCampo(campo.nome, evento.target.value), required: !campo.opcional, 'aria-describedby': campo.ajuda ? id + '-ajuda' : undefined };
+                    const comuns = { id, disabled: bloqueado, name: campo.nome, value: form[campo.nome] || '', onChange: (evento: { target: { value: string } }) => atualizarCampo(campo.nome, evento.target.value), required: !campo.opcional, 'aria-describedby': campo.ajuda ? id + '-ajuda' : undefined };
                     return <div key={tipo + ':' + (alvoId || form.tipo) + ':' + campo.nome} className={campo.longo ? 'editor-acervo-longo' : undefined}><label htmlFor={id}>{campo.rotulo}
-                        {campo.opcoes ? <select {...comuns}>{campo.opcoes.map(opcao => <option key={opcao}>{opcao}</option>)}</select> : campo.longo ? <textarea {...comuns} maxLength={campo.tamanho} rows={campo.nome === 'corpo' ? 16 : 4} minLength={10} /> : <input {...comuns} type={campo.tipo || 'text'} min={campo.min} max={campo.max} step={campo.passo || 1} maxLength={campo.tamanho} />}
+                        {campo.opcoes ? <Seletor {...comuns}>{campo.opcoes.map(opcao => <option key={opcao}>{opcao}</option>)}</Seletor> : campo.longo ? <textarea {...comuns} maxLength={campo.tamanho} rows={campo.nome === 'corpo' ? 16 : 4} minLength={10} /> : <input {...comuns} type={campo.tipo || 'text'} min={campo.min} max={campo.max} step={campo.passo || 1} maxLength={campo.tamanho} />}
                         {campo.ajuda && <small id={id + '-ajuda'}>{campo.ajuda}</small>}
                     </label>{['poster', 'capa', 'imagem'].includes(campo.nome) && <EnviarMidia key={tipo + alvoId + campo.nome} identidade={tipo + alvoId + campo.nome} tipo="imagem" disabled={bloqueado} onOcupado={valor => envios.ocupar(campo.nome, valor)} onEnviado={url => setForm(atual => ({ ...atual, [campo.nome]: url }))} />}</div>;
                 })}</div>

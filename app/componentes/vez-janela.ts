@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, type RefObject } from 'react';
 
-type Opcoes = { atraso?: number; /** Também espera cookies e o aviso de bloqueador. */ paciente?: boolean };
+type Opcoes = { atraso?: number; /** Também espera o aviso de bloqueador. */ paciente?: boolean };
 /**
  * No máximo uma janela por vez. Quem usa este gancho só abre com a tela livre e dá lugar
  * (sem contar como fechada) quando o baú de emblema, a busca ou outra janela aparece.
@@ -12,7 +12,7 @@ export function useVezDaJanela(quer: boolean, janela: RefObject<HTMLDialogElemen
   if (!quer || !d) return;
   const conferir = () => {
    const outra = Array.from(document.querySelectorAll('dialog[open]')).some(x => x !== d);
-   const ocupado = outra || !!document.fullscreenElement || (paciente && (!!d.closest('[inert]') || !!document.querySelector('.cookies')));
+   const ocupado = outra || !!document.fullscreenElement || (paciente && (!!d.closest('[inert]')));
    if (ocupado) { if (d.open) d.close(); } else if (!d.open && document.visibilityState === 'visible') d.showModal();
   };
   let vigia = 0;

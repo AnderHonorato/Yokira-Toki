@@ -7,6 +7,7 @@ import { provedoresAtivos } from '../../../lib/servidor/autenticacao';
 import { PROVEDORES } from '../../../lib/provedores';
 import { listarModeracao } from '../../../lib/servidor/moderacao';
 import { obterResumoAdmin } from '../../../lib/servidor/resumo-admin';
+import { lerSite } from '../../../lib/servidor/site';
 import { emailContato, obterPublicidade } from '../../../lib/servidor/publicidade';
 import { obterAcervo, salvarAcervo } from '../../../lib/servidor/catalogo-administrativo';
 import { listarNotificacoes, verNotificacoes } from '../../../lib/servidor/notificacoes';
@@ -107,8 +108,8 @@ export async function GET(request: Request) {
                 preparo: [
                     { id: 'imagens', nome: 'Espaço grande para imagens', pronto: !!(env as unknown as { BUCKET?: unknown }).BUCKET, ajuda: 'As fotos já funcionam pelo banco. Ative o R2 na Cloudflare para ter mais espaço.' },
                     { id: 'captcha', nome: 'Captcha da Cloudflare', pronto: turnstileLigado(), ajuda: 'O nosso já protege o cadastro. Para trocar, informe TURNSTILE_SITE_KEY e TURNSTILE_SECRET_KEY.' },
-                    { id: 'anuncios', nome: 'Anúncios', pronto: !!obterPublicidade(), ajuda: 'Informe ADSENSE_CLIENT e ADSENSE_BLOCO.' },
-                    { id: 'contato', nome: 'E-mail de contato', pronto: !!emailContato(), ajuda: 'Informe CONTATO_EMAIL; aparece na página de privacidade.' },
+                    { id: 'anuncios', nome: 'Anúncios', pronto: !!obterPublicidade(await lerSite(db)), ajuda: 'Cole os códigos do AdSense em Site, Geral, Propaganda.' },
+                    { id: 'contato', nome: 'E-mail de contato', pronto: !!((await lerSite(db)).buscadores.contato || emailContato()), ajuda: 'Preencha em Site, Geral. Aparece na página de contato e o AdSense confere.' },
                     { id: 'denuncias', nome: 'Denúncias em dia', pronto: resumo.denuncias === 0, ajuda: `${resumo.denuncias} aguardando análise.` },
                 ] });
         }

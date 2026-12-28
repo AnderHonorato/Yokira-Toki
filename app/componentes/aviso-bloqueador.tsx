@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { ehRobo } from '@/lib/enderecos';
 import { temBloqueador } from '@/lib/detector-bloqueador';
 import { salvarSimulacao } from '@/lib/simulacao-anuncios';
 
@@ -32,6 +33,7 @@ function montarAviso(aoConferir: () => void, aoSair?: () => void): HTMLElement {
 /** `simulacao`: teste do administrador, com saída; `forcado` mostra mesmo sem bloqueador. */
 export function AvisoBloqueador({ simulacao = false, forcado = false }: { simulacao?: boolean; forcado?: boolean }) {
   useEffect(() => {
+    if (ehRobo()) return;
     let aviso: HTMLElement | null = null;
     let ativo = false;
     let encerrado = false;

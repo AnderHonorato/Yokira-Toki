@@ -1,4 +1,5 @@
 'use client';
+import { Seletor } from './seletor';
 
 import { useEffect, useState } from 'react';
 import type { Episodio, Temporada } from '../../lib/servidor/temporadas';
@@ -65,7 +66,7 @@ function EditorTemporadasConteudo({ tituloId, tipo, onOcupado, bloqueado: bloque
         {sucesso && <p className="editor-temporadas-aviso" role="status">{sucesso}</p>}
         {carregando && <p role="status">Carregando vídeos…</p>}
         {acervo && <>
-            {tipo === 'Série' && <div className="editor-temporadas-toolbar"><label htmlFor={prefixo + 'selecao'}>Temporada<select id={prefixo + 'selecao'} value={temporadaId} disabled={bloqueado || !temporadas.length} onChange={e => { setTemporadaId(e.target.value); setEp(null); setTemporadaForm(null); setMotivo(''); }}><option value="" disabled>Selecione uma temporada</option>{temporadas.map(t => <option key={t.id} value={t.id}>{t.numero}. {t.nome}{t.arquivado ? ' · Arquivada' : ''}</option>)}</select></label>
+            {tipo === 'Série' && <div className="editor-temporadas-toolbar"><label htmlFor={prefixo + 'selecao'}>Temporada<Seletor id={prefixo + 'selecao'} value={temporadaId} disabled={bloqueado || !temporadas.length} onChange={e => { setTemporadaId(e.target.value); setEp(null); setTemporadaForm(null); setMotivo(''); }}><option value="" disabled>Selecione uma temporada</option>{temporadas.map(t => <option key={t.id} value={t.id}>{t.numero}. {t.nome}{t.arquivado ? ' · Arquivada' : ''}</option>)}</Seletor></label>
                 <button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => { const numero = Math.max(0, ...temporadas.map(t => t.numero)) + 1; setTemporadaForm({ numero: String(numero), nome: `Temporada ${numero}`, ordem: String(numero), arquivado: false }); setEp(null); setMotivo(''); }}>Nova temporada</button>
                 {atual && <button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => { setTemporadaForm({ ...atual, numero: String(atual.numero), ordem: String(atual.ordem) }); setEp(null); setMotivo(''); }}>Editar temporada</button>}
             </div>}
@@ -82,7 +83,7 @@ function EditorTemporadasConteudo({ tituloId, tipo, onOcupado, bloqueado: bloque
                 {!ep && (tipo !== 'Filme' || !episodios.length) && <button type="button" className="button button-primary" disabled={bloqueado || !!atual?.arquivado} onClick={() => { setEp(novoEpisodio(temporadaId, Math.max(0, ...episodios.map(e => e.numero)) + 1)); setTemporadaForm(null); setMotivo(''); }}>{tipo === 'Filme' ? 'Adicionar vídeo do filme' : 'Novo episódio'}</button>}
                 {!episodios.length && !ep && <p className="editor-temporadas-ajuda">{tipo === 'Filme' ? 'Nenhum vídeo cadastrado para este filme.' : 'Esta temporada ainda não tem episódios.'}</p>}</>}
             {ep && <form key={ep.id || 'novo'} onSubmit={e => void salvar(e, 'episodio')}><fieldset disabled={bloqueioBase}><legend>{ep.id ? 'Editar vídeo' : tipo === 'Filme' ? 'Adicionar vídeo do filme' : 'Novo episódio'}</legend><div className="editor-temporadas-campos">
-                {tipo === 'Série' && <><label>Temporada<select disabled={bloqueado} required value={ep.temporadaId} onChange={e => atualizarEpisodio({ temporadaId: e.target.value })}>{temporadas.map(t => <option key={t.id} value={t.id}>{t.nome}{t.arquivado ? ' · Arquivada' : ''}</option>)}</select></label><label>Número do episódio<input type="number" min={1} max={100000} required value={ep.numero} onChange={e => atualizarEpisodio({ numero: e.target.value })} /></label></>}
+                {tipo === 'Série' && <><label>Temporada<Seletor disabled={bloqueado} required value={ep.temporadaId} onChange={e => atualizarEpisodio({ temporadaId: e.target.value })}>{temporadas.map(t => <option key={t.id} value={t.id}>{t.nome}{t.arquivado ? ' · Arquivada' : ''}</option>)}</Seletor></label><label>Número do episódio<input type="number" min={1} max={100000} required value={ep.numero} onChange={e => atualizarEpisodio({ numero: e.target.value })} /></label></>}
                 <label className="editor-temporadas-longo">{tipo === 'Filme' ? 'Nome do filme no player' : 'Título do episódio'}<input required maxLength={200} value={ep.titulo} onChange={e => atualizarEpisodio({ titulo: e.target.value })} /></label>
                 <label className="editor-temporadas-longo">Sinopse<textarea maxLength={5000} value={ep.sinopse} onChange={e => atualizarEpisodio({ sinopse: e.target.value })} rows={3} /></label>
                 <label>Duração em minutos<input type="number" min={1} max={600} required value={ep.duracao} onChange={e => atualizarEpisodio({ duracao: e.target.value })} /></label>

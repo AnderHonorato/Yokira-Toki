@@ -7,7 +7,7 @@ html body .sc-heading{padding:16px 0 12px;margin-bottom:14px}html body .sc-headi
 html body :is(.salas-pagina,.amizades)>header{padding-top:6px}html body .salas-pagina header .eyebrow{display:none}
 /* Acervo: busca em cima e filtros numa linha que desliza */
 html body .filter-bar{padding:10px;gap:10px;display:grid}html body .filter-search{padding:0 4px 8px;min-height:0}
-html body .filter-selects{display:flex;gap:8px;margin-inline:-10px;padding-inline:10px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}html body .filter-bar{grid-template-columns:minmax(0,1fr)}html body .filter-selects label{position:relative;flex:none;scroll-snap-align:start}html body .filter-selects label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body .filter-selects select{width:auto;max-width:180px;height:42px;border-radius:99px;padding-left:14px;font-size:16px}
+html body .filter-selects{display:flex;gap:8px;margin-inline:-10px;padding-inline:10px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}html body .filter-bar{grid-template-columns:minmax(0,1fr)}html body .filter-selects label{position:relative;flex:none;scroll-snap-align:start}html body .filter-selects label>span:not(.seletor){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body .filter-selects select{width:auto;max-width:180px;height:42px;border-radius:99px;padding-left:14px;font-size:16px}
 html body .results-line{margin:0;padding:6px 0 8px;min-height:0;align-items:center}
 /* Página do anime */
 html body .title-page .detail-poster{width:124px;height:176px;object-fit:cover}

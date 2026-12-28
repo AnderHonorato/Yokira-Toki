@@ -23,7 +23,7 @@ export async function conferirImagemAcervo(db: Db, imagens: string[]) {
  if (fora.some(i => !conhecidas.has(i))) throw new ErroApi('Escolha uma imagem do acervo.');
 }
 const parteDaSecao: Record<Secao, (s: SiteConfig) => unknown> = {
- geral: s => [s.nome, s.descricao, s.cor, s.tema, s.idioma, s.anuncios], inicio: s => [s.capa, s.inicio], paginas: s => [s.menus, s.ocultas], novidades: s => s.novidades, rodape: s => s.rodape, acesso: s => [s.cadastro, s.manutencao, s.recursos],
+ geral: s => [s.nome, s.descricao, s.cor, s.tema, s.idioma, s.anuncios, s.buscadores], inicio: s => [s.capa, s.inicio], paginas: s => [s.menus, s.ocultas], novidades: s => s.novidades, rodape: s => s.rodape, acesso: s => [s.cadastro, s.manutencao, s.recursos],
 };
 function resumoDaMudanca(antes: SiteConfig, depois: SiteConfig) {
  const secoes = (Object.keys(SECOES) as Secao[]).filter(k => JSON.stringify(parteDaSecao[k](antes)) !== JSON.stringify(parteDaSecao[k](depois))).map(k => SECOES[k]), extras: string[] = [];

@@ -1,4 +1,5 @@
 'use client';
+import { efeitoSom } from '@/lib/som';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { X } from 'lucide-react';
 import type { Notificacao } from '@/lib/notificacoes';
@@ -33,12 +34,13 @@ export default function Celebracao({ evento, fechar, antes, restantes = 0, pular
   void Promise.all(fontes.map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })).then(() => { if (vivo) setCarregado(true); });
   return () => { vivo = false; };
  }, []);
+ useEffect(() => { if (fase === 'pronto') efeitoSom('premio'); }, [fase]);
  useEffect(() => { if (fase === 'pronto') final.current?.focus({ preventScroll: true }); }, [fase]);
  const abrir = useCallback(() => {
   if (relogios.current.length) return;
   const em = (ms: number, f: Fase) => relogios.current.push(setTimeout(() => setFase(f), ms));
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { em(0, 'pronto'); return; }
-  setFase('abrindo'); em(1050, 'saindo');
+  setFase('abrindo'); efeitoSom('bau'); em(1050, 'saindo');
   if (temAntes) { em(2650, 'evoluindo'); em(4650, 'pronto'); } else em(2900, 'pronto');
  }, [temAntes]);
  const novo = numero ? <EmblemaNivel nivel={numero} tamanho={250} animado={fase === 'pronto'}/> : <EmblemaConquista badgeId={evento.badgeId || 'boas-vindas'} tamanho={250} animado={fase === 'pronto'}/>;

@@ -1,4 +1,5 @@
 'use client';
+import { Seletor } from './seletor';
 import {useState,type CSSProperties} from 'react';
 import {ArrowLeft,ArrowRight,Check,ChevronDown,Pencil,X} from 'lucide-react';
 import {melhoresEmblemas,VAGAS_DESTAQUE,type ConquistaProgresso,type HallConquistas as PainelConquistas,type ModoVitrine} from '@/lib/conquistas';
@@ -58,7 +59,7 @@ export default function HallConquistas({painel,onSalvar}:Props){
   {editando&&<div className="hall-edicao">
    <div className="hall-segmentos" role="group" aria-label="Ordem da estante">{([['manual','Minha'],['raridade','Raridade'],['estagio','Nível']] as const).map(([modo,nome])=><button key={modo} type="button" aria-pressed={escolha.modo===modo} onClick={()=>ordenar(modo)}>{nome}</button>)}</div>
    {posicao>=0&&<div className="hall-ordem" role="group" aria-label="Mover emblema marcado"><button type="button" disabled={salvando||posicao===0} onClick={()=>mover(posicao,-1)} aria-label="Subir na pirâmide"><ArrowLeft size={16}/></button><button type="button" disabled={salvando} onClick={()=>alternar(marcado)} aria-label="Tirar da pirâmide"><X size={16}/></button><button type="button" disabled={salvando||posicao===destaques.length-1} onClick={()=>mover(posicao,1)} aria-label="Descer na pirâmide"><ArrowRight size={16}/></button></div>}
-   {!!painel.frases.length&&<select aria-label="Frase do perfil" value={escolha.frase} onChange={e=>setEscolha({...escolha,frase:e.target.value})}><option value="">Sem frase</option>{painel.frases.map(f=><option key={f}>{f}</option>)}</select>}
+   {!!painel.frases.length&&<Seletor aria-label="Frase do perfil" value={escolha.frase} onChange={e=>setEscolha({...escolha,frase:e.target.value})}><option value="">Sem frase</option>{painel.frases.map(f=><option key={f}>{f}</option>)}</Seletor>}
    <div className="hall-final"><button type="button" className="hall-acao" disabled={salvando} onClick={()=>{setEditando(false);setErro('');}}>Cancelar</button><button type="button" className="hall-acao hall-salvar" disabled={salvando} onClick={()=>void salvar()}>{salvando?'Salvando…':'Salvar'}</button></div>
    {erro&&<p className="hall-erro" role="alert">{erro}</p>}
   </div>}

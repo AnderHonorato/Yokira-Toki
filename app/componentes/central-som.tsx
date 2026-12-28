@@ -1,0 +1,78 @@
+'use client';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Bell, Camera, Check, Cookie, Music4, Volume2, VolumeX, X } from 'lucide-react';
+import { ajustarSom, efeitoSom, responderConvite, useSom } from '@/lib/som';
+import { TEMAS_CATEGORIA, TEMAS_GERAIS, temaSom, type TemaSom } from '@/lib/som-temas';
+import { concluirPermissoes, pedirAvisos, pedirCamera, usePermissoes, type SituacaoPermissao } from '@/lib/permissoes-aparelho';
+import { guardarConsentimento, useConsentimento } from '@/lib/consentimento';
+import { ehRobo } from '@/lib/enderecos';
+import { useVezDaJanela } from './vez-janela';
+import './central-som.css';
+
+const ABRIR = 'yokira:preferencias';
+export const abrirPreferencias = () => window.dispatchEvent(new Event(ABRIR));
+const Ondas = ({ ativo }: { ativo: boolean }) => <span className="som-ondas" data-ativo={ativo} aria-hidden="true"><i/><i/><i/><i/></span>;
+
+/** Botão rápido do topo: liga, desliga e mostra que está tocando. */
+export function BotaoSom({ className }: { className?: string }) {
+ const som = useSom(), mudo = !som.ligado || som.pausado;
+ return <button type="button" className={className} aria-label={mudo ? 'Ligar som ambiente' : 'Desligar som ambiente'} aria-pressed={!mudo} onClick={() => som.ligado && som.pausado ? responderConvite(true) : ajustarSom({ ligado: !som.ligado, ...(som.ligado ? {} : { efeitos: true }) })}>{som.tocando ? <Ondas ativo/> : mudo ? <VolumeX size={17}/> : <Volume2 size={17}/>}</button>;
+}
+function Linha({ icone, nome, texto, situacao, pedir, trocar }: { icone: ReactNode; nome: string; texto: string; situacao: SituacaoPermissao; pedir: () => void; trocar?: () => void }) {
+ const ok = situacao === 'permitido';
+ return <li data-ok={ok}><span className="permissao-icone" aria-hidden="true">{icone}</span><div><b>{nome}</b><small>{situacao === 'negado' ? 'Bloqueado. Libere no cadeado, ao lado do endereço.' : situacao === 'indisponivel' ? 'Este navegador não oferece.' : texto}</small></div>
+  {ok && !trocar ? <span className="permissao-ok" role="img" aria-label="Permitido"><Check size={17}/></span> : (situacao === 'pedir' || ok) && <button type="button" onClick={ok ? trocar : pedir}>{ok ? 'Desligar' : 'Permitir'}</button>}</li>;
+}
+function ListaPermissoes({ comSom = false }: { comSom?: boolean }) {
+ const som = useSom(), p = usePermissoes(), cookies = useConsentimento();
+ if (!p) return null;
+ return <ul className="permissoes">
+  {comSom && <Linha icone={<Music4 size={20}/>} nome="Som" texto="Trilha de fundo e efeitos, sem voz." situacao={som.ligado ? 'permitido' : 'pedir'} pedir={() => ajustarSom({ ligado: true, efeitos: true })} trocar={() => ajustarSom({ ligado: false, efeitos: false })}/>}
+  <Linha icone={<Bell size={20}/>} nome="Notificações" texto="Avisa quando você está em outra aba." situacao={p.avisos} pedir={() => void pedirAvisos()}/>
+  <Linha icone={<Camera size={20}/>} nome="Câmera" texto="Só para tirar sua foto de perfil." situacao={p.camera} pedir={() => void pedirCamera()}/>
+  <Linha icone={<Cookie size={20}/>} nome="Cookies de anúncios" texto="Os necessários já ficam ligados." situacao={cookies === 'todos' ? 'permitido' : 'pedir'} pedir={() => guardarConsentimento('todos')} trocar={() => guardarConsentimento('necessarios')}/>
+ </ul>;
+}
+/** Primeira visita: tudo que o site pode pedir, em uma janela só. Quem recusa volta a ser perguntado apenas ao usar o recurso. */
+export function BoasVindas({ nome }: { nome: string }) {
+ const janela = useRef<HTMLDialogElement>(null), p = usePermissoes(), cookies = useConsentimento(), som = useSom(), [pedindo, setPedindo] = useState(false);
+ const quer = !!p && !p.respondida && !ehRobo(); useVezDaJanela(quer, janela, { atraso: 500 });
+ if (!quer) return null;
+ const fim = () => { if (cookies !== 'todos') guardarConsentimento('necessarios'); concluirPermissoes(); };
+ const tudo = async () => { setPedindo(true); ajustarSom({ ligado: true, efeitos: true }); guardarConsentimento('todos'); if (p.avisos === 'pedir') await pedirAvisos().catch(() => {}); if (p.camera === 'pedir') await pedirCamera(); concluirPermissoes(); };
+ const algo = som.ligado || cookies === 'todos' || p.avisos === 'permitido' || p.camera === 'permitido';
+ return <dialog ref={janela} className="boas-vindas" aria-labelledby="boas-vindas-titulo" onCancel={e => { e.preventDefault(); fim(); }}>
+  <div className="boas-vindas-cena" aria-hidden="true"><i/><i/><i/><img src="/marca/emblema-180.png" alt="" width={76} height={76}/></div>
+  <h2 id="boas-vindas-titulo">Boas-vindas ao {nome}</h2><p>Escolha o que o site pode usar. Dá para mudar depois em “Mais”.</p>
+  <ListaPermissoes comSom/>
+  <div className="boas-vindas-acoes"><button type="button" className="button" disabled={pedindo} onClick={fim}>{algo ? 'Continuar' : 'Agora não'}</button><button type="button" className="button button-primary" disabled={pedindo} onClick={() => void tudo()}>{pedindo ? 'Responda ao navegador…' : 'Permitir tudo'}</button></div>
+  {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Página de texto, fora do portal. */}
+  <a href="/privacidade">Como usamos seus dados</a>
+ </dialog>;
+}
+const Tema = ({ t, ativo, tocando }: { t: TemaSom; ativo: boolean; tocando: boolean }) => <button type="button" className="som-tema" aria-pressed={ativo} style={{ '--s': t.cor } as CSSProperties} onClick={() => ajustarSom({ tema: t.id, ligado: true, ...(t.genero ? { combinar: false } : {}) })}><span aria-hidden="true">{ativo && tocando ? <Ondas ativo/> : <Music4 size={16}/>}</span>{t.nome}</button>;
+/** Som e permissões, aberto por "Mais" e pelo rodapé. */
+export function CentralPreferencias() {
+ const janela = useRef<HTMLDialogElement>(null), som = useSom(), [aba, setAba] = useState<'som' | 'permissoes'>('som'), [aberta, setAberta] = useState(false);
+ useEffect(() => { const f = () => { setAberta(true); janela.current?.showModal(); }; window.addEventListener(ABRIR, f); return () => window.removeEventListener(ABRIR, f); }, []);
+ const fechar = () => janela.current?.close();
+ return <dialog ref={janela} className="central-som" aria-labelledby="central-som-titulo" onClose={() => setAberta(false)} onClick={e => { if (e.target === janela.current) fechar(); }}>{aberta && <div>
+  <header><h2 id="central-som-titulo">Som e permissões</h2><button type="button" aria-label="Fechar" onClick={fechar}><X size={20}/></button></header>
+  <div className="segmentos" role="group" aria-label="Preferências"><button type="button" aria-pressed={aba === 'som'} onClick={() => setAba('som')}>Som</button><button type="button" aria-pressed={aba === 'permissoes'} onClick={() => setAba('permissoes')}>Permissões</button></div>
+  {aba === 'permissoes' ? <ListaPermissoes/> : <div className="som-painel">
+   <label className="som-chave"><span><b>Som ambiente</b><small>{som.pausado ? 'Em pausa por causa do vídeo' : som.tocando ? `Tocando ${temaSom(som.atual).nome}` : som.ligado ? 'Começa no próximo toque' : 'Desligado'}</small></span><input type="checkbox" role="switch" checked={som.ligado} onChange={e => ajustarSom({ ligado: e.target.checked })}/></label>
+   <label className="som-volume"><Volume2 size={18} aria-hidden="true"/><input type="range" min={0} max={100} aria-label="Volume" value={Math.round(som.volume * 100)} style={{ '--v': som.volume } as CSSProperties} onChange={e => ajustarSom({ volume: Number(e.target.value) / 100 })}/><output>{Math.round(som.volume * 100)}</output></label>
+   <h3>Trilhas</h3><div className="som-temas">{TEMAS_GERAIS.map(t => <Tema key={t.id} t={t} ativo={som.tema === t.id} tocando={som.tocando}/>)}</div>
+   <h3>Por categoria</h3><div className="som-temas" data-miudo>{TEMAS_CATEGORIA.map(t => <Tema key={t.id} t={t} ativo={som.tema === t.id} tocando={som.tocando}/>)}</div>
+   <label className="som-chave"><span><b>Combinar com o anime</b><small>Na página de cada anime, toca o tema da categoria.</small></span><input type="checkbox" role="switch" checked={som.combinar} onChange={e => ajustarSom({ combinar: e.target.checked })}/></label>
+   <label className="som-chave"><span><b>Efeitos</b><small>Baús, conquistas e avisos.</small></span><input type="checkbox" role="switch" checked={som.efeitos} onChange={e => { ajustarSom({ efeitos: e.target.checked }); if (e.target.checked) efeitoSom('aviso'); }}/></label>
+  </div>}
+ </div>}</dialog>;
+}
+/** Depois do vídeo, pergunta por alguns segundos se a trilha volta. */
+export function ConviteSom() {
+ const { convite } = useSom(), [parado, setParado] = useState(false);
+ useEffect(() => { if (!convite || parado) return; const t = setTimeout(() => responderConvite(false), 7000); return () => clearTimeout(t); }, [convite, parado]);
+ if (!convite) return null;
+ return <div className="convite-som" role="status" data-parado={parado} onPointerEnter={() => setParado(true)} onPointerLeave={() => setParado(false)} onFocus={() => setParado(true)} onBlur={() => setParado(false)}><Ondas ativo={false}/><p>Quer ativar o som ambiente novamente?</p><button type="button" onClick={() => responderConvite(true)}>Ativar</button><button type="button" aria-label="Agora não" onClick={() => responderConvite(false)}><X size={16}/></button><i aria-hidden="true"/></div>;
+}

@@ -1,4 +1,5 @@
 'use client';
+import { Seletor } from './seletor';
 
 import Image from 'next/image';
 import { Play } from 'lucide-react';
@@ -26,7 +27,7 @@ function ListaEpisodios({ tituloId, onReproduzir }: Props) {
     }, [tituloId, versao]);
     const episodios = dados?.episodios.filter(e => temporadaId ? e.temporadaId === temporadaId : e.temporadaId === null) || [];
     return <section className="episodios-publicos" aria-label="Vídeos disponíveis">
-        <div className="episodios-publicos-cabecalho"><h2>{dados?.temporadas.length ? 'Episódios' : 'Assistir'}</h2>{!!dados?.temporadas.length && <label htmlFor={`temporada-${tituloId}`}>Temporada<select id={`temporada-${tituloId}`} value={temporadaId} onChange={e => setTemporadaId(e.target.value)}>{dados.temporadas.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>}</div>
+        <div className="episodios-publicos-cabecalho"><h2>{dados?.temporadas.length ? 'Episódios' : 'Assistir'}</h2>{!!dados?.temporadas.length && <label htmlFor={`temporada-${tituloId}`}>Temporada<Seletor id={`temporada-${tituloId}`} value={temporadaId} onChange={e => setTemporadaId(e.target.value)}>{dados.temporadas.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}</Seletor></label>}</div>
         {!dados && !erro && <p role="status">Carregando vídeos…</p>}
         {erro && <div role="alert"><p>{erro}</p><button className="button button-subtle" onClick={() => { setDados(null); setErro(''); setTemporadaId(''); setVersao(v => v + 1); }}>Tentar novamente</button></div>}
         {dados && !episodios.length && <p className="episodios-publicos-vazio">Ainda não há vídeos disponíveis para este título.</p>}

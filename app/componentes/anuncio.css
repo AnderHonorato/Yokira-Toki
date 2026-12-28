@@ -17,3 +17,5 @@
 @media(max-width:600px){.anuncio-simulado[data-formato=faixa]>div{height:180px}}
 @keyframes simulado-brilho{to{translate:100% 0}}
 @media(prefers-reduced-motion:reduce){.anuncio-simulado i{animation:none}}
+
+.anuncio-lugar{grid-column:1/-1;min-width:0;width:100%}.anuncio-lugar:has(.anuncio-simulado){margin:14px 0 26px}.anuncio-lugar .anuncio-simulado{margin-top:0}

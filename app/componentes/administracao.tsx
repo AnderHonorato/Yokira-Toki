@@ -6,6 +6,7 @@ import EditorSite from './admin/site';
 import Comunicados from './admin/comunicados';
 import Conversas from './admin/conversas';
 import Pessoas from './admin/pessoas';
+import LimparAcervo from './admin/limpar-acervo';
 import EventosAdmin from './admin/eventos';
 import type {PropsAdmin} from './admin/tipos';
 import EvolucaoAdmin from './evolucao-admin';
@@ -31,7 +32,7 @@ type Acao = {rotulo:string;detalhe:string;dados:Record<string,string|boolean>;ca
 const rotulos = {nome:'Nome de exibição',titulo:'Título',corpo:'Texto'};
 const minimo = (campo:string,acao:Acao)=>campo==='nome'?2:campo==='corpo'&&acao.dados.alvoTipo==='resposta'?1:3;
 const maximo = (campo:string,acao:Acao)=>campo==='nome'?60:campo==='titulo'?160:acao.dados.alvoTipo==='resposta'?4000:10000;
-const acoes:Record<string,string> = {'pedido-atender':'Pedido atendido','pedido-recusar':'Pedido recusado','pedido-reabrir':'Pedido reaberto','pedido-juntar':'Pedidos juntados','pedido-excluir':'Pedido excluído','semana-concorrentes':'Concorrentes da semana','mata-montar':'Mata-mata montado','mata-refazer':'Mata-mata refeito','mata-renomear':'Nome do mata-mata','editar-site':'Edição do site','criar-comunicado':'Aviso criado','editar-comunicado':'Aviso editado','encerrar-comunicado':'Aviso encerrado','excluir-comunicado':'Aviso apagado','apagar-mensagem':'Mensagem apagada','restaurar-mensagem':'Mensagem restaurada','advertir':'Advertência','anotar':'Nota da equipe','apagar-nota':'Nota apagada','apagar-escritos':'Textos apagados','encerrar-sessoes':'Sessões encerradas','suspender-usuario':'Situação da conta','alterar-papel':'Papel da conta','moderar-conteudo':'Visibilidade do conteúdo','moderar-catalogo':'Visibilidade no catálogo','editar-usuario':'Nome da conta','editar-conteudo':'Edição de conteúdo','resolver-denuncia':'Situação da denúncia','denunciar':'Denúncia enviada','salvar-aparencia':'Aparência global do site','editar-chat-global':'Texto do chat global','ocultar-chat-global':'Mensagem do chat global ocultada','restaurar-chat-global':'Mensagem do chat global restaurada'};
+const acoes:Record<string,string> = {'limpar-acervo':'Animes sem vídeo fora do site','restaurar-acervo':'Animes de volta ao site','pedido-atender':'Pedido atendido','pedido-recusar':'Pedido recusado','pedido-reabrir':'Pedido reaberto','pedido-juntar':'Pedidos juntados','pedido-excluir':'Pedido excluído','semana-concorrentes':'Concorrentes da semana','mata-montar':'Mata-mata montado','mata-refazer':'Mata-mata refeito','mata-renomear':'Nome do mata-mata','editar-site':'Edição do site','criar-comunicado':'Aviso criado','editar-comunicado':'Aviso editado','encerrar-comunicado':'Aviso encerrado','excluir-comunicado':'Aviso apagado','apagar-mensagem':'Mensagem apagada','restaurar-mensagem':'Mensagem restaurada','advertir':'Advertência','anotar':'Nota da equipe','apagar-nota':'Nota apagada','apagar-escritos':'Textos apagados','encerrar-sessoes':'Sessões encerradas','suspender-usuario':'Situação da conta','alterar-papel':'Papel da conta','moderar-conteudo':'Visibilidade do conteúdo','moderar-catalogo':'Visibilidade no catálogo','editar-usuario':'Nome da conta','editar-conteudo':'Edição de conteúdo','resolver-denuncia':'Situação da denúncia','denunciar':'Denúncia enviada','salvar-aparencia':'Aparência global do site','editar-chat-global':'Texto do chat global','ocultar-chat-global':'Mensagem do chat global ocultada','restaurar-chat-global':'Mensagem do chat global restaurada'};
 type Grupo={nome:string;Icone:LucideIcon;abas:[string,string][]};
 const SEM_LISTA=['usuarios','conversas','site','comunicados','eventos','geral','evolucao','emblemas','anuncios','aparencia','banners','salas','chat-global'];
 const data = (valor:number)=>new Date(valor).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -115,6 +116,7 @@ export default function Administracao({usuario,catalogo,navegar,notificar,recarr
   {aba==='eventos'&&<EventosAdmin {...comuns}/>}
   {aba==='evolucao'&&administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
   {aba==='anuncios'&&administrador&&<AdminAnuncios/>}
+  {aba==='geral'&&administrador&&<Modulo area="admin" silencioso><LimparAcervo notificar={notificar} recarregar={recarregar}/></Modulo>}
   {aba==='emblemas'&&administrador&&<AdminEmblemas/>}
   {aba==='aparencia'&&administrador&&<AparenciaAdmin notificar={notificar} recarregar={recarregar}/>}
   {aba==='banners'&&administrador&&<BannersAdmin notificar={notificar}/>}

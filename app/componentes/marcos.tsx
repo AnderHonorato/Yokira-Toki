@@ -1,4 +1,5 @@
 'use client';
+import { efeitoSom } from '@/lib/som';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -31,7 +32,7 @@ export default function Marcos({ novos, pausado, aoVer }: { novos: Marco[]; paus
   if (!entram.length) return;
   entram.forEach(m => mostrados.current.add(idMarco(m)));
   queueMicrotask(() => setVisiveis(v => [...v, ...entram]));
-  ver.current(entram.map(m => m.chave));
+  ver.current(entram.map(m => m.chave)); efeitoSom('aviso');
  }, [novos, pausado, cheia, visiveis.length]);
  if (!visiveis.length || pausado || cheia) return null;
  return createPortal(<div className="marcos" role="status" aria-live="polite">{visiveis.map(m => <Cartao key={idMarco(m)} marco={m} sair={() => setVisiveis(v => v.filter(o => o !== m))}/>)}</div>, document.body);

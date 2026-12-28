@@ -47,6 +47,8 @@ function ChatGlobalConteudo({ regras, equipe, notificar, anuncios, digitando, di
  const travaSala = useRef(false);
  // Avisos do sistema entram na conversa pela hora em que aconteceram, sem puxar histórico anterior às mensagens visíveis.
  const linhas = [...mensagens.map(m => ({ em: m.criadoEm, m, a: null })), ...anuncios.filter(a => mensagens.length < 60 || a.criadoEm >= mensagens[0].criadoEm).map(a => ({ em: a.criadoEm, m: null, a }))].sort((x, y) => x.em - y.em);
+ // Avisos vizinhos ficam juntos para não encher a conversa.
+ const blocos = linhas.reduce<{ m: MensagemChat | null; em: number; avisos: AnuncioChat[] }[]>((r, l) => { const u = r.at(-1); if (l.a && u && !u.m) u.avisos.push(l.a); else r.push({ m: l.m, em: l.em, avisos: l.a ? [l.a] : [] }); return r; }, []);
  const irAoFim = () => { noFim.current = true; if (lista.current) lista.current.scrollTop = lista.current.scrollHeight; setNaoLidas([]); };
  const ajustarFoto = () => { if (noFim.current && lista.current) lista.current.scrollTop = lista.current.scrollHeight; };
  useEffect(() => {
@@ -82,7 +84,7 @@ function ChatGlobalConteudo({ regras, equipe, notificar, anuncios, digitando, di
    {duracao && <p className="chat-duracao"><Timer size={13}/>Cada mensagem some depois de {duracao}</p>}
    {carregando && !mensagens.length && <p className="chat-global-vazio" role="status">Carregando conversa…</p>}
    {!carregando && !erro && !linhas.length && <div className="chat-global-vazio"><Icone nome="forum" tamanho={28}/><p>Seja a primeira pessoa a falar.</p></div>}
-   {linhas.map(({ m, a }, i) => a ? <ChatGlobalAnuncio key={a.id} anuncio={a} usuarioId={usuarioId} navegar={navegar}/> : <ChatGlobalMensagem key={m!.id} mensagem={m!} continua={linhas[i - 1]?.m?.autor.id === m!.autor.id && m!.criadoEm - linhas[i - 1].em < 300000} ultima={!(linhas[i + 1]?.m?.autor.id === m!.autor.id && linhas[i + 1].em - m!.criadoEm < 300000)} equipe={equipe} moderar={c => void moderar(m!, c)} usuarioId={usuarioId} ativo={ativo} entrando={entrando === m!.id} bloqueado={!!entrando} navegar={navegar} entrarSala={() => void entrarSala(m!.id)} imagemCarregada={ajustarFoto}/>)}
+   {blocos.map(({ m, avisos }, i) => !m ? <ChatGlobalAnuncio key={avisos[0].id} anuncios={avisos} usuarioId={usuarioId} navegar={navegar}/> : <ChatGlobalMensagem key={m.id} mensagem={m} continua={blocos[i - 1]?.m?.autor.id === m.autor.id && m.criadoEm - blocos[i - 1].em < 300000} ultima={!(blocos[i + 1]?.m?.autor.id === m.autor.id && blocos[i + 1].em - m.criadoEm < 300000)} equipe={equipe} moderar={c => void moderar(m, c)} usuarioId={usuarioId} ativo={ativo} entrando={entrando === m.id} bloqueado={!!entrando} navegar={navegar} entrarSala={() => void entrarSala(m.id)} imagemCarregada={ajustarFoto}/>)}
   </div>
   {!!naoLidas.length && <button type="button" className="chat-global-novas" onClick={irAoFim}>{naoLidas.length === 1 ? '1 nova mensagem' : `${naoLidas.length} novas mensagens`}<Icone nome="seta" tamanho={14}/></button>}
   {erro && <div className="chat-global-falha" role="status"><span>{erro}</span><button type="button" onClick={atualizar}>Tentar novamente</button></div>}

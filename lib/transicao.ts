@@ -1,7 +1,8 @@
 import { flushSync } from 'react-dom';
 
 /** Troca de tela animada; sem suporte ou com movimento reduzido, troca na hora. */
-export function trocarTela(atualizar: () => void) {
+export function trocarTela(atualizar: () => void, volta = false) {
+ document.documentElement.dataset.rumo = volta ? 'volta' : 'ida';
  const suave = document.documentElement.dataset.efeitos === 'suave' || matchMedia('(prefers-reduced-motion: reduce)').matches;
  if (!document.startViewTransition || suave || document.visibilityState === 'hidden') { atualizar(); return; }
  const transicao = document.startViewTransition(() => flushSync(atualizar));

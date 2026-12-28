@@ -32,7 +32,9 @@ export const CORES: Record<string, { nome: string; escuro: string; claro: string
  vermelho: { nome: 'Vermelho', escuro: '#f2606a', claro: '#c5303c' }, laranja: { nome: 'Laranja', escuro: '#dc742a', claro: '#ad5310' }, dourado: { nome: 'Dourado', escuro: '#c08a1e', claro: '#8a5f0a' },
  verde: { nome: 'Verde', escuro: '#2fa46c', claro: '#1a7547' }, turquesa: { nome: 'Turquesa', escuro: '#1d9fb3', claro: '#0f6f7e' },
 };
-export const PAGINAS_COM_ANUNCIO = ['inicio', 'catalogo', 'agenda', 'top100', 'editorial'];
+/** Onde a equipe pode pôr propaganda. Player, chat, salas e perfil ficam sempre de fora. */
+export const LUGARES_ANUNCIO: Record<string, string> = { inicio: 'Início', catalogo: 'Acervo', titulo: 'Página do anime', agenda: 'Agenda', top100: 'Top 100', editorial: 'Editorial', forum: 'Fórum', comunidade: 'Comunidade', clubes: 'Clubes' };
+export const PAGINAS_COM_ANUNCIO = Object.keys(LUGARES_ANUNCIO);
 export const IDIOMAS = { pt: 'Português', en: 'English', es: 'Español' } as const;
 export type Idioma = keyof typeof IDIOMAS;
 
@@ -45,9 +47,11 @@ export type SiteConfig = {
  inicio: { ordem: Bloco[]; ocultos: (Bloco | Parte)[] };
  novidades: { ligada: boolean; versao: string; abas: Novidade[] };
  rodape: { texto: string; links: LinkRodape[] };
- anuncios: { paginas: string[]; pedirAdblock: boolean };
+ anuncios: { paginas: string[]; pedirAdblock: boolean; /** ca-pub-… do AdSense e os números dos blocos do fim e do meio da página. */ cliente: string; bloco: string; meio: string };
  cadastro: { aberto: boolean }; manutencao: { ligada: boolean; mensagem: string };
  recursos: Record<Recurso, boolean>;
+ /** Códigos de confirmação do Google e do Bing e o e-mail da página de contato. */
+ buscadores: { google: string; bing: string; contato: string };
  atualizadoEm: number;
 };
 export const MANUTENCAO_PADRAO = 'Estamos arrumando a casa. Voltamos já, já!';
@@ -61,8 +65,8 @@ export const SITE_PADRAO: SiteConfig = {
  },
  ocultas: [], inicio: { ordem: ['capa', 'banner', 'semana', 'jogos', 'catalogo', 'colunas'], ocultos: [] },
  novidades: { ligada: true, versao: VERSAO_NOVIDADES, abas: ABAS_PADRAO },
- rodape: { texto: '', links: [] }, anuncios: { paginas: PAGINAS_COM_ANUNCIO, pedirAdblock: true },
- cadastro: { aberto: true }, manutencao: { ligada: false, mensagem: MANUTENCAO_PADRAO },
+ rodape: { texto: '', links: [] }, anuncios: { paginas: PAGINAS_COM_ANUNCIO, pedirAdblock: true, cliente: '', bloco: '', meio: '' },
+ buscadores: { google: '', bing: '', contato: '' }, cadastro: { aberto: true }, manutencao: { ligada: false, mensagem: MANUTENCAO_PADRAO },
  recursos: { chat: true, comentarios: true, clubes: true, salas: true, mural: true, jogos: true }, atualizadoEm: 0,
 };
 export const LIMITES = { nome: 24, descricao: 200, capaTitulo: 60, capaTexto: 140, capaBotao: 28, abas: 5, aba: 24, abaTitulo: 60, abaTexto: 320, rodape: 240, links: 6, rotulo: 30, url: 300, mensagem: 240 };
@@ -79,9 +83,16 @@ export function linkSeguro(v: unknown) {
 /** Arte do próprio site ou endereço https; o servidor ainda confere se faz parte do acervo. */
 export const imagemPossivel = (v: unknown): v is string => typeof v === 'string' && v.length <= 1500 && (/^\/(?!\/)[\w./-]+$/.test(v) && !v.includes('..') || linkSeguro(v));
 
+/** Aceita a tag inteira ou só o código, e guarda só o código. */
+export const codigoDaTag = (v: unknown) => { const t = typeof v === 'string' ? v.trim() : '', c = /content\s*=\s*["']([^"']+)/i.exec(t)?.[1] ?? t; return c.replace(/[^\w=-]/g, '').slice(0, 100); };
+/** Aceitam o código inteiro que o AdSense mostra e guardam só o número. */
+export const editorAdsense = (v: unknown) => { const n = /(?:ca-)?pub-(\d{10,20})/.exec(String(v ?? ''))?.[1]; return n ? 'ca-pub-' + n : ''; };
+export const numeroDoBloco = (v: unknown) => { const t = String(v ?? '').trim(); return /data-ad-slot\s*=\s*["'](\d{6,20})/.exec(t)?.[1] ?? /^\d{6,20}$/.exec(t)?.[0] ?? ''; };
+export const emailValido = (v: unknown) => typeof v === 'string' && v.length <= 120 && /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(v.trim());
+
 /** Aceita qualquer coisa e devolve sempre uma configuração que o site consegue abrir. */
 export function normalizarSite(valor: unknown): SiteConfig {
- const v = objeto(valor), p = SITE_PADRAO, capa = objeto(v.capa), menus = objeto(v.menus), inicio = objeto(v.inicio), nov = objeto(v.novidades), rodape = objeto(v.rodape), an = objeto(v.anuncios), man = objeto(v.manutencao), rec = objeto(v.recursos);
+ const v = objeto(valor), p = SITE_PADRAO, capa = objeto(v.capa), menus = objeto(v.menus), inicio = objeto(v.inicio), nov = objeto(v.novidades), rodape = objeto(v.rodape), an = objeto(v.anuncios), man = objeto(v.manutencao), rec = objeto(v.recursos), busc = objeto(v.buscadores);
  const paginas = Object.keys(PAGINAS), blocos = Object.keys(BLOCOS), conhecidas = Array.isArray(v.conhecidas) ? v.conhecidas : null;
  const menu = (m: Menu) => {
   const lista = deLista<string>(menus[m], paginas, p.menus[m]);
@@ -105,7 +116,8 @@ export function normalizarSite(valor: unknown): SiteConfig {
   inicio: { ordem: [...ordem, ...p.inicio.ordem.filter(b => !ordem.includes(b))], ocultos: deLista(inicio.ocultos, [...blocos, ...Object.keys(PARTES)], []) },
   novidades: { ligada: ligado(nov.ligada, true) && abas.length > 0, versao: /^[\w-]{1,60}$/.test(String(nov.versao || '')) ? String(nov.versao) : p.novidades.versao, abas: abas.length ? abas : p.novidades.abas },
   rodape: { texto: frase(rodape.texto, LIMITES.rodape), links: (Array.isArray(rodape.links) ? rodape.links : []).map(objeto).map(l => ({ rotulo: frase(l.rotulo, LIMITES.rotulo), url: frase(l.url, LIMITES.url) })).filter(l => l.rotulo && linkSeguro(l.url)).slice(0, LIMITES.links) },
-  anuncios: { paginas: deLista(an.paginas, PAGINAS_COM_ANUNCIO, p.anuncios.paginas), pedirAdblock: ligado(an.pedirAdblock, true) },
+  anuncios: { paginas: deLista(an.paginas, PAGINAS_COM_ANUNCIO, p.anuncios.paginas), pedirAdblock: ligado(an.pedirAdblock, true), cliente: editorAdsense(an.cliente), bloco: numeroDoBloco(an.bloco), meio: numeroDoBloco(an.meio) },
+  buscadores: { google: codigoDaTag(busc.google), bing: codigoDaTag(busc.bing), contato: emailValido(busc.contato) ? String(busc.contato).trim() : '' },
   cadastro: { aberto: ligado(objeto(v.cadastro).aberto, true) }, manutencao: { ligada: ligado(man.ligada, false), mensagem: frase(man.mensagem, LIMITES.mensagem) || p.manutencao.mensagem },
   recursos: Object.fromEntries((Object.keys(RECURSOS) as Recurso[]).map(r => [r, ligado(rec[r], true)])) as Record<Recurso, boolean>,
   atualizadoEm: Number.isSafeInteger(v.atualizadoEm) ? v.atualizadoEm as number : 0,
@@ -120,6 +132,9 @@ export function problemasDoSite(s: SiteConfig): { secao: Secao; texto: string }[
   if (n < min) erros.push({ secao, texto: `Preencha: ${nome}.` }); else if (n > max) erros.push({ secao, texto: `${nome}: use até ${max} caracteres.` });
  };
  ver('geral', 'nome do site', s.nome, 2, LIMITES.nome); ver('geral', 'descrição', s.descricao, 10, LIMITES.descricao);
+ if (s.anuncios?.cliente && !editorAdsense(s.anuncios.cliente)) erros.push({ secao: 'geral', texto: 'O código do AdSense começa com ca-pub-.' });
+ for (const b of [s.anuncios?.bloco, s.anuncios?.meio]) if (b && !numeroDoBloco(b)) erros.push({ secao: 'geral', texto: 'O bloco do AdSense é só o número, com 6 dígitos ou mais.' });
+ if (s.buscadores?.contato && !emailValido(s.buscadores.contato)) erros.push({ secao: 'geral', texto: 'Confira o e-mail de contato.' });
  ver('inicio', 'título da capa', s.capa?.titulo, 0, LIMITES.capaTitulo); ver('inicio', 'texto da capa', s.capa?.texto, 0, LIMITES.capaTexto); ver('inicio', 'botão da capa', s.capa?.botao, 0, LIMITES.capaBotao);
  for (const m of Object.keys(MENUS) as Menu[]) if ((s.menus?.[m]?.length || 0) > MENUS[m][1]) erros.push({ secao: 'paginas', texto: `${MENUS[m][0]}: até ${MENUS[m][1]} páginas.` });
  const abas = Array.isArray(s.novidades?.abas) ? s.novidades.abas : [];

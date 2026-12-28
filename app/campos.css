@@ -1,0 +1,17 @@
+/* Uma só cara para tudo que se digita. As buscas compostas têm a moldura no contêiner. */
+html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=hidden]),textarea):not(.sem-moldura){border:1px solid var(--border);border-radius:14px;background:color-mix(in srgb,var(--text) 4%,var(--surface));color:var(--text);caret-color:var(--accent);transition:border-color .25s,box-shadow .25s,background .25s}
+html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=hidden]),textarea):not(.sem-moldura):focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+html body ::placeholder{color:var(--muted);opacity:1}
+html body :is(.filter-search,.search-dialog-top,.clubes-busca,.colecao-ferramentas,.semana-resto,.seletor-busca,.chat-global-editor,.yp-barra) :is(input,textarea):is(input,textarea,:focus):not(.sem-moldura,.com-moldura){border:0;border-radius:0;background:none;box-shadow:none;outline:none}
+/* Acervo */
+html body .filter-bar{padding:12px;border:1px solid var(--border);border-radius:24px;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--surface) 55%)}
+html body .filter-search{display:flex;align-items:center;gap:13px;min-height:56px;margin:0;padding:0 18px;border:1px solid var(--border);border-radius:17px;background:var(--bg);transition:border-color .3s,box-shadow .3s}
+html body .filter-search>svg{color:var(--accent);transition:scale .35s cubic-bezier(.2,1.6,.4,1)}html body .filter-search:focus-within>svg{scale:1.18}
+html body .filter-search:focus-within,html body .clubes-busca:focus-within{border-color:var(--accent);box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 16%,transparent),0 18px 40px -26px var(--accent)}
+html body .filter-search input{min-height:52px;font-size:16px}html body .filter-search .limpar-busca{flex:none;display:grid;place-items:center;width:36px;height:36px;margin-right:-8px;border-radius:50%;background:color-mix(in srgb,var(--text) 9%,transparent)}
+html body .filter-selects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 0;padding:0;overflow:visible}html body .filter-selects label{display:grid;gap:0;min-width:0;padding:0;border:0;background:none}html body .filter-selects label>span:first-child:not(.seletor){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}html body .filter-selects .seletor{width:100%}
+html body .search-dialog-top{border-radius:18px 18px 0 0}html body .search-dialog-top>svg{color:var(--accent)}html body .search-dialog{border-radius:24px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border))}html body .search-results>button{border-radius:14px;transition:background .2s,translate .3s cubic-bezier(.2,.9,.25,1)}@media(hover:hover){html body .search-results>button:hover{translate:5px 0}}
+@media(max-width:760px){html body .filter-bar{padding:9px;border-radius:21px}html body .filter-selects{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html body .filter-search{min-height:50px;padding:0 15px}html body .filter-search input{min-height:46px}}
+/* No iPhone, tocar em um campo com letra menor que 16px amplia a página e ela não volta. */
+@media(pointer:coarse){html body :is(input,textarea,select):is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){font-size:16px!important}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{max-width:100%;overflow-x:clip}
