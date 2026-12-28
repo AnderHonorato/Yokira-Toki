@@ -1,4 +1,5 @@
 'use client';
+import { ehTrocaDeVersao, recarregarNaVersaoNova } from '@/lib/versao-nova';
 import { Component, type ReactNode } from 'react';
 import { codigoErro, textoErro, type Area } from '@/lib/erros';
 import { registrarFalha } from '@/lib/rede-segura';
@@ -20,7 +21,7 @@ type Props = { area: Area; children: ReactNode; silencioso?: boolean; compacto?:
 export default class Modulo extends Component<Props, { falhou: boolean; vez: number }> {
  state = { falhou: false, vez: 0 };
  static getDerivedStateFromError() { return { falhou: true }; }
- componentDidCatch(erro: unknown) { registrarFalha(this.props.area, 1, erro instanceof Error ? `${erro.name}: ${erro.message}` : 'desconhecido'); }
+ componentDidCatch(erro: unknown) { if (ehTrocaDeVersao(erro) && recarregarNaVersaoNova()) return; registrarFalha(this.props.area, 1, erro instanceof Error ? `${erro.name}: ${erro.message}` : 'desconhecido'); }
  tentar = () => this.setState(s => ({ falhou: false, vez: s.vez + 1 }));
  render() {
   if (!this.state.falhou) return <FragmentoComVez key={this.state.vez}>{this.props.children}</FragmentoComVez>;
