@@ -1,0 +1,73 @@
+/* Acabamento visual: ajustes por tamanho de tela e animações. */
+.petalas{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.petalas i{position:absolute;left:var(--x);top:-6%;width:var(--t);height:calc(var(--t)*.72);border-radius:100% 0 100% 0;
+ background:linear-gradient(135deg,#ffd6e8,#f08ab8);opacity:0;animation:petala var(--d) linear var(--a) infinite}
+.intro-main .intro-copy{position:relative;z-index:1}
+@keyframes petala{
+ 0%{translate:0 0;rotate:0deg;opacity:0}
+ 8%{opacity:.85}
+ 50%{translate:-46px 260px;rotate:210deg}
+ 90%{opacity:.6}
+ 100%{translate:-20px 560px;rotate:430deg;opacity:0}
+}
+.home-intro .marca-animada{animation:flutuar 6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgb(139 92 246/.45))}
+@keyframes flutuar{50%{translate:0 -10px;filter:drop-shadow(0 0 30px rgb(167 109 255/.75))}}
+.home-intro .hero-identidade-nome{background:linear-gradient(100deg,var(--text) 35%,#c4a5ff 45%,#ff9ccb 52%,var(--text) 62%) 0 0/250% 100%;
+ -webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 7s linear infinite}
+@keyframes brilho{from{background-position:130% 0}to{background-position:-120% 0}}
+.home-intro .intro-copy>*{animation:subir .7s cubic-bezier(.2,.7,.2,1) backwards}
+.home-intro .intro-copy>*:nth-child(2){animation-delay:.12s}
+.home-intro .intro-copy>*:nth-child(3){animation-delay:.24s}
+@keyframes subir{from{opacity:0;translate:0 18px}}
+.hero-actions .button-primary{position:relative;overflow:hidden}
+.hero-actions .button-primary::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgb(255 255 255/.4) 50%,transparent 65%);translate:-120% 0;animation:reflexo 4.5s ease-in-out infinite}
+@keyframes reflexo{0%,60%{translate:-120% 0}90%,100%{translate:120% 0}}
+
+/* Capas do acervo */
+.anime-card{transition:translate .28s ease}
+.poster-wrap{position:relative;isolation:isolate;transition:box-shadow .28s ease}
+.poster-wrap>img{transition:scale .5s ease}
+.poster-wrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgb(255 255 255/.22) 50%,transparent 62%);translate:-130% 0}
+@media(hover:hover){
+ .anime-card:hover,.anime-card:focus-visible{translate:0 -6px}
+ .anime-card:hover .poster-wrap,.anime-card:focus-visible .poster-wrap{box-shadow:0 14px 30px -10px color-mix(in srgb,var(--accent) 65%,transparent)}
+ .anime-card:hover .poster-wrap>img{scale:1.07}
+ .anime-card:hover .poster-wrap::after{translate:130% 0;transition:translate .8s ease}
+}
+.game-tile,.sc-game-card,.editorial-card,.sc-editorial-card,.sc-agenda-item{transition:translate .25s ease,border-color .2s ease,box-shadow .25s ease}
+@media(hover:hover){.game-tile:hover,.sc-game-card:hover,.editorial-card:hover,.sc-editorial-card:hover,.sc-agenda-item:hover{translate:0 -4px;box-shadow:0 12px 26px -16px var(--accent)}}
+/* Entrada ao rolar, onde o navegador suporta. */
+@supports (animation-timeline:view()){
+ .anime-card,.game-tile,.sc-game-card,.sc-agenda-item,.editorial-card,.sc-editorial-card{animation:surgir linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
+}
+@keyframes surgir{from{opacity:0;scale:.94}}
+.detail-poster{animation:subir .6s cubic-bezier(.2,.7,.2,1) backwards}
+
+/* Telas muito largas: o conteúdo respira em vez de esticar sem limite. */
+@media(min-width:2200px){
+ body .main-container,body .footer-inner,body .footer-bottom,body .topbar-inner,body .subbar-inner{max-width:2100px;margin-inline:auto}
+}
+/* Tablet: mais capas por linha. */
+@media(min-width:601px) and (max-width:980px){
+ body .anime-grid.catalog-grid,body .trending-section .anime-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:20px 14px}
+}
+@media(max-width:600px){
+ body .detail-poster{justify-self:center;margin-inline:auto;width:min(190px,52vw)}
+ body .detail-poster img{width:100%;height:auto}
+ /* Chat recolhido vira um botão redondo, sem cobrir o conteúdo. */
+ .chat-global:not(.chat-global-aberto){width:58px;right:10px;border-radius:50%}
+ .chat-global:not(.chat-global-aberto) .chat-global-controle{justify-content:center;padding:0;min-height:56px}
+ .chat-global:not(.chat-global-aberto) .chat-global-controle>:nth-child(n+2){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+html[data-efeitos=suave] :is(.petalas){display:none}
+html[data-efeitos=suave] :is(.marca-animada,.hero-identidade-nome,.button-primary::after){animation:none}
+@media(prefers-reduced-motion:reduce){
+ .petalas{display:none}
+ .home-intro .marca-animada,.home-intro .hero-identidade-nome,.home-intro .intro-copy>*,.hero-actions .button-primary::after,.anime-card,.game-tile,.sc-game-card,.sc-agenda-item,.editorial-card,.sc-editorial-card,.detail-poster{animation:none}
+ .anime-card,.poster-wrap>img{transition:none}
+}
+
+/* Tela de entrada centralizada */
+body .conta-acesso{margin-inline:auto}
+body :has(>.conta-acesso)>h1{text-align:center}

@@ -7,6 +7,7 @@ import '../app/globals.css';
 import '../app/efeitos-visuais.css';
 import '../app/responsivo-amplo.css';
 import '../app/componentes/ranking-destaque.css';
+import '../app/refino.css';
 
 // A hospedagem GitHub Pages usa /Yokira-2.0/, enquanto a aplicação Sites
 // oficial e as demais hospedagens servem os recursos na raiz /.
