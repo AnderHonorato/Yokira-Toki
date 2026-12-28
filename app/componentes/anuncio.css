@@ -1,0 +1,7 @@
+/* Sem anúncio preenchido não sobra caixa, rótulo nem espaço. */
+.anuncio { max-width: 970px; margin-inline: auto; text-align: center; }
+.anuncio ins { display: block; }
+.anuncio > span { display: none; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.anuncio:has(ins[data-ad-status="filled"]) { margin-top: 40px; }
+.anuncio:has(ins[data-ad-status="filled"]) > span { display: block; }
+.anuncio:has(ins[data-ad-status="unfilled"]) { display: none; }
