@@ -19,7 +19,7 @@ async function temBloqueador(): Promise<boolean> {
     return false;
   } catch {
     // Só conta como bloqueio se o próprio site continua acessível.
-    try { return (await fetch('/favicon.ico', { cache: 'no-store' })).ok; } catch { return false; }
+    try { return (await fetch('/marca/emblema-32.png', { cache: 'no-store' })).ok; } catch { return false; }
   }
 }
 
