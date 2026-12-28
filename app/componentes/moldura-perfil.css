@@ -1,13 +1,34 @@
-.moldura-perfil{position:absolute;inset:-23.7%;width:147.4%;height:147.4%;z-index:2;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 7px color-mix(in srgb,currentColor 45%,transparent))}
-.mp-brilho{transform:translateX(-120%) skewX(-18deg)}
-.mp-asa,.mp-gema{transform-box:fill-box}.mp-asa{transform-origin:0 60%}
+/* A foto ocupa o miolo do aro; o metal passa para fora da caixa sem empurrar o layout. */
+@property --a-luz{syntax:'<angle>';inherits:false;initial-value:0deg}
+.anel-nivel{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--a-tam);height:var(--a-tam);isolation:isolate;border-radius:50%}
+.anel-foto{position:relative;z-index:1;width:100%;height:100%;overflow:hidden;border-radius:50%;background:var(--card)}
+.anel-foto>.social-avatar.social-avatar{display:grid;place-items:center;width:100%;height:100%;border:0;border-radius:50%;font-size:calc(var(--a-tam)*.4)}
+.anel-metal{position:absolute;z-index:2;left:50%;top:50%;width:187%;height:187%;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--a-cor) 45%,transparent))}
+.anel-metal img,.anel-metal svg,.anel-ponta,.anel-giro{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.anel-metal svg{overflow:visible;transform:rotate(-90deg)}
+.anel-xp{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:var(--a-xp) 100;transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)}
+.anel-xp-luz{stroke-width:4.6;opacity:.45;filter:blur(1.1px)}
+.anel-corrente{fill:none;stroke:#fff;stroke-width:1;stroke-linecap:round;stroke-dasharray:3 97;opacity:0}
+.anel-ponta{transform:rotate(var(--a-angulo));transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.anel-ponta i{position:absolute;left:50%;top:18.3%;width:7.4%;height:7.4%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,#fff,color-mix(in srgb,var(--a-cor) 75%,#fff) 35%,transparent);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.anel-nivel[data-leve=true] .anel-ponta i{width:10%;height:10%}
+.anel-giro{border-radius:50%;background:conic-gradient(from var(--a-luz),transparent 0 82%,color-mix(in srgb,var(--a-cor) 80%,#fff) 95%,transparent);mask:radial-gradient(closest-side,transparent 68%,#000 69% 74%,transparent 75%);-webkit-mask:radial-gradient(closest-side,transparent 68%,#000 69% 74%,transparent 75%);mix-blend-mode:screen}
+.anel-balao{position:absolute;z-index:6;left:50%;bottom:calc(100% + var(--a-tam)*.3);display:flex;align-items:center;gap:5px;padding:7px 11px;border:1px solid color-mix(in srgb,var(--a-cor) 55%,transparent);border-radius:12px;background:color-mix(in srgb,var(--surface) 92%,var(--a-cor));color:var(--text);font:500 12px var(--mono);white-space:nowrap;box-shadow:0 8px 24px #0006;opacity:0;translate:-50% 6px;scale:.9;transform-origin:50% 100%;pointer-events:none;transition:opacity .18s,translate .25s,scale .25s cubic-bezier(.2,.9,.25,1.4)}
+.anel-balao::after{content:'';position:absolute;left:50%;top:100%;width:10px;height:6px;translate:-50% 0;background:color-mix(in srgb,var(--surface) 80%,var(--a-cor));clip-path:polygon(0 0,100% 0,50% 100%)}
+.anel-balao svg{width:20px;height:10px;fill:none;stroke:var(--a-cor);stroke-width:4;stroke-linecap:round;overflow:visible}
+.anel-balao b{font-size:14px}.anel-balao small{margin-left:4px;color:var(--dim);font:11px var(--sans)}
+.anel-nivel:is(:hover,:focus-visible,:focus) .anel-balao{opacity:1;translate:-50% 0;scale:1}
+.anel-nivel:focus-visible{outline:2px solid var(--accent);outline-offset:calc(var(--a-tam)*.2)}
 @media(prefers-reduced-motion:no-preference){
-[data-animado=true] .mp-brilho{animation:mp-brilho 5.5s ease-in-out infinite}
-[data-animado=true] .mp-gema{animation:mp-gema 3.2s ease-in-out infinite}
-[data-animado=true] .mp-asa{animation:mp-asa 3.6s ease-in-out infinite}
-[data-animado=true] .mp-orbita{animation:mp-gira 24s linear infinite}
-[data-animado=true] .mp-lascas{animation:mp-lascas 4.4s ease-in-out infinite}
+.anel-nivel[data-animado=true] .anel-asas{animation:anel-asas 4.4s ease-in-out infinite}
+.anel-nivel[data-animado=true] .anel-xp-luz{animation:anel-pulsa 2.6s ease-in-out infinite}
+.anel-nivel[data-animado=true] .anel-ponta i{animation:anel-ponta 1.9s ease-in-out infinite}
+.anel-nivel[data-animado=true] .anel-corrente{animation:anel-corrente 3.4s cubic-bezier(.4,0,.5,1) infinite}
+.anel-giro{animation:anel-giro 5.5s linear infinite}
 }
-html[data-efeitos=suave] .moldura-perfil *{animation:none!important}
-@keyframes mp-brilho{0%,45%{transform:translateX(-120%) skewX(-18deg)}80%,100%{transform:translateX(120%) skewX(-18deg)}}
-@keyframes mp-gema{50%{opacity:.72}}@keyframes mp-asa{50%{transform:rotate(-7deg)}}@keyframes mp-gira{to{transform:rotate(360deg)}}@keyframes mp-lascas{50%{transform:scale(1.045)}}
+html[data-efeitos=suave] .anel-metal *{animation:none!important}
+@keyframes anel-asas{50%{transform:scale(1.035) rotate(1.6deg)}}
+@keyframes anel-pulsa{50%{opacity:.85}}
+@keyframes anel-ponta{50%{scale:1.45;rotate:45deg}}
+@keyframes anel-corrente{0%{stroke-dashoffset:0;opacity:0}15%{opacity:.95}80%{opacity:.8}100%{stroke-dashoffset:calc(var(--a-xp)*-1 + 3);opacity:0}}
+@keyframes anel-giro{to{--a-luz:360deg}}

@@ -1,5 +1,0 @@
-/* Acabamentos do avatar compartilhados pela vitrine e pelo cartão da comunidade. */
-
-
-.perfil-retrato{--retrato-cor:var(--perfil-cor,var(--accent));position:relative;isolation:isolate;display:grid;place-items:center;width:96px;height:96px;flex:none}
-.perfil-retrato>.social-avatar{position:relative;z-index:1;width:100%;height:100%;border:0;border-radius:0;clip-path:var(--recorte);font-size:38px;overflow:hidden;background:var(--card)}

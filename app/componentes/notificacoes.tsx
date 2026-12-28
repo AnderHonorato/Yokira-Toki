@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Sparkles, X, ArrowUpRight, Users } from 'lucide-react';
 import { origemNotificacao, type Notificacao } from '@/lib/notificacoes';
+import { obterConquista } from '@/lib/conquistas';
 import Celebracao from './celebracao';
 import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel } from './emblema-nivel';
@@ -20,7 +21,9 @@ async function registrar(ids: string[], ler: boolean, celebrar = false) {
  return dados.eventos || [];
 }
 
+type Cena = { evento: Notificacao; ids: string[]; antes?: number };
 const numero = (n: Notificacao) => Number(n.titulo.match(/\d+/)?.[0] || 0);
+const estagio = (n: Notificacao) => obterConquista(n.badgeId || '')?.estagio || 0;
 export default function Notificacoes(props: Props) {
  return props.usuario ? <NotificacoesPrivadas key={props.usuario.id || 'sessao'} {...props}/> : null;
 }
@@ -28,11 +31,10 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  const [lista, setLista] = useState<Notificacao[]>([]);
  const [aberto, setAberto] = useState(false);
  const [erro, setErro] = useState('');
- const [evento, setEvento] = useState<Notificacao | null>(null);
- const [pausado, setPausado] = useState(false);
+ const [cena, setCena] = useState<Cena | null>(null), [vistas, setVistas] = useState<ReadonlySet<string>>(new Set());
  const [pronto, setPronto] = useState('');
  const raiz = useRef<HTMLDivElement>(null), sino = useRef<HTMLButtonElement>(null), painel = useRef<HTMLElement>(null);
- const dialogo = useRef<HTMLDialogElement>(null), reivindicando = useRef(''), versao = useRef(0);
+ const dialogo = useRef<HTMLDialogElement>(null), versao = useRef(0);
  const chave = usuario ? usuario.id || 'sessao' : '';
  const identidade = useRef(chave);
  useEffect(() => { identidade.current = chave; return () => { identidade.current = ''; }; }, [chave]);
@@ -48,7 +50,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   } catch (e) { if (identidade.current === chave) setErro(e instanceof Error ? e.message : 'Sem conexão. Tente novamente.'); }
  }, [chave]);
  useEffect(() => {
-  queueMicrotask(() => { setLista([]); setEvento(null); setAberto(false); setPausado(false); setPronto(''); });
+  queueMicrotask(() => { setLista([]); setCena(null); setAberto(false); setPronto(''); });
  }, [chave]);
  useEffect(() => {
   queueMicrotask(() => { void recarregar(); });
@@ -57,25 +59,29 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   const intervalo = window.setInterval(atualizar, 30000);
   return () => { clearInterval(intervalo); window.removeEventListener('focus', atualizar); document.removeEventListener('visibilitychange', atualizar); };
  }, [recarregar, usuario?.xp, usuario?.nivel]);
+ const pendentes = lista.filter(item => (item.tipo === 'nivel' || item.tipo === 'conquista') && item.celebradaEm === null && !vistas.has(item.id));
+ const baus = pendentes.filter(item => item.tipo === 'conquista').length + (pendentes.some(item => item.tipo === 'nivel') ? 1 : 0);
  useEffect(() => {
-  if (!chave || pronto !== chave || evento || pausado || reivindicando.current === chave || document.visibilityState !== 'visible') return;
-  const proximo = lista.find(item => item.tipo !== 'amizade' && item.celebradaEm === null);
-  if (!proximo) return;
-  // Vários níveis de uma vez viram uma festa só, a do mais alto.
-  const ids = proximo.tipo === 'nivel' ? lista.filter(i => i.tipo === 'nivel' && i.celebradaEm === null).slice(0, 200).map(i => i.id) : [proximo.id];
-  reivindicando.current = chave;
-  void registrar(ids, false, true).then(eventos => {
-   if (reivindicando.current === chave) reivindicando.current = '';
-   if (identidade.current !== chave) return;
-   setLista(anteriores => anteriores.map(item => ids.includes(item.id) ? { ...item, celebradaEm: Date.now() } : item));
-   const celebracao = eventos.filter(item => item.tipo !== 'amizade').sort((a, b) => numero(b) - numero(a))[0];
-   if (celebracao) setEvento(celebracao);
-  }).catch(() => { if (reivindicando.current === chave) reivindicando.current = ''; if (identidade.current === chave) setPausado(true); });
- }, [lista, evento, pausado, pronto, chave]);
+  // Vídeo em tela cheia tem prioridade; o baú espera a pessoa sair dele.
+  if (!chave || pronto !== chave || cena || !pendentes.length || document.visibilityState !== 'visible' || document.fullscreenElement) return;
+  // Vários níveis de uma vez cabem em um baú só: sai o emblema antigo e entra o do nível mais alto.
+  const niveis = pendentes.filter(item => item.tipo === 'nivel').sort((a, b) => numero(b) - numero(a));
+  const proxima: Cena = niveis.length ? { evento: niveis[0], ids: niveis.map(n => n.id), antes: numero(niveis[niveis.length - 1]) - 1 } : { evento: [...pendentes].sort((a, b) => estagio(a) - estagio(b))[0], ids: [] };
+  if (!proxima.ids.length) proxima.ids = [proxima.evento.id];
+  queueMicrotask(() => setCena(atual => atual || proxima));
+ }, [pendentes, cena, pronto, chave]);
  useEffect(() => {
-  if (!evento) { dialogo.current?.close(); return; }
+  if (!cena) { dialogo.current?.close(); return; }
   if (!dialogo.current?.open) dialogo.current?.showModal();
- }, [evento]);
+ }, [cena]);
+ /** Recarregar antes daqui mostra o baú de novo: só fechar pelo próprio modal registra a celebração. */
+ function guardar(ids: string[]) {
+  setVistas(v => new Set([...v, ...ids]));
+  setCena(null);
+  const marcar = async () => { for (let i = 0; i < ids.length; i += 200) await registrar(ids.slice(i, i + 200), true, true); };
+  setLista(anteriores => anteriores.map(item => ids.includes(item.id) ? { ...item, celebradaEm: Date.now(), lidaEm: item.lidaEm || Date.now() } : item));
+  void marcar().catch(() => setTimeout(() => void marcar().catch(() => {}), 4000));
+ }
  useEffect(() => {
   if (!aberto) return;
   painel.current?.focus();
@@ -93,10 +99,9 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  }
  function origem(item: Notificacao) {
   const destino = origemNotificacao(item.destino);
-  void ler([item]); setAberto(false); setEvento(null); setPausado(true);
+  void ler([item]); setAberto(false);
   navegar(destino.pagina, destino.params);
  }
- function fecharFesta() { setPausado(true); setEvento(null); }
  const naoLidas = lista.filter(item => item.lidaEm === null).length;
  if (!usuario) return null;
  return <div className="notificacoes" ref={raiz}>
@@ -110,8 +115,9 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
    <ol>{lista.map(item => <li key={item.id}><button className={item.lidaEm === null ? 'nao-lida' : ''} onClick={() => origem(item)}><span className={`notificacoes-insignia ${item.tipo}`}>{item.tipo === 'amizade' ? <Users size={20}/> : item.tipo === 'nivel' ? <EmblemaNivel nivel={Number(/^Nível (\d+) alcançado$/.exec(item.titulo)?.[1]) || 1} tamanho={37} animado={false}/> : <EmblemaConquista badgeId={item.badgeId || 'boas-vindas'} tamanho={32} rotulo={false}/>}</span><span className="notificacoes-conteudo"><strong>{item.titulo}</strong><span>{item.descricao}</span><small>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(item.criadoEm)}</small><code>{origemNotificacao(item.destino).caminho}</code></span><ArrowUpRight size={14}/></button></li>)}</ol>
    <footer>Seu histórico é privado e acompanha sua conta.</footer>
   </section>}
-  <dialog ref={dialogo} className={`notificacoes-celebracao ${evento?.tipo || ''}`} aria-labelledby="notificacoes-celebracao-titulo" onCancel={e => { e.preventDefault(); fecharFesta(); }} onClick={e => { if (e.target === e.currentTarget) fecharFesta(); }}>
-   {evento && <Celebracao key={evento.id} evento={evento} fechar={fecharFesta} continuar={() => { void ler([evento]); setEvento(null); }} origem={() => origem(evento)}/>}
+  <dialog ref={dialogo} className="notificacoes-celebracao" aria-labelledby="notificacoes-celebracao-titulo" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} onCancel={e => e.preventDefault()}
+   onClose={() => { if (cena && !dialogo.current?.open) dialogo.current?.showModal(); }}>
+   {cena && <Celebracao key={cena.evento.id} evento={cena.evento} antes={cena.antes} restantes={baus - 1} fechar={() => guardar(cena.ids)} pular={() => guardar(pendentes.map(p => p.id))}/>}
   </dialog>
  </div>;
 }

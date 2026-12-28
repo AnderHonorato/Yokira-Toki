@@ -1,0 +1,25 @@
+/* Emblemas 3D: tudo em transform e opacidade, para a animação permanente não pesar. */
+.emblema-3d{position:relative;display:inline-block;flex:none;width:var(--e-tam);height:var(--e-tam);vertical-align:middle;isolation:isolate}
+.e3-camada{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;pointer-events:none;user-select:none}
+.e3-corpo{position:absolute;inset:0}
+.e3-aura{position:absolute;inset:6%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--e-cor) 75%,transparent),transparent);opacity:calc(var(--e-brilho)*.55)}
+.e3-asa{transform-origin:50% 56%}.e3-esq{clip-path:inset(0 50% 0 0)}.e3-dir{clip-path:inset(0 0 0 50%)}
+.e3-reflexo{position:absolute;inset:0;overflow:hidden;mask-size:100% 100%;-webkit-mask-size:100% 100%;mix-blend-mode:screen;pointer-events:none}
+.e3-reflexo::before{content:'';position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 44%,#fff8 49%,#fffc 50.5%,#fff6 52%,transparent 57%);transform:translateX(-60%)}
+.e3-centelhas i{position:absolute;left:calc(18% + var(--i)*16%);top:calc(20% + (var(--i)*37 - floor(var(--i)*.4)*68)*1%);width:9%;height:9%;background:radial-gradient(closest-side,#fff,color-mix(in srgb,var(--e-cor) 60%,#fff) 30%,transparent);clip-path:polygon(50% 0,56% 44%,100% 50%,56% 56%,50% 100%,44% 56%,0 50%,44% 44%);opacity:0}
+/* Toda animação permanente parte do repouso: quem chega da cena de evolução não dá tranco. */
+@media(prefers-reduced-motion:no-preference){
+.emblema-3d[data-animado=true] .e3-corpo{animation:e3-flutua 5.2s ease-in-out infinite}
+.emblema-3d[data-animado=true] .e3-esq{animation:e3-asa-e 4.2s ease-in-out infinite}
+.emblema-3d[data-animado=true] .e3-dir{animation:e3-asa-d 4.2s ease-in-out infinite}
+.emblema-3d[data-animado=true] .e3-aura{animation:e3-aura 4.2s ease-in-out infinite}
+.emblema-3d[data-animado=true] .e3-reflexo::before{animation:e3-reflexo 6s cubic-bezier(.5,0,.3,1) infinite}
+.emblema-3d[data-animado=true] .e3-centelhas i{animation:e3-centelha 3.6s ease-in-out calc(var(--i)*.71s) infinite}
+}
+html[data-efeitos=suave] .emblema-3d :is(.e3-asa,.e3-centelhas i,.e3-reflexo::before){animation:none!important}
+@keyframes e3-flutua{50%{transform:translateY(-2.2%)}}
+@keyframes e3-asa-e{50%{transform:rotate(-3.4deg) translateY(-1.4%)}}
+@keyframes e3-asa-d{50%{transform:rotate(3.4deg) translateY(-1.4%)}}
+@keyframes e3-aura{50%{transform:scale(1.14);opacity:calc(var(--e-brilho)*.85)}}
+@keyframes e3-reflexo{0%,25%{transform:translateX(-60%)}65%,100%{transform:translateX(60%)}}
+@keyframes e3-centelha{0%,60%,100%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1) rotate(45deg)}}

@@ -19,7 +19,7 @@ import { obterPerfilPublico, obterPerfilSocial, listarAmizades, salvarPerfilSoci
 import { obterSalas, obterSala, mutarSala } from '../../../lib/servidor/salas';
 import { obterBanners, obterBannersAdmin, salvarBanner, arquivarBanner, configurarBanners } from '../../../lib/servidor/banners';
 import { listarMensagensSalasAdmin, moderarMensagemSala } from '../../../lib/servidor/salas-moderacao';
-import { listarChatGlobal } from '../../../lib/servidor/chat-global';
+import { listarChatGlobal, sinalizarDigitacao } from '../../../lib/servidor/chat-global';
 import { enviarChatGlobal } from '../../../lib/servidor/chat-global-escrita';
 import { listarChatModeracao, moderarChatGlobal } from '../../../lib/servidor/chat-global-moderacao';
 import { obterCartaoPerfil } from '../../../lib/servidor/perfis-ricos';
@@ -110,6 +110,7 @@ export async function POST(request: Request) {
     try {
         const payload = await corpoJson(request), { db, usuario } = await contexto(request);
         if (typeof payload.acao === 'string' && Object.hasOwn(escritas, payload.acao)) return resposta(await escritas[payload.acao](db, usuario, payload));
+        if (payload.acao === 'chat-digitando') return resposta(await sinalizarDigitacao(db, usuario, payload));
         if (payload.acao === 'chat-global-enviar') return resposta(await enviarChatGlobal(db, usuario, payload));
         if (payload.acao === 'chat-global-moderar') return resposta(await moderarChatGlobal(db, usuario, payload));
         if (payload.acao === 'atividade-video') return resposta(await registrarAtividadeVideo(db, usuario, payload));

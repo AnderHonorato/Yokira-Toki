@@ -1,37 +1,6 @@
-.emblema-nivel{position:relative;display:inline-grid;place-items:center;max-width:100%;flex:none;isolation:isolate;vertical-align:middle}
-.emblema-nivel:before{content:'';position:absolute;inset:16%;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--nivel-cor),transparent 67%);opacity:var(--nivel-intensidade);filter:blur(12px)}
-.emblema-nivel>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 7px #0006)}
-.emblema-nivel[data-animado=true] .nivel-casco{animation:nivel-respirar 5s ease-in-out infinite}
-.emblema-nivel[data-animado=true] .nivel-reflexo{animation:nivel-refletir 6s ease-in-out infinite}
-.emblema-nivel[data-animado=true] .nivel-refracao{transform-origin:80px 80px;animation:nivel-refratar 9s ease-in-out infinite}
-.emblema-nivel[data-animado=true] .nivel-raios{transform-origin:80px 80px;animation:nivel-orbitar 60s linear infinite}
-.emblema-nivel[data-animado=true] .nivel-lasca{transform-origin:80px 80px;animation:nivel-lasca 4.5s calc(var(--i) * -.55s) ease-in-out infinite}
-.emblema-nivel[data-animado=true] .nivel-facetas path{animation:nivel-faceta 5s ease-in-out infinite}
-.nivel-facetas [data-f="1"]{animation-delay:-1s!important}.nivel-facetas [data-f="2"]{animation-delay:-2.2s!important}.nivel-facetas [data-f="3"]{animation-delay:-3.1s!important}.nivel-facetas [data-f="4"]{animation-delay:-4.2s!important}
-.emblema-nivel[data-animado=true] .nivel-coroa{transform-origin:80px 40px;animation:nivel-coroa 4s ease-in-out infinite}
-.nivel-centelhas path{opacity:.55;transform-box:fill-box}
-.emblema-nivel[data-animado=true] .nivel-centelhas path{animation:nivel-centelha 3.6s calc(var(--i) * -.7s) ease-in-out infinite}
-@keyframes nivel-orbitar{to{transform:rotate(360deg)}}
-@keyframes nivel-refletir{0%,25%{transform:translateX(-95px)}55%,100%{transform:translateX(190px)}}
-@keyframes nivel-refratar{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(18deg) scale(1.1)}}
-@keyframes nivel-lasca{50%{transform:scale(1.045)}}
-@keyframes nivel-faceta{0%,100%{opacity:1}50%{opacity:.5}}
-@keyframes nivel-coroa{50%{transform:translateY(-3px)}}
-@keyframes nivel-centelha{0%,100%{opacity:0}50%{opacity:1}}
-html[data-efeitos=suave] .emblema-nivel *{animation:none!important}
-html[data-efeitos=equilibrado] .emblema-nivel .nivel-facetas path{animation:none!important}
-@media(prefers-reduced-motion:reduce){.emblema-nivel *{animation:none!important}.nivel-reflexo{display:none}}
-
-.nivel-marca{position:absolute;left:30%;top:25%;width:40%;height:40%;pointer-events:none}
-.nivel-marca>.marca-animada{width:100%;height:100%}
-
-.emblema-nivel[data-animado=true] .nivel-joia{animation:nivel-joia 3.6s calc(var(--i) * .3s) ease-in-out infinite}
-.emblema-nivel[data-animado=true] .nivel-joia-nova{animation:nivel-joia-nova 1.8s ease-in-out infinite}
-@keyframes nivel-joia{0%,70%,100%{filter:none}82%{filter:brightness(1.55) drop-shadow(0 0 3px #fff)}}
-@keyframes nivel-joia-nova{50%{transform:scale(1.22);filter:brightness(1.4) drop-shadow(0 0 5px #fff)}}
-
-.nivel-infinito{stroke-dasharray:34 16;filter:drop-shadow(0 0 5px var(--nivel-cor))}
-.emblema-nivel[data-animado=true] .nivel-infinito{animation:infinito-correr 5s linear infinite}
+/* Número do nível: na placa forjada quando há espaço, solto e contornado nos tamanhos pequenos. */
+.nivel-numero{position:absolute;left:50%;top:80.9%;transform:translate(-50%,-50%);color:#fff;font-family:var(--mono);font-weight:800;line-height:1;letter-spacing:.02em;text-shadow:0 0 .6em var(--e-cor),0 1px 1px #000}
+.emblema-nivel[data-placa=false] .nivel-numero{top:86%;text-shadow:0 0 2px #05030f,0 0 3px #05030f,0 1px 3px #05030f,0 0 5px #05030f}
 .palavra-infinito{display:inline-flex;align-items:center;gap:.35em;vertical-align:middle}
 .palavra-infinito svg{width:1.9em;height:1em;overflow:visible;fill:none}
 .palavra-infinito path{stroke:#ff9ccb;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:62 38;filter:drop-shadow(0 0 4px #a970ff);animation:infinito-correr 2.6s linear infinite}

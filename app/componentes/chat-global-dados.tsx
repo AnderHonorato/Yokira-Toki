@@ -1,11 +1,12 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { MensagemChat } from '../../lib/chat';
+import type { MensagemChat, PainelChat } from '../../lib/chat';
 import { requisicaoSocial } from '../../lib/social-cliente';
 
-type Leitura = { mensagens: MensagemChat[]; servidorEm: number };
+type Digitando = NonNullable<PainelChat['digitando']>;
+const NINGUEM: Digitando = { nomes: [], total: 0 };
 export function useChatGlobal(aberto: boolean, identidade: string) {
- const [dados, setDados] = useState<{ identidade: string; mensagens: MensagemChat[] }>({ identidade, mensagens: [] });
+ const [dados, setDados] = useState<{ identidade: string; mensagens: MensagemChat[]; digitando: Digitando }>({ identidade, mensagens: [], digitando: NINGUEM });
  const [estado, setEstado] = useState({ identidade, erro: '', carregando: true });
  const [revisao, setRevisao] = useState(0);
  const identidadeAtual = useRef(identidade), pedidos = useRef(0), ultimoServidor = useRef(0);
@@ -27,11 +28,11 @@ export function useChatGlobal(aberto: boolean, identidade: string) {
    const controle = abort, numero = ++pedidos.current;
    setEstado(v => ({ identidade, carregando: v.identidade !== identidade || v.carregando, erro: v.identidade === identidade ? v.erro : '' }));
    try {
-    const r = await requisicaoSocial<Leitura>({ acao: 'chat-global' }, undefined, controle.signal);
+    const r = await requisicaoSocial<PainelChat>({ acao: 'chat-global' }, undefined, controle.signal);
     if (encerrado || controle.signal.aborted || identidadeAtual.current !== identidade || numero !== pedidos.current) return;
     if (r.servidorEm >= ultimoServidor.current) {
      ultimoServidor.current = r.servidorEm;
-     setDados({ identidade, mensagens: r.mensagens });
+     setDados({ identidade, mensagens: r.mensagens, digitando: r.digitando || NINGUEM });
     }
     falhas = 0; setEstado({ identidade, erro: '', carregando: false });
    } catch (e) {
@@ -58,5 +59,13 @@ export function useChatGlobal(aberto: boolean, identidade: string) {
    atualizar(); return r;
   } finally { mutacoes.current.delete(abort); }
  }, [identidade, atualizar]);
- return { mensagens: dados.identidade === identidade ? dados.mensagens : [], erro: estado.identidade === identidade ? estado.erro : '', carregando: estado.identidade !== identidade || estado.carregando, atualizar, executar };
+ /** Avisa que a pessoa está escrevendo, no máximo uma vez a cada 4 segundos. */
+ const ultimoSinal = useRef(0);
+ const digitar = useCallback((ativo: boolean) => {
+  const agora = Date.now();
+  if (ativo ? agora - ultimoSinal.current < 4000 : !ultimoSinal.current) return;
+  ultimoSinal.current = ativo ? agora : 0;
+  void requisicaoSocial(null, { acao: 'chat-digitando', ativo }).catch(() => {});
+ }, []);
+ return { digitar, digitando: dados.identidade === identidade ? dados.digitando : NINGUEM, mensagens: dados.identidade === identidade ? dados.mensagens : [], erro: estado.identidade === identidade ? estado.erro : '', carregando: estado.identidade !== identidade || estado.carregando, atualizar, executar };
 }

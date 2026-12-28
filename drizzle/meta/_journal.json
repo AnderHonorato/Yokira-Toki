@@ -162,6 +162,13 @@
       "when": 1798438068360,
       "tag": "0022_numerous_sentinels",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1798454459902,
+      "tag": "0023_clumsy_shard",
+      "breakpoints": true
     }
   ]
 }

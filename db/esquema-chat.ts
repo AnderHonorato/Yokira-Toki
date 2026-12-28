@@ -18,6 +18,11 @@ export const chatImagens = sqliteTable('chat_imagens', {
  check('chat_imagens_tamanho', sql`${t.tamanho} BETWEEN 1 AND 4194304`),
  check('chat_imagens_finalidade', sql`${t.finalidade} IN ('chat','avatar','banner')`),
 ]);
+/** Sinal passageiro de quem está escrevendo; vale até "ate" e é reaproveitado pela mesma pessoa. */
+export const chatDigitando = sqliteTable('chat_digitando', {
+ usuarioId: text('usuario_id').primaryKey().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
+ ate: integer('ate').notNull(),
+}, t => [index('chat_digitando_ate').on(t.ate)]);
 export const chatMensagens = sqliteTable('chat_mensagens', {
  id: text('id').primaryKey().notNull(), autorId: text('autor_id').notNull().references(() => usuarios.id),
  corpo: text('corpo').notNull().default(''), imagemId: text('imagem_id').references(() => chatImagens.id),

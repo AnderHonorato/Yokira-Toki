@@ -1,30 +1,36 @@
-/* Pirâmide compacta: 1, 2 e 2, ligada por linhas de energia. */
-.vitrine-destaques{min-width:0;width:100%;max-width:340px;margin-inline:auto;color:var(--text)}
-.vitrine-destaques-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:34px}
-.vitrine-destaques-cabecalho h2{margin:0;font:600 15px var(--sans)}
-.vitrine-palco{position:relative;margin-top:8px}
-.vitrine-linhas{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.vitrine-linhas path{fill:none;stroke:color-mix(in srgb,var(--accent) 65%,transparent);stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-dasharray:3 5}
-.vitrine-destaques[data-animado=true] .vitrine-linhas path{animation:vitrine-energia 3.5s linear infinite}
-.vitrine-piramide{position:relative;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));margin:0;padding:0;list-style:none}
-.vitrine-piramide li{display:grid;place-items:center;min-width:0;animation:pedestal .7s cubic-bezier(.2,.9,.25,1.25) backwards}
-.vitrine-piramide li[data-lugar="1"]{grid-area:1/7/2/span 8;animation-delay:.4s}
-.vitrine-piramide li[data-lugar="2"]{grid-area:2/3/3/span 7;animation-delay:.2s}
-.vitrine-piramide li[data-lugar="3"]{grid-area:2/12/3/span 7;animation-delay:.28s}
-.vitrine-piramide li[data-lugar="4"]{grid-area:3/1/4/span 6}
-.vitrine-piramide li[data-lugar="5"]{grid-area:3/15/4/span 6;animation-delay:.08s}
-.vitrine-piramide button{position:relative;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:scale .3s cubic-bezier(.2,.9,.25,1.4)}
-.vitrine-piramide button::before{content:'';position:absolute;inset:4%;border-radius:50%;background:radial-gradient(closest-side,var(--premio-cor),transparent);opacity:0;transition:opacity .3s}
-.vitrine-piramide button[aria-pressed=true]{scale:1.1}.vitrine-piramide button[aria-pressed=true]::before{opacity:.45}
-@media(hover:hover){.vitrine-piramide button:hover{scale:1.14}}
-.vitrine-piramide button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.vitrine-vaga{display:grid;place-items:center;width:46px;height:52px;opacity:.55}
-.vitrine-legenda{display:grid;justify-items:center;gap:3px;min-height:46px;margin:12px 0 0;text-align:center;animation:legenda .3s ease}
-.vitrine-legenda strong{color:var(--premio-cor);font-size:14px}
-:root[data-theme=light] .vitrine-legenda strong{color:var(--text)}
-.vitrine-legenda small{font-size:12px;line-height:1.5;color:var(--dim)}
-@keyframes vitrine-energia{to{stroke-dashoffset:-40}}
-@keyframes pedestal{from{opacity:0;translate:0 26px;scale:.5}}
-@keyframes legenda{from{opacity:0;translate:0 6px}}
-html[data-efeitos=suave] .vitrine-linhas path{animation:none!important}
-@media(prefers-reduced-motion:reduce){.vitrine-piramide li,.vitrine-legenda,.vitrine-linhas path{animation:none!important}}
+/* Estante: cinco emblemas juntos em degraus, sobre uma noite de luar que se move. */
+.vitrine-destaques{--u:1;position:relative;isolation:isolate;overflow:hidden;min-width:0;height:264px;border-radius:22px;background:#0a0822;color:#fff}
+.vitrine-cenario{position:absolute;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(60% 90% at 50% 18%,color-mix(in srgb,var(--cena-cor) 42%,#2a1a66),transparent),linear-gradient(180deg,#0d0a2c,#2b1a5e 62%,#4a2468)}
+.cena-lua{position:absolute;left:50%;top:-14px;width:230px;aspect-ratio:1;border-radius:50%;translate:-50% 0;background:radial-gradient(circle at 38% 36%,#fff8e8,#f6d8ea 45%,#c89ae0 78%);opacity:.5;box-shadow:0 0 90px 22px color-mix(in srgb,var(--cena-cor) 45%,transparent)}
+.cena-luz{position:absolute;inset:-60% 0;background:repeating-conic-gradient(from 0deg at 50% 50%,color-mix(in srgb,var(--cena-cor) 26%,transparent) 0 6deg,transparent 12deg 30deg);mask:radial-gradient(closest-side,#000,transparent);-webkit-mask:radial-gradient(closest-side,#000,transparent);opacity:.65}
+.cena-nuvem{position:absolute;left:-30%;top:46%;width:56%;height:46%;border-radius:50%;background:radial-gradient(closest-side,#e9c7ff55,transparent);filter:blur(6px)}
+.cena-nuvem+.cena-nuvem{top:24%;width:42%;height:34%;opacity:.7}.cena-nuvem+.cena-nuvem+.cena-nuvem{top:62%;width:74%;height:52%;opacity:.8}
+.cena-montes{position:absolute;inset:auto 0 0;width:100%;height:44%}.cena-montes path{fill:#1b1148;opacity:.85}.cena-montes path+path{fill:#110a30;opacity:.95}
+.vitrine-cenario b{position:absolute;left:var(--x);top:-8%;width:13px;height:9px;scale:var(--s);border-radius:80% 0 70% 20%;background:linear-gradient(120deg,#ffd9ec,#ff8fc4);opacity:0}
+.vitrine-acoes{position:absolute;z-index:3;right:14px;top:14px}
+.vitrine-podio{display:flex;justify-content:center;align-items:flex-end;height:100%;margin:0;padding:0 0 20px;list-style:none}
+.vitrine-podio li{position:relative;display:grid;justify-items:center;margin-inline:-8px;animation:podio-sobe .8s cubic-bezier(.2,1,.3,1.15) calc((4 - var(--i))*90ms) backwards}
+.vitrine-podio li[data-lugar="1"]{order:3;z-index:3;padding-bottom:58px}
+.vitrine-podio li[data-lugar="2"]{order:2;z-index:2;padding-bottom:30px}.vitrine-podio li[data-lugar="3"]{order:4;z-index:2;padding-bottom:30px}
+.vitrine-podio li[data-lugar="4"]{order:1;padding-bottom:8px}.vitrine-podio li[data-lugar="5"]{order:5;padding-bottom:8px}
+.vitrine-podio button{position:relative;z-index:1;padding:0;border-radius:50%;transition:scale .35s cubic-bezier(.2,.9,.25,1.5)}
+.vitrine-podio button[aria-pressed=true]{scale:1.1}.vitrine-podio button[aria-pressed=true]::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--premio-cor) 80%,transparent),transparent)}
+@media(hover:hover){.vitrine-podio button:hover{scale:1.09}}
+.vitrine-podio button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.vitrine-base{position:absolute;left:12%;right:12%;bottom:0;height:calc(100% - 100%*.55);max-height:66px;background:linear-gradient(180deg,color-mix(in srgb,var(--premio-cor) 60%,#fff) 0 2px,color-mix(in srgb,var(--premio-cor) 34%,#1a1040) 3px,transparent);clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);opacity:.75}
+[data-lugar="1"] .vitrine-base{height:62px}:is([data-lugar="2"],[data-lugar="3"]) .vitrine-base{height:35px}:is([data-lugar="4"],[data-lugar="5"]) .vitrine-base{height:13px}
+.vitrine-vaga{opacity:.4}.vitrine-vaga .emblema-simbolo{display:none}
+@media(prefers-reduced-motion:no-preference){
+.vitrine-destaques[data-animado=true] .cena-luz{animation:cena-gira 60s linear infinite}
+.vitrine-destaques[data-animado=true] .cena-lua{animation:cena-lua 7s ease-in-out infinite}
+.vitrine-destaques[data-animado=true] .cena-nuvem{animation:cena-nuvem 34s linear -8s infinite}.vitrine-destaques[data-animado=true] .cena-nuvem+.cena-nuvem{animation-duration:47s;animation-delay:-30s}.vitrine-destaques[data-animado=true] .cena-nuvem+.cena-nuvem+.cena-nuvem{animation-duration:58s;animation-delay:-22s}
+.vitrine-destaques[data-animado=true] .vitrine-cenario b{animation:cena-petala var(--t) linear var(--d) infinite}
+}
+html[data-efeitos=suave] .vitrine-cenario *{animation:none!important}
+@media(max-width:600px){.vitrine-destaques{height:212px;border-radius:18px}.vitrine-podio{padding-bottom:14px}.vitrine-podio li{margin-inline:-9px}.vitrine-podio .emblema-3d{--e-tam:66px!important}.vitrine-podio :is([data-lugar="2"],[data-lugar="3"]) .emblema-3d{--e-tam:88px!important}.vitrine-podio [data-lugar="1"] .emblema-3d{--e-tam:122px!important}.vitrine-podio .emblema-simbolo svg{width:16%;min-width:12px}.vitrine-podio .emblema-simbolo{width:100%;justify-items:center}}
+@media(min-width:1800px){.vitrine-destaques{height:300px}.vitrine-podio [data-lugar="1"] .emblema-3d{--e-tam:188px!important}.vitrine-podio :is([data-lugar="2"],[data-lugar="3"]) .emblema-3d{--e-tam:144px!important}.vitrine-podio :is([data-lugar="4"],[data-lugar="5"]) .emblema-3d{--e-tam:110px!important}}
+@keyframes podio-sobe{from{opacity:0;transform:translateY(60px) scale(.7)}}
+@keyframes cena-gira{to{transform:rotate(360deg)}}@keyframes cena-lua{50%{opacity:.68;transform:translateY(5px)}}
+@keyframes cena-nuvem{to{transform:translateX(330%)}}
+@keyframes cena-petala{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:.95}85%{opacity:.8}100%{opacity:0;transform:translate(-150px,300px) rotate(560deg)}}
+@media(prefers-reduced-motion:reduce){.vitrine-podio li{animation:none}}

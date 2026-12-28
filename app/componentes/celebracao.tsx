@@ -1,52 +1,72 @@
 'use client';
-
-import { useState, type CSSProperties } from 'react';
-import { ArrowRight, ArrowUpRight, Pause, Play, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { X } from 'lucide-react';
 import type { Notificacao } from '@/lib/notificacoes';
-import { obterConquista } from '@/lib/conquistas';
+import { conquistas, nomesRaridades, obterConquista } from '@/lib/conquistas';
+import { fraseEmblema, fraseNivel } from '@/lib/emblemas';
 import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel, NomeNivel, perfilNivel } from './emblema-nivel';
+import { Gema } from './gema';
 import './celebracao.css';
-import './celebracao-evolucao.css';
 
-type Props = { evento: Notificacao; fechar: () => void; continuar: () => void; origem: () => void; idTitulo?:string };
+type Fase = 'fechado' | 'abrindo' | 'saindo' | 'evoluindo' | 'pronto';
+type Props = { evento: Notificacao; fechar: () => void; antes?: number; restantes?: number; pular?: () => void; idTitulo?: string };
+const CORTES = ['brilhante', 'gota', 'esmeralda', 'trilhante', 'princesa'] as const, CORES = ['#ff5f8f', '#59d8ff', '#7dffb0', '#c48bff', '#ffd36b'];
+const ORDEM: Fase[] = ['fechado', 'abrindo', 'saindo', 'evoluindo', 'pronto'];
 
-export default function Celebracao({ evento, fechar, continuar, origem, idTitulo='notificacoes-celebracao-titulo' }: Props) {
- const [pausa, setPausa] = useState(false);
- const numero = evento.tipo === 'nivel' ? Number(/^Nível (\d+) alcançado$/.exec(evento.titulo)?.[1]) : 0;
- const nivel = Number.isSafeInteger(numero) && numero > 0 ? numero : null;
- const perfil = perfilNivel(nivel || 1);
- const conquista = obterConquista(evento.badgeId || 'boas-vindas');
- const tier = nivel ? perfil.tier : ({ comum: 0, rara: 2, epica: 4, lendaria: 7, mitica: 7 }[conquista?.raridade || 'comum']);
- const estilo = { '--energia': nivel ? perfil.cor : conquista?.cor || '#bd8cff', '--energia-secundaria': nivel ? perfil.apoio : '#ead3a0', '--festa-intensidade': nivel ? perfil.intensidade : .16 + tier * .1 } as CSSProperties;
- return <div className="celebracao" data-pausa={pausa} data-tier={tier} data-tipo={evento.tipo} data-raridade={conquista?.raridade} style={estilo}>
-  {tier > 0 && <div className="celebracao-aurora" aria-hidden="true"/>}
-  <header className="celebracao-controles">
-   <span>YOKIRA <b>/</b> SUA JORNADA</span>
-   <button onClick={fechar} aria-label="Fechar celebração"><X size={18}/></button>
-  </header>
-  <div className="celebracao-selo"><span/>{evento.tipo === 'nivel' ? 'NOVO NÍVEL' : 'CONQUISTA DESBLOQUEADA'}<span/></div>
-  <div className="celebracao-palco" aria-hidden="true">
-   {tier >= 2 && <><div className="celebracao-impacto"/><div className="celebracao-onda onda-um"/>{tier >= 4 && <div className="celebracao-onda onda-dois"/>}</>}
-   {tier >= 4 && <><div className="celebracao-corte corte-um"/><div className="celebracao-corte corte-dois"/></>}
-   {tier >= 1 && <div className="celebracao-orbita orbita-externa"/>}
-   {tier >= 3 && <div className="celebracao-orbita orbita-interna"/>}
-   {tier >= 3 && <div className="celebracao-runas">{Array.from({ length: Math.min(16, tier * 2) }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties}/>)}</div>}
-   {tier >= 1 && <div className="celebracao-fagulhas">{Array.from({ length: 14 + tier * 2 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties}/>)}</div>}
-   <div className="celebracao-emblema">{nivel ? <EmblemaNivel nivel={nivel} tamanho={tier ? 218 : 172} animado={!pausa}/> : <EmblemaConquista badgeId={evento.badgeId || 'boas-vindas'} tamanho={190} animado={!pausa}/>}</div>
-   {tier >= 1 && <div className="celebracao-plataforma"/>}
+/**
+ * O baú espera o toque, abre, e o emblema sobe de dentro dele. Quando existe um estágio anterior,
+ * é ele que sai primeiro e se transforma no novo. No fim tudo desacelera até a animação permanente.
+ */
+export default function Celebracao({ evento, fechar, antes, restantes = 0, pular, idTitulo = 'notificacoes-celebracao-titulo' }: Props) {
+ const [fase, setFase] = useState<Fase>('fechado'), [carregado, setCarregado] = useState(false), relogios = useRef<ReturnType<typeof setTimeout>[]>([]), final = useRef<HTMLButtonElement>(null);
+ const numero = evento.tipo === 'nivel' ? Number(/^Nível (\d+) alcançado$/.exec(evento.titulo)?.[1]) || 1 : 0;
+ const conquista = obterConquista(evento.badgeId || 'boas-vindas'), perfil = perfilNivel(numero || 1);
+ const nivelAntes = numero > 1 ? Math.min(numero - 1, Math.max(1, antes ?? numero - 1)) : 0;
+ const estagioAntes = !numero && conquista ? conquistas.find(c => c.familia === conquista.familia && c.estagio === conquista.estagio - 1) : undefined;
+ const temAntes = !!nivelAntes || !!estagioAntes, cor = numero ? perfil.cor : conquista?.cor || '#bd8cff', passo = ORDEM.indexOf(fase);
+ useEffect(() => { const r = relogios.current; return () => r.forEach(clearTimeout); }, []);
+ useEffect(() => {
+  // A abertura só fica disponível com os quadros na memória, senão a tampa piscaria.
+  let vivo = true;
+  const fontes = ['/emblemas/bau-abre.webp', '/emblemas/bau-frente.webp'];
+  void Promise.all(fontes.map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })).then(() => { if (vivo) setCarregado(true); });
+  return () => { vivo = false; };
+ }, []);
+ useEffect(() => { if (fase === 'pronto') final.current?.focus({ preventScroll: true }); }, [fase]);
+ const abrir = useCallback(() => {
+  if (relogios.current.length) return;
+  const em = (ms: number, f: Fase) => relogios.current.push(setTimeout(() => setFase(f), ms));
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { em(0, 'pronto'); return; }
+  setFase('abrindo'); em(1050, 'saindo');
+  if (temAntes) { em(2650, 'evoluindo'); em(4650, 'pronto'); } else em(2900, 'pronto');
+ }, [temAntes]);
+ const novo = numero ? <EmblemaNivel nivel={numero} tamanho={250} animado={fase === 'pronto'}/> : <EmblemaConquista badgeId={evento.badgeId || 'boas-vindas'} tamanho={250} animado={fase === 'pronto'}/>;
+ const velho = nivelAntes ? <EmblemaNivel nivel={nivelAntes} tamanho={250} animado={false}/> : estagioAntes ? <EmblemaConquista badgeId={estagioAntes.badgeId} tamanho={250} animado={false}/> : null;
+ return <div className="celebracao" data-fase={fase} data-evolui={temAntes} style={{ '--energia': cor } as CSSProperties}>
+  <div className="cel-ceu" aria-hidden="true"><i/><i/><span/></div>
+  <button type="button" className="cel-fechar" onClick={fechar} aria-label="Fechar animação"><X size={20}/></button>
+  <div className="cel-palco">
+   <div className="cel-raios" aria-hidden="true"/>
+   <button type="button" className="cel-bau" aria-label="Abrir o baú" autoFocus disabled={!carregado || fase !== 'fechado'} onClick={abrir}><span className="cel-sombra"/><span className="cel-abre"/></button>
+   <div className="cel-feixe" aria-hidden="true"/>
+   {passo >= 2 && <div className="cel-emblema" aria-hidden="true">
+    {velho && passo < 4 && <div className="cel-velho">{velho}</div>}
+    <div className="cel-novo">{novo}</div>
+    {velho && passo >= 3 && <><i className="cel-clarao"/><i className="cel-onda"/><i className="cel-onda"/></>}
+   </div>}
+   <span className="cel-frente" aria-hidden="true"/>
+   {(fase === 'abrindo' || fase === 'saindo') && <div className="cel-joias" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <span key={i} style={{ '--x': `${Math.sin(i * 2.4) * (70 + (i * 37) % 120)}px`, '--y': `${-150 - (i * 53) % 170}px`, '--g': `${(i * 97) % 720 - 360}deg`, '--d': `${(i * 31) % 420}ms` } as CSSProperties}><Gema corte={CORTES[i % 5]} cor={CORES[(i * 3) % 5]} tamanho={13 + (i * 7) % 13}/></span>)}</div>}
+   {passo >= 3 && <div className="cel-fagulhas" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--a': `${i * 15 + (i % 3) * 5}deg`, '--r': `${150 + (i * 41) % 110}px`, '--d': `${(i % 6) * 40}ms` } as CSSProperties}/>)}</div>}
+   {fase === 'fechado' && <p className="cel-toque" aria-hidden="true">Toque no baú</p>}
   </div>
-  {nivel && <div className="celebracao-nivel" aria-label={nivel > 1 ? `Nível ${nivel - 1} para nível ${nivel}` : 'Nível 1'}>
-   {nivel > 1 && <><span aria-hidden="true">NÍVEL <b>{String(nivel - 1).padStart(2, '0')}</b></span><ArrowRight size={17} aria-hidden="true"/></>}
-   <div className="celebracao-contador" aria-hidden="true"><span>{String(Math.max(1, nivel - 1)).padStart(2, '0')}</span><strong>{String(nivel).padStart(2, '0')}</strong></div>
-   <span className="celebracao-evolucao" aria-hidden="true"><NomeNivel nivel={nivel}/></span>
-  </div>}
-  <div className="celebracao-conteudo">
-   <h2 id={idTitulo}>{evento.titulo}</h2>
-   <p>{evento.descricao}</p>
-   <button className="button button-primary celebracao-continuar" autoFocus onClick={continuar}>Continuar <ArrowUpRight size={17}/></button>
-   <button className="celebracao-origem" onClick={origem}>Ver de onde veio <ArrowUpRight size={13}/></button>
+  <div className="cel-texto" aria-live="polite">
+   <h2 id={idTitulo}>{fase === 'pronto' ? numero ? <>Nível {numero}</> : conquista?.titulo || evento.titulo : <span className="sr-only">Você tem uma recompensa</span>}</h2>
+   {fase === 'pronto' && <>
+    <small>{numero ? <NomeNivel nivel={numero}/> : conquista && nomesRaridades[conquista.raridade]}</small>
+    <p>{numero ? fraseNivel(perfil.tier) : fraseEmblema(conquista?.familia || '')}</p>
+    <div className="cel-acoes"><button ref={final} type="button" className="button button-primary" onClick={fechar}>{restantes ? `Próximo baú · ${restantes}` : 'Guardar'}</button>{restantes > 1 && pular && <button type="button" className="button button-subtle" onClick={pular}>Guardar todos</button>}</div>
+   </>}
   </div>
-  <footer className="celebracao-rodape"><small>Registrado na sua história.</small><button onClick={() => setPausa(!pausa)} aria-pressed={pausa}>{pausa ? <Play size={12}/> : <Pause size={12}/>}<span>{pausa ? 'Retomar efeitos' : 'Pausar efeitos'}</span></button></footer>
  </div>;
 }

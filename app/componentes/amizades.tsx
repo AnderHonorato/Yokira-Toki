@@ -25,7 +25,7 @@ function Painel({ navegar,abaInicial }: Props) {
  useEffect(()=>{vivo.current=true;queueMicrotask(()=>{if(vivo.current)void carregar();});return()=>{vivo.current=false;};},[carregar]);
  const cartoes=(pessoas:PessoaSocial[])=><ul className="amizades-lista">{pessoas.map((p,i)=><li key={p.id} className="amizades-cartao" style={{'--i':i} as CSSProperties}>
   <button type="button" className="amizades-pessoa" aria-label={`Abrir perfil de ${p.nome}`} disabled={!navegar || p.relacao==='bloqueado'} onClick={()=>navegar?.('perfil-publico',{handle:p.handle})}>
-   <span className="amizades-retrato"><AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><EmblemaNivel nivel={p.nivel} tamanho={30} marca={false}/></span>
+   <span className="amizades-retrato"><AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><EmblemaNivel nivel={p.nivel} tamanho={30}/></span>
    <span><b>{p.nome}</b><small>@{p.handle}</small></span></button>
   <AcoesAmizade pessoa={p} atualizar={carregar}/></li>)}</ul>;
  const abas = [['amigos','Amigos'],['recebidas','Recebidos'],['enviadas','Enviados'],['bloqueados','Bloqueados']] as const;

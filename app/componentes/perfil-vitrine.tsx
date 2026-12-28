@@ -2,17 +2,17 @@
 import {useState,type CSSProperties,type ReactNode} from 'react';
 import {LockKeyhole,ShieldCheck} from 'lucide-react';
 import type {PerfilSocial} from '@/lib/social';
-import {MolduraPerfil,recorteMoldura} from './moldura-perfil';
+import {AnelNivel} from './moldura-perfil';
+import {abrirEmblema} from '@/lib/emblemas';
 import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
 import {AvatarComunidade,AtividadeComunidade} from './cartao-perfil';
 import {EmblemaNivel,NomeNivel,perfilNivel} from './emblema-nivel';
 import {useMovimentoVisivel} from './movimento-visivel';
-import './perfil-ornamentos.css';
 import './perfil-vitrine.css';
 
 export type PropsPerfilVitrine={perfil:PerfilSocial;proprio?:boolean;acoes?:ReactNode;previa?:boolean};
 /** A mesma vitrine representa o perfil próprio, sua prévia e a visita autorizada. */
-export default function PerfilVitrine({perfil,acoes,previa=false}:PropsPerfilVitrine){
+export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:PropsPerfilVitrine){
  const visual=visualDoPerfil(perfil),{referencia,ativo}=useMovimentoVisivel<HTMLElement>();
  const [falhou,setFalhou]=useState('');
  const imagem=visual.capa==='pessoal'?perfil.banner:recompensaPerfil('capa',visual.capa)?.imagem;
@@ -28,9 +28,9 @@ export default function PerfilVitrine({perfil,acoes,previa=false}:PropsPerfilVit
   <div className="perfil-vitrine-faixa">{previa&&<span>Prévia</span>}<span>{perfil.publico?<ShieldCheck size={13} aria-hidden="true"/>:<LockKeyhole size={13} aria-hidden="true"/>}{perfil.publico?'Público':'Privado'}</span></div>
   <div className="perfil-vitrine-corpo">
    <div className="perfil-vitrine-identidade">
-    <span className="perfil-retrato" data-animado={ativo} style={{'--recorte':recorteMoldura(visual.moldura)} as CSSProperties}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/><MolduraPerfil id={visual.moldura}/></span>
+    <div className="perfil-vitrine-anel"><AnelNivel moldura={visual.moldura} nivel={nivel} progresso={xp%100} tamanho={112} balao animado={ativo}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/></AnelNivel></div>
     <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1>{perfil.nome}</h1>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}</div>
-    <div className="perfil-vitrine-nivel"><EmblemaNivel nivel={nivel} tamanho={52} marca/><div><strong>Nível {nivel}<small>{xp.toLocaleString('pt-BR')} XP</small></strong><progress value={xp%100} max={100} aria-label={`Progresso para o nível ${nivel+1}`}/><p><NomeNivel nivel={nivel}/> · {100-xp%100} XP para subir</p></div></div>
+    <button type="button" className="perfil-vitrine-nivel" aria-label={`Ver emblema do nível ${nivel}`} onClick={()=>abrirEmblema({tipo:'nivel',nivel,dono:proprio||perfil.relacao==='proprio'})}><EmblemaNivel nivel={nivel} tamanho={92}/><strong><NomeNivel nivel={nivel}/></strong></button>
     {acoes&&<div className="perfil-vitrine-acoes">{acoes}</div>}
    </div>
    <div className="perfil-vitrine-detalhes">

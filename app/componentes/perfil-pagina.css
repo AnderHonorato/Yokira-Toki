@@ -25,5 +25,5 @@
 .perfil-barra button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .perfil-barra i{width:1px;height:24px;background:var(--border)}
 .perfil-vitrine-acoes .perfil-icone{display:grid;place-items:center;width:42px;min-height:42px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
-@media(max-width:600px){.perfil-barra i{display:none}.perfil-barra{overflow:visible;padding:4px;gap:0}.perfil-barra button{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;min-height:52px;padding:6px 1px;font-size:10px}
- .perfil-pagina .perfil-vitrine-acoes{position:absolute;right:0;top:30px;width:auto}}
+@media(max-width:600px){.perfil-barra i{display:none}.perfil-barra{overflow:visible;padding:4px;gap:0}.perfil-barra button{flex:1 1 auto;min-width:0;flex-direction:column;gap:4px;min-height:52px;padding:6px 1px;font-size:10px}
+ .perfil-pagina .perfil-vitrine .perfil-vitrine-acoes{grid-row:2;justify-self:end;align-self:center;width:auto;padding:0 6px}}

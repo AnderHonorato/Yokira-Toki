@@ -9,5 +9,9 @@
 .cartao-perfil-capa>img{width:100%;height:100%;object-fit:cover;opacity:.65}.cartao-perfil-capa>span{position:absolute;inset:0;background:linear-gradient(180deg,transparent,var(--surface))}
 .cartao-perfil .cartao-perfil-identidade{position:relative;margin-top:-17px;gap:18px;padding-top:0}.cartao-perfil .cartao-perfil-identidade>div{padding-top:20px}
 .cartao-perfil .cartao-perfil-fechar{position:absolute;top:9px;right:10px;z-index:2;margin:0;background:var(--card);border-color:var(--border)}
-.cartao-perfil .perfil-retrato-mini{width:62px;height:62px;margin:4px 12px 4px 14px}.cartao-perfil .perfil-retrato-mini>.social-avatar{font-size:26px}
+.cartao-perfil .anel-nivel{margin:10px 24px 18px 26px}
+.cartao-perfil-emblemas button{padding:0;border:0;background:none;min-height:0;transition:scale .25s}.cartao-perfil-emblemas button:hover{scale:1.12}
 .cartao-perfil-gatilho .social-avatar{display:grid!important;place-items:center;text-align:center}
+
+/* O @ longo corta antes do emblema de nível. */
+.cartao-perfil .anel-nivel+div{min-width:0;overflow:hidden}.cartao-perfil .anel-nivel+div>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
