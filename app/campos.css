@@ -15,3 +15,6 @@ html body .search-dialog-top{border-radius:18px 18px 0 0}html body .search-dialo
 /* No iPhone, tocar em um campo com letra menor que 16px amplia a página e ela não volta. */
 @media(pointer:coarse){html body :is(input,textarea,select):is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]){font-size:16px!important}}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{max-width:100%;overflow-x:clip}
+.segmentos{display:flex;gap:3px;width:max-content;max-width:100%;padding:3px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none;border:1px solid var(--border);border-radius:11px}
+.segmentos button{flex:1 0 auto;min-height:38px;padding:6px 14px;border-radius:8px;color:var(--dim);font-size:12px}
+.segmentos button:is([aria-pressed=true],[aria-current]){background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}

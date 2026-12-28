@@ -23,7 +23,7 @@ export function Seletor({ value, onChange, children, disabled, id, autoFocus, cl
  const situar = () => {
   const b = botao.current?.getBoundingClientRect(); if (!b) return;
   const W = document.documentElement.clientWidth, H = window.visualViewport?.height || innerHeight, largura = Math.min(W - 16, Math.max(b.width, colunas === 2 ? 320 : 190)), abaixo = H - b.bottom - 14, acima = b.top - 14, sobe = abaixo < 220 && acima > abaixo;
-  setLugar({ width: largura, left: Math.max(8, Math.min(b.left, W - largura - 8)), maxHeight: Math.min(340, Math.max(150, sobe ? acima : abaixo)), ...(sobe ? { bottom: window.innerHeight - b.top + 7, top: 'auto' } : { top: b.bottom + 7, bottom: 'auto' }), transformOrigin: sobe ? 'bottom' : 'top' });
+  setLugar({ zoom: 1 / ((botao.current as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1), width: largura, left: Math.max(8, Math.min(b.left, W - largura - 8)), maxHeight: Math.min(340, Math.max(150, sobe ? acima : abaixo)), ...(sobe ? { bottom: window.innerHeight - b.top + 7, top: 'auto' } : { top: b.bottom + 7, bottom: 'auto' }), transformOrigin: sobe ? 'bottom' : 'top' });
  };
  const abrir = () => { const p = painel.current; if (!p || disabled || aberto) return; situar(); if (p.showPopover) p.showPopover(); else setAberto(true); };
  const fechar = () => { const p = painel.current; if (p?.hidePopover) { if (p.matches(':popover-open')) p.hidePopover(); } else setAberto(false); botao.current?.focus({ preventScroll: true }); };

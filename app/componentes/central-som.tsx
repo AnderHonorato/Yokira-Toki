@@ -6,6 +6,7 @@ import { TEMAS_CATEGORIA, TEMAS_GERAIS, temaSom, type TemaSom } from '@/lib/som-
 import { concluirPermissoes, pedirAvisos, pedirCamera, usePermissoes, type SituacaoPermissao } from '@/lib/permissoes-aparelho';
 import { guardarConsentimento, useConsentimento } from '@/lib/consentimento';
 import { ehRobo } from '@/lib/enderecos';
+import { TAMANHOS, TELA_PADRAO, ajustarTela, useTela } from '@/lib/tela';
 import { useVezDaJanela } from './vez-janela';
 import './central-som.css';
 
@@ -51,15 +52,29 @@ export function BoasVindas({ nome }: { nome: string }) {
  </dialog>;
 }
 const Tema = ({ t, ativo, tocando }: { t: TemaSom; ativo: boolean; tocando: boolean }) => <button type="button" className="som-tema" aria-pressed={ativo} style={{ '--s': t.cor } as CSSProperties} onClick={() => ajustarSom({ tema: t.id, ligado: true, ...(t.genero ? { combinar: false } : {}) })}><span aria-hidden="true">{ativo && tocando ? <Ondas ativo/> : <Music4 size={16}/>}</span>{t.nome}</button>;
-/** Som e permissões, aberto por "Mais" e pelo rodapé. */
+const LARGURAS = [['junto', 'Junto', '16px'], ['auto', 'Automático', '9px'], ['cheia', 'Tela cheia', '4px']] as const;
+/** Largura, tamanho, contraste e movimento: vale só para quem escolheu, neste aparelho. */
+function PainelTela() {
+ const t = useTela(), [larga] = useState(() => innerWidth >= 1500);
+ const chave = (nome: string, ajuda: string, ligada: boolean, mudar: (v: boolean) => void) => <label className="som-chave"><span><b>{nome}</b><small>{ajuda}</small></span><input type="checkbox" role="switch" checked={ligada} onChange={e => mudar(e.target.checked)}/></label>;
+ return <div className="som-painel">
+  {larga && <><h3>Largura do site</h3><div className="tela-larguras" role="group" aria-label="Largura do site">{LARGURAS.map(([id, nome, v]) => <button type="button" key={id} aria-pressed={t.largura === id} onClick={() => ajustarTela({ largura: id })}><i style={{ '--v': v } as CSSProperties}/>{nome}</button>)}</div></>}
+  <h3>Tamanho do conteúdo</h3><div className="tela-tamanhos" role="group" aria-label="Tamanho do conteúdo">{TAMANHOS.map(n => <button type="button" key={n} aria-pressed={t.tamanho === n} onClick={() => ajustarTela({ tamanho: n })}><b style={{ fontSize: n / 5 - 2 }}>A</b>{n}%</button>)}</div>
+  {chave('Mais contraste', 'Textos e bordas mais fortes.', t.contraste, contraste => ajustarTela({ contraste }))}
+  {chave('Menos movimento', 'Desliga quase todas as animações.', t.calma, calma => ajustarTela({ calma }))}
+  {chave('Luz nos botões', 'O brilho que corre ao passar o mouse.', t.luz, luz => ajustarTela({ luz }))}
+  <button type="button" className="button button-subtle tela-voltar" onClick={() => ajustarTela(TELA_PADRAO)}>Voltar ao padrão</button>
+ </div>;
+}
+/** Ajustes: som, tela e permissões. Aberto por "Mais" e pelo rodapé. */
 export function CentralPreferencias() {
- const janela = useRef<HTMLDialogElement>(null), som = useSom(), [aba, setAba] = useState<'som' | 'permissoes'>('som'), [aberta, setAberta] = useState(false);
+ const janela = useRef<HTMLDialogElement>(null), som = useSom(), [aba, setAba] = useState<'som' | 'tela' | 'permissoes'>('som'), [aberta, setAberta] = useState(false);
  useEffect(() => { const f = () => { setAberta(true); janela.current?.showModal(); }; window.addEventListener(ABRIR, f); return () => window.removeEventListener(ABRIR, f); }, []);
  const fechar = () => janela.current?.close();
  return <dialog ref={janela} className="central-som" aria-labelledby="central-som-titulo" onClose={() => setAberta(false)} onClick={e => { if (e.target === janela.current) fechar(); }}>{aberta && <div>
-  <header><h2 id="central-som-titulo">Som e permissões</h2><button type="button" aria-label="Fechar" onClick={fechar}><X size={20}/></button></header>
-  <div className="segmentos" role="group" aria-label="Preferências"><button type="button" aria-pressed={aba === 'som'} onClick={() => setAba('som')}>Som</button><button type="button" aria-pressed={aba === 'permissoes'} onClick={() => setAba('permissoes')}>Permissões</button></div>
-  {aba === 'permissoes' ? <ListaPermissoes/> : <div className="som-painel">
+  <header><h2 id="central-som-titulo">Ajustes</h2><button type="button" aria-label="Fechar" onClick={fechar}><X size={20}/></button></header>
+  <div className="segmentos" role="group" aria-label="Preferências"><button type="button" aria-pressed={aba === 'som'} onClick={() => setAba('som')}>Som</button><button type="button" aria-pressed={aba === 'tela'} onClick={() => setAba('tela')}>Tela</button><button type="button" aria-pressed={aba === 'permissoes'} onClick={() => setAba('permissoes')}>Permissões</button></div>
+  {aba === 'permissoes' ? <ListaPermissoes/> : aba === 'tela' ? <PainelTela/> : <div className="som-painel">
    <label className="som-chave"><span><b>Som ambiente</b><small>{som.pausado ? 'Em pausa por causa do vídeo' : som.tocando ? `Tocando ${temaSom(som.atual).nome}` : som.ligado ? 'Começa no próximo toque' : 'Desligado'}</small></span><input type="checkbox" role="switch" checked={som.ligado} onChange={e => ajustarSom({ ligado: e.target.checked })}/></label>
    <label className="som-volume"><Volume2 size={18} aria-hidden="true"/><input type="range" min={0} max={100} aria-label="Volume" value={Math.round(som.volume * 100)} style={{ '--v': som.volume } as CSSProperties} onChange={e => ajustarSom({ volume: Number(e.target.value) / 100 })}/><output>{Math.round(som.volume * 100)}</output></label>
    <h3>Trilhas</h3><div className="som-temas">{TEMAS_GERAIS.map(t => <Tema key={t.id} t={t} ativo={som.tema === t.id} tocando={som.tocando}/>)}</div>

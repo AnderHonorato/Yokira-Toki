@@ -8,9 +8,6 @@
 .admin-abas button[aria-current]{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--text)}
 .admin-abas em{padding:1px 7px;border-radius:99px;background:#e2566f;color:#fff;font:600 11px var(--mono)}
 @media(hover:hover){.admin-abas button:hover{color:var(--text)}.admin-abas button:hover svg{scale:1.2}}
-.segmentos{display:flex;gap:3px;width:max-content;max-width:100%;padding:3px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none;border:1px solid var(--border);border-radius:11px}
-.segmentos button{flex:1 0 auto;min-height:38px;padding:6px 14px;border-radius:8px;color:var(--dim);font-size:12px}
-.segmentos button:is([aria-pressed=true],[aria-current]){background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}
 .admin-cena{animation:admin-entrar .4s cubic-bezier(.2,.8,.2,1)}
 .administracao .administracao-lista{margin-top:14px}
 .administracao .administracao-item{padding:14px 0;align-items:center}

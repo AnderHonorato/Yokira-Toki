@@ -15,7 +15,7 @@ export default async function Privacidade() {
       <p>Ao criar uma conta, guardamos os dados de acesso e de perfil que você informa, sua lista, seu progresso de exibição e o que você publica na comunidade, nas salas e no chat, inclusive imagens.</p>
       <h2>Cookies e armazenamento</h2>
       <p>Usamos cookies para manter sua sessão e o armazenamento do navegador para lembrar idioma, tema e suas escolhas. Esses são necessários para o site funcionar.</p>
-      <p>Você decide sobre os demais na primeira visita e pode mudar de ideia quando quiser em “Som e permissões”, no rodapé.</p>
+      <p>Você decide sobre os demais na primeira visita e pode mudar de ideia quando quiser em “Ajustes”, no rodapé.</p>
       <h2>Chat</h2>
       <p>As mensagens do chat global são apagadas sozinhas depois do prazo mostrado na conversa.</p>
       <h2>Câmera e verificação de idade</h2>

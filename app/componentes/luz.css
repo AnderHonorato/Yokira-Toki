@@ -1,0 +1,13 @@
+.chama{position:relative;display:inline-block;flex:none;margin-left:9px;vertical-align:-4px}.chama svg{position:relative;width:100%;height:100%;overflow:visible}.chama path{transform-box:fill-box;transform-origin:50% 100%}.chama>i{position:absolute;inset:-35% -60% -10%;border-radius:50%;background:radial-gradient(closest-side,#ff8a2b66,transparent);filter:blur(3px)}.fagulha{fill:#ffd36b;opacity:0}
+/* A fita fica escondida: só se vê a luz correndo na borda. */
+@property --volta{syntax:'<angle>';inherits:false;initial-value:0deg}
+.luz-led{position:fixed;inset:auto;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;opacity:0;filter:blur(4px) brightness(1.7) saturate(1.3);transition:opacity .35s}.luz-led[data-acesa]{opacity:1}
+.luz-led::before{content:'';position:absolute;inset:-3px;padding:4px;border-radius:inherit;background:conic-gradient(from var(--volta),transparent 0 52%,color-mix(in srgb,var(--accent) 70%,transparent) 68%,#a77bff 80%,#ff8fc7 89%,#fff 93%,transparent 97%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+[data-theme=light] .luz-led{filter:blur(4px) saturate(1.5)}
+@media(prefers-reduced-motion:no-preference){
+.luz-led[data-acesa]::before{animation:luz-volta 2.8s linear infinite}@keyframes luz-volta{to{--volta:360deg}}
+.chama-fora{animation:chama-fora 1.7s ease-in-out infinite}.chama-meio{animation:chama-meio 1.15s ease-in-out infinite}.chama-dentro{animation:chama-meio .8s ease-in-out infinite reverse}.chama>i{animation:chama-brilho 1.7s ease-in-out infinite}.fagulha{animation:fagulha 2.1s ease-out infinite}.fagulha:nth-of-type(2){animation-delay:.7s}.fagulha:nth-of-type(3){animation-delay:1.35s}
+@keyframes chama-fora{0%,100%{transform:none}22%{transform:scale(1.05,.94) skewX(4deg)}48%{transform:scale(.94,1.09) skewX(-5deg)}74%{transform:scale(1.03,.98) skewX(3deg)}}
+@keyframes chama-meio{0%,100%{transform:none}35%{transform:scale(.9,1.14) skewX(5deg)}70%{transform:scale(1.08,.9) skewX(-6deg)}}
+@keyframes chama-brilho{50%{opacity:.6;transform:scale(1.12)}}
+@keyframes fagulha{0%{opacity:0;transform:none}25%{opacity:1}100%{opacity:0;transform:translate(2px,-11px) scale(.3)}}}
