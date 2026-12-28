@@ -48,6 +48,10 @@ export function EmblemaNivel({ nivel: valor, tamanho = 96, animado = true, rotul
    {tier < 4 && <path d="m80 20 4 7-4 7-4-7Z" fill={cor}/>}
    <text x="80" y={comMarca?130:91} textAnchor="middle" fill="#f8f4ff" fontFamily="var(--mono),monospace" fontWeight="600" fontSize={comMarca?(nivel>99?20:25):(nivel>99?29:38)}>{nivel}</text>
    <path d="m65 106 15 8 15-8" stroke={cor} strokeWidth="2"/>
+   <g className="nivel-joias" stroke="#fff" strokeOpacity=".5" strokeWidth=".4">{Array.from({ length: Math.min(60, nivel - 1) }, (_, i) => {
+    const volta = Math.floor(i / 12), angulo = (i % 12) * 30 + volta * 13;
+    return <path key={i} className={i === Math.min(60, nivel - 1) - 1 ? 'nivel-joia-nova' : undefined} d={`m80 ${24 - volta * 5} 2.4 3-2.4 3-2.4-3Z`} fill={`hsl(${(215 + i * 7) % 360} 90% 70%)`} transform={`rotate(${angulo} 80 80)`}/>;
+   })}</g>
    <g className="nivel-particulas">{Array.from({ length: particulas }, (_, i) => <circle key={i} cx="80" cy="15" r={i % 3 === 0 ? 1.4 : .8} fill={i % 2 ? cor : '#f6eeff'} style={{ '--i': i, '--total': particulas } as CSSProperties}/>)}</g>
    {tier >= 6 && <g className="nivel-satelites" stroke={cor}><path d="m80 1 3 5-3 5-3-5Zm0 148 3 5-3 5-3-5ZM2 80l5-3 5 3-5 3Zm146 0 5-3 5 3-5 3Z" fill={apoio}/></g>}
   </svg>

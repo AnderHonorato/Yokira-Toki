@@ -17,7 +17,7 @@ export default function Celebracao({ evento, fechar, continuar, origem, idTitulo
  const nivel = Number.isSafeInteger(numero) && numero > 0 ? numero : null;
  const perfil = perfilNivel(nivel || 1);
  const conquista = obterConquista(evento.badgeId || 'boas-vindas');
- const tier = nivel ? perfil.tier : ({ comum: 0, rara: 2, epica: 4, lendaria: 7 }[conquista?.raridade || 'comum']);
+ const tier = nivel ? perfil.tier : ({ comum: 0, rara: 2, epica: 4, lendaria: 7, mitica: 7 }[conquista?.raridade || 'comum']);
  const estilo = { '--energia': nivel ? perfil.cor : conquista?.cor || '#bd8cff', '--energia-secundaria': nivel ? perfil.apoio : '#ead3a0', '--festa-intensidade': nivel ? perfil.intensidade : .16 + tier * .1 } as CSSProperties;
  return <div className="celebracao" data-pausa={pausa} data-tier={tier} data-tipo={evento.tipo} data-raridade={conquista?.raridade} style={estilo}>
   {tier > 0 && <div className="celebracao-aurora" aria-hidden="true"/>}

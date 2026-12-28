@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, texto } from './validacao';
-import { listarDestaquesConquistas, sincronizarConquistas } from './conquistas';
+import { listarDestaquesConquistas, obterFrasePerfil, sincronizarConquistas } from './conquistas';
 import { validarVisualPerfil,podeEquiparVisual,inventarioPerfil,visualEquipado } from './personalizacao-perfil';
 import { imagemPerfil, imagemPropria, obterAtividadePerfil } from './perfis-ricos';
 import type { PerfilSocial } from '../social';
@@ -19,9 +19,10 @@ async function lerPerfil(db: Db, handle: string, usuario: Usuario | null): Promi
   and (p.publico=1 or u.id=${id} or (a.estado='aceita' and ${ativoSocial(id)})) limit 1`);
  if (!linha) throw new ErroApi('Perfil não encontrado ou indisponível.', 404);
  const conquistas = linha.mostrarConquistas || linha.id === id ? await listarDestaquesConquistas(db, linha.id) : [];
+ const frase = linha.mostrarConquistas || linha.id === id ? await obterFrasePerfil(db, linha.id) : '';
  const visual=await visualEquipado(db,linha.id,linha.visual);
  return { ...pessoa(linha), visual, avatar: linha.avatar, banner:linha.id===id||visual.capa==='pessoal'?linha.banner:'', compartilharAtividade: !!linha.compartilharAtividade,
-  xp: Number(linha.xp), criadoEm: Number(linha.criadoEm), atividade: await obterAtividadePerfil(db, linha.id, id), bio: linha.bio, publico: !!linha.publico, mostrarConquistas: !!linha.mostrarConquistas, atualizadoEm: Number(linha.atualizadoEm), conquistas };
+  xp: Number(linha.xp), criadoEm: Number(linha.criadoEm), atividade: await obterAtividadePerfil(db, linha.id, id), bio: linha.bio, publico: !!linha.publico, mostrarConquistas: !!linha.mostrarConquistas, atualizadoEm: Number(linha.atualizadoEm), frase, conquistas };
 }
 export async function obterPerfilSocial(db: Db, usuario: Usuario) {
  const handle = await garantirPerfil(db, usuario);

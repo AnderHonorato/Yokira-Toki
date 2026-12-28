@@ -5,11 +5,11 @@ export type RelacaoSocial = 'proprio' | 'nenhuma' | 'amigo' | 'recebida' | 'envi
 export type PessoaSocial = { id: string; nome: string; handle: string; nivel: number; avatar?: string; relacao: RelacaoSocial };
 export type PerfilSocial = PessoaSocial & {
  visual?: VisualPerfil; avatar: string; banner: string; compartilharAtividade: boolean; atividade: AtividadePerfil | null; xp: number; criadoEm: number;
- bio: string; publico: boolean; mostrarConquistas: boolean; atualizadoEm: number;
+ bio: string; publico: boolean; mostrarConquistas: boolean; atualizadoEm: number; frase?: string;
  conquistas: ConquistaProgresso[];
 };
 export type AtividadePerfil = { tituloId: string; titulo: string; episodioId: string; episodio: number; atualizadoEm: number };
-export type CartaoPerfil = PessoaSocial & { visual?: VisualPerfil; avatar: string; banner: string; acessivel: boolean; conquistas: ConquistaProgresso[]; atividade: AtividadePerfil | null };
+export type CartaoPerfil = PessoaSocial & { visual?: VisualPerfil; avatar: string; banner: string; acessivel: boolean; frase?: string; conquistas: ConquistaProgresso[]; atividade: AtividadePerfil | null };
 export type PainelAmizades = {
  amigos: PessoaSocial[]; recebidas: PessoaSocial[]; enviadas: PessoaSocial[];
  bloqueados: PessoaSocial[]; resultados: PessoaSocial[];

@@ -25,13 +25,13 @@ function PerfilAutenticado({usuario,navegar,recarregar,notificar}:Props&{usuario
   void fetch('/api/yokira?acao=conquistas',{signal:controle.signal,cache:'no-store'}).then(async r=>{const dados=await r.json() as PainelConquistas&{erro?:string};if(!r.ok)throw new Error(dados.erro||'Não foi possível carregar as conquistas.');setPainel(dados);setErro('');}).catch(e=>{if(!controle.signal.aborted)setErro(e instanceof Error?e.message:'Não foi possível carregar as conquistas.');});
   return()=>controle.abort();
  },[id,versao]);
- async function salvarDestaques(destaques:string[]){
-  const resposta=await fetch('/api/yokira',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'equipar-conquistas',destaques})});
+ async function salvarDestaques(escolha:{destaques:string[];modo:string;frase:string}){
+  const resposta=await fetch('/api/yokira',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'equipar-conquistas',...escolha})});
   const dados=await resposta.json() as PainelConquistas&{erro?:string};if(!resposta.ok)throw new Error(dados.erro||'Não foi possível salvar o hall.');
   setPainel(dados);
-  const conquistas=destaques.flatMap(id=>dados.conquistas.filter(c=>c.badgeId===id));
-  setPerfil(p=>p?{...p,conquistas}:p);setPrevia(p=>p?{...p,conquistas}:p);
-  notificar('Emblemas em destaque atualizados.');
+  const conquistas=dados.destaques.flatMap(id=>dados.conquistas.filter(c=>c.badgeId===id)),frase=dados.frase;
+  setPerfil(p=>p?{...p,conquistas,frase}:p);setPrevia(p=>p?{...p,conquistas,frase}:p);
+  notificar('Perfil atualizado.');
  }
  async function sair(){
   if(saindo)return;setSaindo(true);

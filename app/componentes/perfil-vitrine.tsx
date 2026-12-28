@@ -28,7 +28,7 @@ export default function PerfilVitrine({perfil,acoes,previa=false}:PropsPerfilVit
   <div className="perfil-vitrine-corpo">
    <div className="perfil-vitrine-identidade">
     <span className="perfil-retrato" data-moldura={visual.moldura} data-animado={ativo}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/><span className="perfil-retrato-selo" aria-hidden="true">{nivel}</span></span>
-    <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1>{perfil.nome}</h1></div>
+    <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1>{perfil.nome}</h1>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}</div>
     <div className="perfil-vitrine-nivel"><EmblemaNivel nivel={nivel} tamanho={52} marca/><div><strong>Nível {nivel}<small>{xp.toLocaleString('pt-BR')} XP</small></strong><progress value={xp%100} max={100} aria-label={`Progresso para o nível ${nivel+1}`}/><p>{faixa.nome} · {100-xp%100} XP para subir</p></div></div>
     {acoes&&<div className="perfil-vitrine-acoes">{acoes}</div>}
    </div>

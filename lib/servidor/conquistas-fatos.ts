@@ -22,5 +22,11 @@ export function fatosConquistas(id: string) {
  (select count(*) from salas where dono_id=${id}) salasCriadas,
  (select count(*) from sala_membros m join salas s on s.id=m.sala_id
    where m.usuario_id=${id} and s.dono_id<>${id} and m.expulso=0) salasParticipadas,
+ (select coalesce(sum(episodios_vistos),0) from lista where usuario_id=${id}) episodios,
+ (select count(*) from presencas where usuario_id=${id}) dias,
+ (select count(*) from chat_mensagens where autor_id=${id} and oculto=0) chat,
+ (select count(*) from presencas where usuario_id=${id} and madrugada=1) madrugada,
+ (select count(*) from lista where usuario_id=${id} and nota=10) notasMaximas,
+ coalesce((select cast((unixepoch()*1000-criado_em)/86400000 as integer) from usuarios where id=${id}),0) idade,
  coalesce((select xp from usuarios where id=${id}),0) xp`;
 }
