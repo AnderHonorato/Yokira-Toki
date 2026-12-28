@@ -29,11 +29,11 @@
 .hall-familia{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 4px;border:0;border-radius:14px;background:none;color:var(--text);cursor:pointer;animation:hall-subir .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*28ms);transition:background .25s}
 .hall-familia strong{font-size:12px;font-weight:600;line-height:1.3;text-align:center}
 .hall-familia[data-obtida=false] strong{color:var(--muted);font-weight:500}
-.hall-aro{display:grid;place-items:center;width:82px;height:82px;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 93%,transparent 95%),conic-gradient(var(--premio-cor) var(--avanco),var(--border) 0);transition:scale .35s cubic-bezier(.2,.9,.25,1.4),box-shadow .35s}
-@media(hover:hover){.hall-familia:hover{background:color-mix(in srgb,var(--premio-cor) 9%,transparent)}.hall-familia:hover .hall-aro{scale:1.09;box-shadow:0 0 26px -6px var(--premio-cor)}}
+.hall-aro{position:relative;display:grid;place-items:center;width:92px;height:88px;padding-bottom:8px;background:radial-gradient(closest-side,color-mix(in srgb,var(--premio-cor) 24%,transparent),transparent);transition:scale .35s cubic-bezier(.2,.9,.25,1.4)}
+.hall-avanco{position:absolute;left:14px;right:14px;bottom:0;height:5px;overflow:hidden;clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,4px 100%,0 50%);background:color-mix(in srgb,var(--text) 13%,transparent)}
+.hall-avanco::before{content:'';position:absolute;inset:0;transform-origin:left;scale:var(--avanco) 1;background:linear-gradient(180deg,#fffc,transparent 45%),linear-gradient(90deg,color-mix(in srgb,var(--premio-cor) 55%,#fff),var(--premio-cor))}
+@media(hover:hover){.hall-familia:hover{background:color-mix(in srgb,var(--premio-cor) 9%,transparent)}.hall-familia:hover .hall-aro{scale:1.09}}
 .hall-pontos{display:flex;gap:4px}
-.hall-pontos i{width:5px;height:5px;border-radius:50%;background:var(--border)}
-.hall-pontos i[data-ok=true]{background:var(--premio-cor);box-shadow:0 0 6px var(--premio-cor)}
 .hall-mais{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:10px;border:1px dashed var(--border);border-radius:12px;background:none;color:var(--dim);font-size:13px;cursor:pointer}
 .hall-mais svg{transition:rotate .3s}.hall-mais[aria-expanded=true] svg{rotate:180deg}
 .hall-detalhe{width:min(520px,calc(100vw - 24px));max-height:min(720px,calc(100dvh - 40px));margin:auto;padding:0;overflow:auto;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text)}

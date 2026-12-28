@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {ArrowLeft,ArrowRight,Check,ChevronDown,Pencil,Plus,X} from 'lucide-react';
 import {melhoresEmblemas,nomesRaridades,VAGAS_DESTAQUE,type ConquistaProgresso,type HallConquistas as PainelConquistas,type ModoVitrine} from '@/lib/conquistas';
 import EmblemaConquista from './emblema-conquista';
+import {Gema} from './gema';
 import VitrineDestaques from './vitrine-destaques';
 import './hall-conquistas.css';
 
@@ -44,9 +45,9 @@ export default function HallConquistas({painel,onSalvar}:Props){
  const ficha=(e:ConquistaProgresso[],i:number)=>{
   const ganhas=e.filter(c=>c.obtidaEm!==null),atual=ganhas.at(-1)||e[0],proximo=e.find(c=>c.obtidaEm===null),avanco=proximo?proximo.progresso/proximo.meta:1;
   return <button key={atual.familia} type="button" className="hall-familia" data-obtida={!!ganhas.length} aria-haspopup="dialog" onClick={()=>setAberta(atual.familia)} style={{'--premio-cor':atual.cor,'--i':i} as CSSProperties}>
-   <span className="hall-aro" style={{'--avanco':`${avanco*360}deg`} as CSSProperties}><EmblemaConquista badgeId={atual.badgeId} tamanho={62} animado={!!ganhas.length} bloqueado={!ganhas.length} rotulo={false}/></span>
+   <span className="hall-aro" style={{'--avanco':avanco} as CSSProperties}><EmblemaConquista badgeId={atual.badgeId} tamanho={78} animado={!!ganhas.length} bloqueado={!ganhas.length} rotulo={false}/>{proximo&&<i className="hall-avanco" aria-hidden="true"/>}</span>
    <strong>{atual.titulo}</strong>
-   {e.length>1&&<span className="hall-pontos" aria-label={`Estágio ${ganhas.length} de ${e.length}`}>{e.map(c=><i key={c.badgeId} data-ok={c.obtidaEm!==null}/>)}</span>}
+   {e.length>1&&<span className="hall-pontos" aria-label={`Estágio ${ganhas.length} de ${e.length}`}>{e.map(c=><Gema key={c.badgeId} corte="marquise" cor={c.obtidaEm!==null?atual.cor:'#3a4152'} tamanho={11}/>)}</span>}
   </button>;
  };
  return <section className="hall-conquistas" aria-label="Minha coleção de conquistas">

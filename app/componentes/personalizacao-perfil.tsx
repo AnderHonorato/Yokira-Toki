@@ -1,13 +1,15 @@
 'use client';
-import {useId,useState} from 'react';
+import {useId,useState,type CSSProperties} from 'react';
 import {Check,LockKeyhole} from 'lucide-react';
 import {nomesRaridades} from '@/lib/conquistas';
 import {type ItemInventarioPerfil,type TipoRecompensaPerfil,type VisualPerfil} from '@/lib/personalizacao-perfil';
 import {useMovimentoVisivel} from './movimento-visivel';
+import {MolduraPerfil,recorteMoldura} from './moldura-perfil';
+import './perfil-ornamentos.css';
 import './personalizacao-perfil.css';
 
 type Props={valor:VisualPerfil;inventario:ItemInventarioPerfil[];banner?:string;disabled?:boolean;aoMudar:(visual:VisualPerfil)=>void};
-const categorias=[['capa','Capas'],['moldura','Molduras'],['aura','Auras']] as const;
+const categorias=[['capa','Capas'],['moldura','Molduras'],['aura','Auras'],['tema','Temas']] as const;
 export default function PersonalizacaoPerfil({valor,inventario,banner,disabled=false,aoMudar}:Props){
  const id=useId();
  const [tipo,setTipo]=useState<TipoRecompensaPerfil>('capa');
@@ -19,7 +21,7 @@ export default function PersonalizacaoPerfil({valor,inventario,banner,disabled=f
   <div className="personalizacao-grade">{itens.map(item=>{
    const pessoal=item.id==='pessoal',disponivel=pessoal?!!banner:item.liberada,selecionada=valor[tipo]===item.id;
    return <button key={item.id} type="button" className="personalizacao-item" data-tipo={tipo} data-item={item.id} data-raridade={item.raridade} data-liberada={disponivel} aria-describedby={`${id}-${item.tipo}-${item.id}`} aria-pressed={selecionada} disabled={disabled||!disponivel} onClick={()=>aoMudar({...valor,[tipo]:item.id})} aria-label={`${item.nome}${selecionada?', equipada':''}${!disponivel?', bloqueada':''}`}>
-    <span className="personalizacao-amostra" aria-hidden="true">{item.imagem||pessoal&&banner?<img src={pessoal?banner:item.imagem} alt="" loading="lazy"/>:<span className={`personalizacao-amostra-${tipo}`}/>}<i/>{selecionada?<Check size={18}/>:!disponivel?<LockKeyhole size={16}/>:null}</span>
+    <span className="personalizacao-amostra" aria-hidden="true">{item.imagem||pessoal&&banner?<img src={pessoal?banner:item.imagem} alt="" loading="lazy"/>:tipo==='moldura'?<span className="perfil-retrato" data-animado={selecionada&&ativo} style={{'--recorte':recorteMoldura(item.id)} as CSSProperties}><span className="social-avatar"/><MolduraPerfil id={item.id}/></span>:<span className={`personalizacao-amostra-${tipo}`} style={item.cores?{background:`linear-gradient(135deg,${item.cores[0]},${item.cores[1]})`}:undefined}/>}<i/>{selecionada?<Check size={18}/>:!disponivel?<LockKeyhole size={16}/>:null}</span>
     <span className="personalizacao-item-info"><span className="personalizacao-raridade">{nomesRaridades[item.raridade]}{selecionada?' · Equipada':''}</span><strong>{item.nome}</strong><span id={`${id}-${item.tipo}-${item.id}`}>{pessoal&&!banner?'Envie uma imagem na seção abaixo.':!disponivel?item.descricao:'Disponível para equipar'}</span></span>
    </button>;
   })}</div>

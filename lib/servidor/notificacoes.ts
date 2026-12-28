@@ -3,6 +3,7 @@ import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
 import { sincronizarConquistas } from './conquistas';
 import { listarNotificacoesSociais, lerNotificacoesSociais } from './notificacoes-sociais';
+import { gerarAvisosEpisodio, lerAvisos, listarAvisos, nomearAvisos } from './avisos';
 import { origemNotificacao, type Notificacao } from '../notificacoes';
 
 export type { Notificacao } from '../notificacoes';
@@ -34,8 +35,10 @@ export async function listarNotificacoes(db: Db, usuario: Usuario): Promise<Noti
                 'Sua participação abriu um novo capítulo da sua jornada.','/?p=perfil',${agora} from niveis`,
         sql`select ${colunas} from notificacoes where usuario_id=${id} order by criado_em desc,rowid desc`,
         listarNotificacoesSociais(id),
+        gerarAvisosEpisodio(id),
+        listarAvisos(id),
     ]);
-    return [...eventos(resultado[resultado.length - 2]), ...eventos(resultado[resultado.length - 1])]
+    return [...eventos(resultado[resultado.length - 4]), ...eventos(resultado[resultado.length - 3]), ...await nomearAvisos(db, eventos(resultado[resultado.length - 1]))]
         .sort((a,b) => b.criadoEm-a.criadoEm || b.id.localeCompare(a.id));
 }
 /** UPDATE RETURNING é a reivindicação: duas abas nunca recebem o mesmo evento. */
@@ -57,6 +60,6 @@ export async function verNotificacoes(db: Db, usuario: Usuario, dados: Record<st
         celebrada_em=case when ${dados.celebrar === true ? 1 : 0}=1 then ${agora} else celebrada_em end
         where usuario_id=${usuario.id} and ${filtro}
         and (${dados.celebrar === true ? 1 : 0}=0 or celebrada_em is null) returning ${colunas}`,
-        ...(dados.ler === true && dados.celebrar !== true ? [lerNotificacoesSociais(usuario.id, filtro)] : [])]));
+        ...(dados.ler === true && dados.celebrar !== true ? [lerNotificacoesSociais(usuario.id, filtro), lerAvisos(usuario.id, filtro)] : [])]));
     return { eventos: resultados.flatMap(eventos) };
 }

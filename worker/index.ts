@@ -4,9 +4,9 @@ import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
 const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
-    // Os cabeçalhos oai-* só são confiáveis no ChatGPT Sites, que os escreve.
-    // Em hospedagem própria qualquer visitante poderia forjá-los.
-    if ((env as unknown as { HOSPEDAGEM_PROPRIA?: string }).HOSPEDAGEM_PROPRIA === '1') {
+    // O acesso é só pela conta do site. Estes cabeçalhos servem apenas aos testes locais;
+    // na internet qualquer visitante poderia forjá-los.
+    if ((env as unknown as { IDENTIDADE_TESTE?: string }).IDENTIDADE_TESTE !== '1') {
       const limpo = new Headers(request.headers);
       for (const nome of [...limpo.keys()]) if (nome.startsWith('oai-')) limpo.delete(nome);
       request = new Request(request, { headers: limpo });

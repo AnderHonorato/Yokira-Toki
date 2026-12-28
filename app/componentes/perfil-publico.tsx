@@ -5,11 +5,13 @@ import { requisicaoSocial } from '@/lib/social-cliente';
 import PerfilVitrine from './perfil-vitrine';
 import VitrineDestaques from './vitrine-destaques';
 import AcoesAmizade from './acoes-amizade';
+import Mural from './mural';
+import type { Titulo } from './catalogo';
 import './social.css';
 import './perfil-publico.css';
-type Props = { handle: string; usuarioId?: string; navegar?: (pagina: string, params?: Record<string,string>) => void };
+type Props = { catalogo: Titulo[]; moderador?: boolean; handle: string; usuarioId?: string; navegar?: (pagina: string, params?: Record<string,string>) => void };
 export default function PerfilPublico(props: Props) { return <Perfil key={`${props.usuarioId || 'visitante'}:${props.handle}`} {...props}/>; }
-function Perfil({ handle, usuarioId, navegar }: Props) {
+function Perfil({ catalogo, moderador, handle, usuarioId, navegar }: Props) {
  const [perfil, setPerfil] = useState<PerfilSocial | null>(null), [erro, setErro] = useState(''), [carregando, setCarregando] = useState(true);
  const vivo = useRef(true), versao = useRef(0);
  const carregar = useCallback(async () => {
@@ -30,7 +32,8 @@ function Perfil({ handle, usuarioId, navegar }: Props) {
     {perfil.relacao==='proprio'&&navegar&&<button type="button" onClick={()=>navegar('perfil')}>Editar perfil</button>}
     {!usuarioId&&navegar&&<button type="button" onClick={()=>navegar('perfil')}>Entrar para adicionar</button>}
    </>}/>
-   {perfil.mostrarConquistas?<VitrineDestaques conquistas={perfil.conquistas}/>:null}
+   {perfil.mostrarConquistas&&perfil.conquistas.some(c=>c.obtidaEm!==null)?<VitrineDestaques conquistas={perfil.conquistas}/>:null}
+   {navegar&&<Mural handle={perfil.handle} nome={perfil.nome} usuarioId={usuarioId||''} moderador={moderador} catalogo={catalogo} navegar={navegar}/>}
   </>}
  </section>;
 }

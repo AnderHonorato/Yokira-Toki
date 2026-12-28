@@ -52,6 +52,20 @@ export const conquistas: readonly ConquistaDefinicao[] = [
   ['dias-3', 3, 'Voltou'], ['dias-7', 7, 'Frequente'], ['dias-30', 30, 'Fiel'], ['dias-100', 100, 'Morador'], ['dias-365', 365, 'Eterno']]),
  ...familia('nivel', 'coroa', '#ffe59b', 'xp', n => `Alcance ${n.toLocaleString('pt-BR')} XP.`, [
   ['xp-500', 500, 'Faísca'], ['xp-2000', 2000, 'Ascensão'], ['presenca-lendaria', 5000, 'Presença lendária'], ['xp-10000', 10000, 'Mito']]),
+ ...familia('missoes', 'losango', '#7ef0c9', 'missoes', vezes('Resgate 1 missão.', n => `Resgate ${n} missões.`), [
+  ['missoes-4', 4, 'Em missão'], ['missoes-25', 25, 'Aventureiro'], ['missoes-75', 75, 'Caçador'], ['missoes-200', 200, 'Rank S'], ['missoes-400', 400, 'Além do rank']]),
+ ...familia('semana', 'estrela', '#ffcf6b', 'semanasPerfeitas', vezes('Complete 1 semana de missões.', n => `Complete ${n} semanas de missões.`), [
+  ['semana-1', 1, 'Semana perfeita'], ['semana-4', 4, 'Mês impecável'], ['semana-12', 12, 'Temporada de ouro'], ['semana-30', 30, 'Imparável'], ['semana-52', 52, 'Um ano perfeito']]),
+ ...familia('favoritos', 'semente', '#ff8fa8', 'favoritos', n => `Favorite ${n} animes.`, [
+  ['favoritos-5', 5, 'Coração mole'], ['favoritos-20', 20, 'Colecionador de amores'], ['favoritos-60', 60, 'Coração gigante']]),
+ ...familia('comentarista', 'hexagono', '#8fd4ff', 'comentariosEpisodio', vezes('Comente 1 episódio.', n => `Comente ${n} vezes em episódios.`), [
+  ['comenta-1', 1, 'Primeira reação'], ['comenta-25', 25, 'Comentarista'], ['comenta-100', 100, 'Voz da plateia']]),
+ ...familia('clubes', 'escudo', '#b6a0ff', 'clubes', vezes('Entre em 1 clube.', n => `Entre em ${n} clubes.`), [
+  ['clube-1', 1, 'Sócio'], ['clube-5', 5, 'De todas as tribos']]),
+ ...familia('recados', 'semente', '#ffb0d8', 'recados', vezes('Deixe recado para 1 pessoa.', n => `Deixe recados para ${n} pessoas.`), [
+  ['recado-1', 1, 'Passei aqui'], ['recado-10', 10, 'Boa vizinhança'], ['recado-40', 40, 'Querido por todos']]),
+ ...familia('bolao', 'coroa', '#9fe870', 'bolao', vezes('Acerte 1 bolão.', n => `Acerte ${n} bolões.`), [
+  ['bolao-1', 1, 'Bom palpite'], ['bolao-3', 3, 'Faro apurado'], ['bolao-8', 8, 'Profeta']]),
  unica('explorador-jogos', 'Todos os caminhos', 'Experimente 4 modos de jogo.', 'epica', 'estrela', '#a9a0ff', 4, 'modos'),
  unica('mestre-modos', 'Senhor das arenas', 'Jogue os 6 modos.', 'mitica', 'coroa', '#c9a6ff', 6, 'modos', true),
  unica('coruja', 'Coruja', 'Participe de madrugada.', 'lendaria', 'losango', '#8f9bff', 1, 'madrugada', true),

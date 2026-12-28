@@ -32,7 +32,7 @@ export default function Celebracao({ evento, fechar, continuar, origem, idTitulo
    {tier >= 1 && <div className="celebracao-orbita orbita-externa"/>}
    {tier >= 3 && <div className="celebracao-orbita orbita-interna"/>}
    {tier >= 3 && <div className="celebracao-runas">{Array.from({ length: Math.min(16, tier * 2) }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties}/>)}</div>}
-   {tier >= 1 && <div className="celebracao-fagulhas">{Array.from({ length: nivel ? perfil.particulas : 14 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties}/>)}</div>}
+   {tier >= 1 && <div className="celebracao-fagulhas">{Array.from({ length: 14 + tier * 2 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties}/>)}</div>}
    <div className="celebracao-emblema">{nivel ? <EmblemaNivel nivel={nivel} tamanho={tier ? 218 : 172} animado={!pausa}/> : <EmblemaConquista badgeId={evento.badgeId || 'boas-vindas'} tamanho={190} animado={!pausa}/>}</div>
    {tier >= 1 && <div className="celebracao-plataforma"/>}
   </div>

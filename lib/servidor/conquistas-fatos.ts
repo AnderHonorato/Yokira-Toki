@@ -27,6 +27,13 @@ export function fatosConquistas(id: string) {
  (select count(*) from chat_mensagens where autor_id=${id} and oculto=0) chat,
  (select count(*) from presencas where usuario_id=${id} and madrugada=1) madrugada,
  (select count(*) from lista where usuario_id=${id} and nota=10) notasMaximas,
+ (select count(*) from missoes_concluidas where usuario_id=${id} and missao<>'_semana') missoes,
+ (select count(*) from missoes_concluidas where usuario_id=${id} and missao='_semana') semanasPerfeitas,
+ (select count(*) from favoritos where usuario_id=${id}) favoritos,
+ (select count(*) from comentarios_episodio where autor_id=${id}) comentariosEpisodio,
+ (select count(*) from clube_membros where usuario_id=${id}) clubes,
+ (select count(distinct alvo_id) from recados where autor_id=${id} and alvo_id<>${id}) recados,
+ (select count(*) from bolao_premios where usuario_id=${id}) bolao,
  coalesce((select cast((unixepoch()*1000-criado_em)/86400000 as integer) from usuarios where id=${id}),0) idade,
  coalesce((select xp from usuarios where id=${id}),0) xp`;
 }

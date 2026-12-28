@@ -1,13 +1,16 @@
 'use client';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { AtividadePerfil, CartaoPerfil as Cartao, PessoaSocial } from '@/lib/social';
 import { requisicaoSocial } from '@/lib/social-cliente';
-import {recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
+import {MolduraPerfil,recorteMoldura} from './moldura-perfil';
+import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
 import {useMovimentoVisivel} from './movimento-visivel';
 import './perfil-ornamentos.css';
 import AcoesAmizade from './acoes-amizade';
 import { EmblemaConquista } from './emblema-conquista';
+import { EmblemaNivel } from './emblema-nivel';
+import { Reacoes } from './mural';
 import './social.css';
 import './cartao-perfil.css';
 
@@ -26,6 +29,7 @@ export function AtividadeComunidade({ atividade }: { atividade: AtividadePerfil 
 }
 export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: Props) {
  const [aberto, setAberto] = useState(false), [perfil, setPerfil] = useState<Cartao | null>(null), [erro, setErro] = useState('');
+ const [mural, setMural] = useState<{reacoes:Record<string,number>;minha:string|null} | null>(null);
  const {referencia:movimentoRef,ativo:movimentoAtivo}=useMovimentoVisivel<HTMLDivElement>(aberto);
  const [posicao, setPosicao] = useState({left:8,top:8}), id = useId();
  const gatilho = useRef<HTMLButtonElement>(null), cartao = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -35,7 +39,8 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
  const fecharDepois = () => { cancelar(); timer.current = setTimeout(() => setAberto(false), 200); };
  const carregar = useCallback(async () => {
   const atual = ++pedido.current;
-  try { const r = await requisicaoSocial<{perfil:Cartao}>({acao:'cartao-perfil',usuarioId:pessoa.id}); if (vivo.current && atual === pedido.current) {setPerfil(r.perfil);setErro('');} }
+  try { const r = await requisicaoSocial<{perfil:Cartao}>({acao:'cartao-perfil',usuarioId:pessoa.id}); if (vivo.current && atual === pedido.current) {setPerfil(r.perfil);setErro('');}
+   if (r.perfil.acessivel && r.perfil.relacao !== 'proprio') { const m = await requisicaoSocial<{reacoes:Record<string,number>;minha:string|null}>({acao:'mural',handle:r.perfil.handle}).catch(() => null); if (vivo.current && atual === pedido.current) setMural(m); } }
   catch(e) { if (vivo.current && atual === pedido.current) {setPerfil(null);setErro(e instanceof Error ? e.message : 'Não foi possível abrir o cartão.');} }
  }, [pessoa.id]);
  useEffect(() => { vivo.current = true; return () => {vivo.current=false;cancelar();}; }, []);
@@ -63,15 +68,16 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
    onKeyDown={e => {if(e.key==='Escape'){e.stopPropagation();cancelar();setAberto(false);}if(aberto && (e.key==='ArrowDown' || (e.key==='Tab' && !e.shiftKey))){e.preventDefault();cartao.current?.querySelector<HTMLButtonElement>('button')?.focus();}}}>
    {children || <><AvatarComunidade nome={pessoa.nome} avatar={pessoa.avatar} pequeno/><span>{pessoa.nome}</span></>}
   </button>
-  {aberto && createPortal(<div id={id} ref={vincularCartao} data-moldura={visual.moldura} data-aura={visual.aura} data-animado={movimentoAtivo} role="dialog" aria-label={`Perfil de ${pessoa.nome}`} className="cartao-perfil social-painel" style={posicao}
+  {aberto && createPortal(<div id={id} ref={vincularCartao} data-moldura={visual.moldura} data-aura={visual.aura} data-animado={movimentoAtivo} role="dialog" aria-label={`Perfil de ${pessoa.nome}`} className="cartao-perfil social-painel" style={{...posicao,...coresTema(visual.tema)}}
    onMouseEnter={cancelar} onMouseLeave={fecharDepois} onFocus={cancelar} onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget !== gatilho.current) fecharDepois();}}
    onKeyDown={e => {if(e.key==='Escape'){e.stopPropagation();gatilho.current?.focus();cancelar();setAberto(false);}if(e.key==='Tab' && e.shiftKey && e.target===cartao.current?.querySelector('button')){e.preventDefault();gatilho.current?.focus();}}}>
    <div className="cartao-perfil-capa" aria-hidden="true">{capa&&<img src={capa} alt=""/>}<span/></div>
    <button type="button" className="cartao-perfil-fechar" aria-label="Fechar cartão de perfil" onClick={() => {gatilho.current?.focus();cancelar();setAberto(false);}}>Fechar</button>
-   <div className="cartao-perfil-identidade"><span className="perfil-retrato perfil-retrato-mini" data-moldura={visual.moldura} data-animado={movimentoAtivo}><AvatarComunidade nome={atual.nome} avatar={atual.avatar}/></span><div><strong>{atual.nome}</strong><span>@{atual.handle}</span><span>Nível {atual.nivel}</span></div></div>
+   <div className="cartao-perfil-identidade"><span className="perfil-retrato perfil-retrato-mini" data-animado={movimentoAtivo} style={{'--recorte':recorteMoldura(visual.moldura)} as CSSProperties}><AvatarComunidade nome={atual.nome} avatar={atual.avatar}/><MolduraPerfil id={visual.moldura}/></span><div><strong>{atual.nome}</strong>{atual.handle&&<span>@{atual.handle}</span>}</div><EmblemaNivel nivel={atual.nivel} tamanho={50} marca={false}/></div>
    {!perfil && !erro && <p role="status">Carregando perfil…</p>}{erro && <p role="alert" className="social-erro">{erro}</p>}
    {perfil && <>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}<div className="cartao-perfil-emblemas">{perfil.conquistas.map(c => <EmblemaConquista key={c.badgeId} badgeId={c.badgeId} tamanho={perfil.conquistas.length>3?40:54} animado/>)}</div>
     <AtividadeComunidade atividade={perfil.atividade}/>{!perfil.acessivel && <p className="social-ajuda">Perfil privado. Envie uma solicitação de amizade para conhecer esta pessoa.</p>}
+    {perfil.acessivel && perfil.relacao !== 'proprio' && <Reacoes key={perfil.id+(mural?'-pronto':'')} alvoId={perfil.id} contagem={mural?.reacoes} minha={mural?.minha||null} proprio={false} compacto/>}
     {usuarioId && perfil.relacao !== 'proprio' && perfil.relacao !== 'amigo' && <AcoesAmizade pessoa={perfil} atualizar={carregar}/>}
     {perfil.acessivel && navegar && <button type="button" onClick={() => {setAberto(false);navegar('perfil-publico',{handle:perfil.handle});}}>Ver perfil completo</button>}
    </>}

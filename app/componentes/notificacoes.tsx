@@ -20,6 +20,7 @@ async function registrar(ids: string[], ler: boolean, celebrar = false) {
  return dados.eventos || [];
 }
 
+const numero = (n: Notificacao) => Number(n.titulo.match(/\d+/)?.[0] || 0);
 export default function Notificacoes(props: Props) {
  return props.usuario ? <NotificacoesPrivadas key={props.usuario.id || 'sessao'} {...props}/> : null;
 }
@@ -60,12 +61,14 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   if (!chave || pronto !== chave || evento || pausado || reivindicando.current === chave || document.visibilityState !== 'visible') return;
   const proximo = lista.find(item => item.tipo !== 'amizade' && item.celebradaEm === null);
   if (!proximo) return;
+  // Vários níveis de uma vez viram uma festa só, a do mais alto.
+  const ids = proximo.tipo === 'nivel' ? lista.filter(i => i.tipo === 'nivel' && i.celebradaEm === null).slice(0, 200).map(i => i.id) : [proximo.id];
   reivindicando.current = chave;
-  void registrar([proximo.id], false, true).then(eventos => {
+  void registrar(ids, false, true).then(eventos => {
    if (reivindicando.current === chave) reivindicando.current = '';
    if (identidade.current !== chave) return;
-   setLista(anteriores => anteriores.map(item => item.id === proximo.id ? { ...item, celebradaEm: Date.now() } : item));
-   const celebracao = eventos.find(item => item.tipo !== 'amizade');
+   setLista(anteriores => anteriores.map(item => ids.includes(item.id) ? { ...item, celebradaEm: Date.now() } : item));
+   const celebracao = eventos.filter(item => item.tipo !== 'amizade').sort((a, b) => numero(b) - numero(a))[0];
    if (celebracao) setEvento(celebracao);
   }).catch(() => { if (reivindicando.current === chave) reivindicando.current = ''; if (identidade.current === chave) setPausado(true); });
  }, [lista, evento, pausado, pronto, chave]);

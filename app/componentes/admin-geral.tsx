@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Check, CircleAlert, Flag, MessageCircle, Tv, UserPlus, Users, Zap } from 'lucide-react';
+import { LogoProvedor } from './conta/logo-provedor';
+import type { ProvedorId } from '@/lib/provedores';
 import type { ResumoAdmin } from '@/lib/servidor/resumo-admin';
 
-type Dados = ResumoAdmin & { preparo: { id: string; nome: string; pronto: boolean; ajuda: string }[]; nomes: Record<string, string> };
+type Dados = ResumoAdmin & { preparo: { id: string; nome: string; pronto: boolean; ajuda: string }[]; origem: string; provedores: { id: string; nome: string; prefixo: string; painel: string; pronto: boolean }[]; nomes: Record<string, string> };
 
 /** Primeira tela do painel: o que mudou, o que pede atenção e o que falta para lançar. */
 export default function AdminGeral({ abrir }: { abrir: (aba: string) => void }) {
@@ -34,6 +36,9 @@ export default function AdminGeral({ abrir }: { abrir: (aba: string) => void }) 
    <section className="geral-bloco"><h2>Pronto para lançar{faltam ? <small> · faltam {faltam}</small> : null}</h2>
     <ul className="geral-preparo">{dados.preparo.map(p => <li key={p.id} data-pronto={p.pronto}>{p.pronto ? <Check size={16} aria-label="Pronto"/> : <CircleAlert size={16} aria-label="Falta"/>}<span><b>{p.nome}</b>{!p.pronto && <small>{p.ajuda}</small>}</span></li>)}</ul>
    </section>
+   <section className="geral-bloco"><h2>Logins sociais</h2>
+    <ul className="geral-provedores">{dados.provedores.map(p => <li key={p.id}><details><summary data-pronto={p.pronto}><LogoProvedor id={p.id as ProvedorId}/><b>{p.nome}</b><span>{p.pronto ? 'Ligado' : 'Falta a chave'}</span></summary>
+     <ol><li>Crie o app no <a href={p.painel} target="_blank" rel="noopener noreferrer">painel do {p.nome}</a>.</li><li>Endereço de retorno: <code>{dados.origem}/api/auth/callback/{p.id}</code></li><li>Salve na Cloudflare: <code>{p.prefixo}_CLIENT_ID</code> e <code>{p.prefixo}_CLIENT_SECRET</code></li></ol></details></li>)}</ul></section>
    {!!dados.destaques.length && <section className="geral-bloco"><h2>Mais salvos nas listas</h2>
     <ol className="geral-ranking">{dados.destaques.map((d, i) => <li key={d.tituloId} style={{ '--i': i, '--h': d.total / dados.destaques[0].total } as CSSProperties}><span>{dados.nomes[d.tituloId] || d.tituloId}</span><b>{d.total}</b><i/></li>)}</ol></section>}
   </div>

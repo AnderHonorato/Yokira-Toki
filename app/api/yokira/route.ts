@@ -1,6 +1,9 @@
 import { getDb } from '../../../db';
 import { contexto, estado, estadoPublico, mutar, obterTier, publicacoes } from '../../../lib/servidor/yokira';
 import { env } from 'cloudflare:workers';
+import { escritas, leituras } from '../../../lib/servidor/comunidade-api';
+import { provedoresAtivos } from '../../../lib/servidor/autenticacao';
+import { PROVEDORES } from '../../../lib/provedores';
 import { listarModeracao } from '../../../lib/servidor/moderacao';
 import { obterResumoAdmin } from '../../../lib/servidor/resumo-admin';
 import { emailContato, obterPublicidade } from '../../../lib/servidor/publicidade';
@@ -40,6 +43,8 @@ export async function GET(request: Request) {
         if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request)));
         if (acao === 'cartao-perfil') return resposta(await obterCartaoPerfil(getDb(), url.searchParams.get('usuarioId'), await usuarioOpcional(request)));
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
+        if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
+        if (acao === 'provedores') return resposta({provedores: provedoresAtivos()});
         if (acao === 'banners') return resposta({banners: await obterBanners(getDb())});
         if (acao === 'perfil-publico') return resposta(await obterPerfilPublico(getDb(), url.searchParams.get('handle') || '', await usuarioOpcional(request)));
         // Somente informações públicas: nenhuma lista, nota, progresso ou jogo pessoal.
@@ -80,7 +85,8 @@ export async function GET(request: Request) {
         if (acao === 'resumo-admin') {
             const resumo = await obterResumoAdmin(db, usuario);
             const { catalogo } = await obterAcervo(db, true);
-            return resposta({ ...resumo,
+            const ativos = provedoresAtivos();
+            return resposta({ ...resumo, origem: url.origin, provedores: PROVEDORES.map(p => ({ ...p, pronto: ativos.includes(p.id) })),
                 nomes: Object.fromEntries(resumo.destaques.map(d => [d.tituloId, catalogo.find(t => t.id === d.tituloId)?.nome || d.tituloId])),
                 preparo: [
                     { id: 'imagens', nome: 'Envio de imagens', pronto: !!(env as unknown as { BUCKET?: unknown }).BUCKET, ajuda: 'Ative o R2 no painel da Cloudflare.' },
@@ -103,6 +109,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
     try {
         const payload = await corpoJson(request), { db, usuario } = await contexto(request);
+        if (typeof payload.acao === 'string' && Object.hasOwn(escritas, payload.acao)) return resposta(await escritas[payload.acao](db, usuario, payload));
         if (payload.acao === 'chat-global-enviar') return resposta(await enviarChatGlobal(db, usuario, payload));
         if (payload.acao === 'chat-global-moderar') return resposta(await moderarChatGlobal(db, usuario, payload));
         if (payload.acao === 'atividade-video') return resposta(await registrarAtividadeVideo(db, usuario, payload));

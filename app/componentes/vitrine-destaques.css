@@ -18,7 +18,7 @@
 .vitrine-piramide button[aria-pressed=true]{scale:1.1}.vitrine-piramide button[aria-pressed=true]::before{opacity:.45}
 @media(hover:hover){.vitrine-piramide button:hover{scale:1.14}}
 .vitrine-piramide button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.vitrine-vaga{display:grid;place-items:center;width:46px;height:46px;border:1px dashed var(--border);border-radius:50%;background:var(--bg);color:var(--muted);font-size:12px}
+.vitrine-vaga{display:grid;place-items:center;width:46px;height:52px;opacity:.55}
 .vitrine-legenda{display:grid;justify-items:center;gap:3px;min-height:46px;margin:12px 0 0;text-align:center;animation:legenda .3s ease}
 .vitrine-legenda strong{color:var(--premio-cor);font-size:14px}
 :root[data-theme=light] .vitrine-legenda strong{color:var(--text)}

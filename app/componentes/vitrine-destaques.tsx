@@ -2,6 +2,7 @@
 import {useId,useState,type CSSProperties,type ReactNode} from 'react';
 import {nomesRaridades,VAGAS_DESTAQUE,type ConquistaProgresso} from '@/lib/conquistas';
 import {EmblemaConquista} from './emblema-conquista';
+import {Gema} from './gema';
 import {useMovimentoVisivel} from './movimento-visivel';
 import './vitrine-destaques.css';
 
@@ -21,7 +22,7 @@ export default function VitrineDestaques({conquistas,proprio=false,acoes,acoesIt
     const item=itens[i];
     return <li key={item?.badgeId||i} data-lugar={i+1} style={{'--premio-cor':item?.cor||'#667084'} as CSSProperties}>
      {item?<button type="button" aria-label={item.titulo} aria-pressed={item===atual} onClick={()=>setMarcado(item.badgeId)}><EmblemaConquista badgeId={item.badgeId} tamanho={TAMANHOS[i]} animado rotulo={false}/></button>
-      :<span className="vitrine-vaga" aria-label="Espaço vazio">{i+1}</span>}
+      :<span className="vitrine-vaga" aria-label="Espaço vazio"><Gema corte="marquise" cor="#465069" tamanho={44}/></span>}
     </li>;})}</ol>
   </div>
   {atual?<div className="vitrine-legenda" key={atual.badgeId} style={{'--premio-cor':atual.cor} as CSSProperties} aria-live="polite">

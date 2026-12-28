@@ -1,13 +1,13 @@
 import type { RaridadeConquista } from './conquistas';
 
-export type TipoRecompensaPerfil = 'capa' | 'moldura' | 'aura';
-export type VisualPerfil = { capa: string; moldura: string; aura: string };
+export type TipoRecompensaPerfil = 'capa' | 'moldura' | 'aura' | 'tema';
+export type VisualPerfil = { capa: string; moldura: string; aura: string; tema?: string };
 export type RecompensaPerfil = {
  id: string; tipo: TipoRecompensaPerfil; nome: string; descricao: string;
- raridade: RaridadeConquista; conquista?: string; nivel?: number; imagem?: string;
+ raridade: RaridadeConquista; conquista?: string; nivel?: number; imagem?: string; cores?: [string, string];
 };
 export type ItemInventarioPerfil = RecompensaPerfil & { liberada: boolean };
-export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa' };
+export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa', tema: 'nivel' };
 const arte = (nome: string) => `/arte/cenarios/${nome}.webp`;
 export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'origem',tipo:'capa',nome:'Obsidiana',descricao:'A identidade escura do Yokira.',raridade:'comum'},
@@ -17,10 +17,23 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'astral',tipo:'capa',nome:'Observatório astral',descricao:'Alcance o nível 20.',raridade:'epica',nivel:20,imagem:arte('08-observatorio-astral')},
  {id:'amanhecer',tipo:'capa',nome:'Dragões do amanhecer',descricao:'Desbloqueie Presença lendária.',raridade:'lendaria',conquista:'presenca-lendaria',imagem:arte('10-dragoes-do-amanhecer')},
  {id:'essencial',tipo:'moldura',nome:'Essencial',descricao:'Acabamento original do perfil.',raridade:'comum'},
+ {id:'cristal',tipo:'moldura',nome:'Cristal',descricao:'Alcance o nível 5.',raridade:'comum',nivel:5},
+ {id:'ametista',tipo:'moldura',nome:'Ametista',descricao:'Alcance o nível 10.',raridade:'rara',nivel:10},
  {id:'prisma',tipo:'moldura',nome:'Prisma',descricao:'Desbloqueie Uma coleção só sua.',raridade:'rara',conquista:'primeira-colecao'},
  {id:'vinculo',tipo:'moldura',nome:'Laço estelar',descricao:'Desbloqueie Primeiro vínculo.',raridade:'rara',conquista:'primeiro-vinculo'},
  {id:'soberana',tipo:'moldura',nome:'Soberana',descricao:'Alcance o nível 20.',raridade:'epica',nivel:20},
+ {id:'dragao',tipo:'moldura',nome:'Dragão',descricao:'Alcance o nível 35.',raridade:'epica',nivel:35},
  {id:'eterna',tipo:'moldura',nome:'Eterna',descricao:'Alcance o nível 50.',raridade:'lendaria',nivel:50},
+ {id:'jade',tipo:'moldura',nome:'Jade celeste',descricao:'Alcance o nível 75.',raridade:'lendaria',nivel:75},
+ {id:'infinita',tipo:'moldura',nome:'Infinita',descricao:'Alcance o nível 150.',raridade:'mitica',nivel:150},
+ {id:'nivel',tipo:'tema',nome:'Do seu nível',descricao:'As cores acompanham sua evolução.',raridade:'comum'},
+ {id:'sakura',tipo:'tema',nome:'Sakura',descricao:'Alcance o nível 3.',raridade:'comum',nivel:3,cores:['#ff8fb8','#ffd0e2']},
+ {id:'oceano',tipo:'tema',nome:'Oceano',descricao:'Alcance o nível 8.',raridade:'comum',nivel:8,cores:['#3fc4e8','#3b6cff']},
+ {id:'floresta',tipo:'tema',nome:'Floresta',descricao:'Alcance o nível 15.',raridade:'rara',nivel:15,cores:['#5fd89a','#c7f06a']},
+ {id:'crepusculo',tipo:'tema',nome:'Crepúsculo',descricao:'Alcance o nível 25.',raridade:'rara',nivel:25,cores:['#ff8a5c','#b266ff']},
+ {id:'rubi',tipo:'tema',nome:'Rubi',descricao:'Alcance o nível 40.',raridade:'epica',nivel:40,cores:['#ff4d6a','#ffb35c']},
+ {id:'ouro',tipo:'tema',nome:'Ouro real',descricao:'Alcance o nível 60.',raridade:'epica',nivel:60,cores:['#ffcf5c','#fff0b0']},
+ {id:'cosmos',tipo:'tema',nome:'Cosmos',descricao:'Alcance o nível 100.',raridade:'lendaria',nivel:100,cores:['#a98bff','#5ce0ff']},
  {id:'brisa',tipo:'aura',nome:'Brisa',descricao:'Movimento discreto de luz.',raridade:'comum'},
  {id:'orbitas',tipo:'aura',nome:'Órbitas',descricao:'Desbloqueie Primeiro desafio.',raridade:'rara',conquista:'primeiro-jogo'},
  {id:'constelacao',tipo:'aura',nome:'Constelação',descricao:'Desbloqueie A casa é sua.',raridade:'epica',conquista:'anfitriao'},
@@ -32,5 +45,10 @@ export function recompensaPerfil(tipo: TipoRecompensaPerfil, id: string) {
 /** Fallback de apresentação; a autorização para equipar pertence ao servidor. */
 export function visualDoPerfil(perfil: { visual?: VisualPerfil; banner?: string }): VisualPerfil {
  const entrada=perfil.visual || {...visualPerfilPadrao,capa:perfil.banner?'pessoal':'origem'};
- return Object.fromEntries((['capa','moldura','aura'] as const).map(tipo=>[tipo,recompensaPerfil(tipo,entrada[tipo])?entrada[tipo]:visualPerfilPadrao[tipo]])) as VisualPerfil;
+ return Object.fromEntries((['capa','moldura','aura','tema'] as const).map(tipo=>[tipo,entrada[tipo]&&recompensaPerfil(tipo,entrada[tipo])?entrada[tipo]:visualPerfilPadrao[tipo]])) as VisualPerfil;
+}
+/** Cores do tema escolhido; sem tema próprio, valem as do nível. */
+export function coresTema(id?: string) {
+ const cores = id ? recompensaPerfil('tema', id)?.cores : undefined;
+ return cores ? { '--perfil-cor': cores[0], '--perfil-apoio': cores[1] } as Record<string, string> : undefined;
 }

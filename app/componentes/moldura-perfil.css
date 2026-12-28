@@ -1,0 +1,13 @@
+.moldura-perfil{position:absolute;inset:-23.7%;width:147.4%;height:147.4%;z-index:2;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 7px color-mix(in srgb,currentColor 45%,transparent))}
+.mp-brilho{transform:translateX(-120%) skewX(-18deg)}
+.mp-asa,.mp-gema{transform-box:fill-box}.mp-asa{transform-origin:0 60%}
+@media(prefers-reduced-motion:no-preference){
+[data-animado=true] .mp-brilho{animation:mp-brilho 5.5s ease-in-out infinite}
+[data-animado=true] .mp-gema{animation:mp-gema 3.2s ease-in-out infinite}
+[data-animado=true] .mp-asa{animation:mp-asa 3.6s ease-in-out infinite}
+[data-animado=true] .mp-orbita{animation:mp-gira 24s linear infinite}
+[data-animado=true] .mp-lascas{animation:mp-lascas 4.4s ease-in-out infinite}
+}
+html[data-efeitos=suave] .moldura-perfil *{animation:none!important}
+@keyframes mp-brilho{0%,45%{transform:translateX(-120%) skewX(-18deg)}80%,100%{transform:translateX(120%) skewX(-18deg)}}
+@keyframes mp-gema{50%{opacity:.72}}@keyframes mp-asa{50%{transform:rotate(-7deg)}}@keyframes mp-gira{to{transform:rotate(360deg)}}@keyframes mp-lascas{50%{transform:scale(1.045)}}

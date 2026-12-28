@@ -1,19 +1,26 @@
 'use client';
-import {useCallback,useEffect,useId,useRef,useState,type KeyboardEvent} from 'react';
+import {useCallback,useEffect,useId,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent} from 'react';
 import type Hls from 'hls.js';
-import {Icone} from './icones';
+import {ArrowLeft,Captions,Cast,Check,ChevronRight,FastForward,ListVideo,Lock,LockOpen,Maximize,Minimize,Moon,Pause,PictureInPicture2,Play,RotateCcw,RotateCw,Settings,SkipForward,Volume1,Volume2,VolumeX,X} from 'lucide-react';
+import LinhaQuente from './linha-quente';
+import {PreviaVideo} from './previa-video';
+import {paraVtt,tempo} from '@/lib/tempo-video';
+import {FAIXAS_VAZIAS,useCalor,usePreferenciasPlayer} from './player-calor';
 import './player-extra.css';
 import {usePlayerSala} from './player-sala';
 import type {SincronizacaoPlayer} from '../../lib/salas';
 type NivelHls={height:number;bitrate:number};
 type Falha='midia'|'hls'|'inicio'|'tela'|null;
 type VideoIos=HTMLVideoElement & {webkitEnterFullscreen?:()=>void};
-type Props={url:string;titulo:string;poster?:string;onProgresso?:(segundos:number)=>void;inicio?:number;idioma?:string;sincronizacao?:SincronizacaoPlayer};
-function tempo(segundos:number){
- const seguro=Number.isFinite(segundos)?Math.max(0,Math.floor(segundos)):0;
- return `${Math.floor(seguro/60)}:${String(seguro%60).padStart(2,'0')}`;
-}
-export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='pt',sincronizacao}:Props){
+function Opcao({nome,marcada,agir}:{nome:string;marcada:boolean;agir:()=>void}){return <button type="button" aria-pressed={marcada} onClick={agir}><Check size={16} style={{opacity:marcada?1:0}}/><span>{nome}</span></button>;}
+export type EpisodioPlayer={id:string;numero:number;titulo:string;poster:string;visto?:boolean};
+/** Só na página do episódio: fila, linha quente, marcas de abertura e envio do que foi visto. */
+export type ContextoEpisodio={id:string;lista:EpisodioPlayer[];abrir:(id:string)=>void;logado:boolean;admin:boolean;aoVer?:()=>void};
+type Props={url:string;titulo:string;poster?:string;onProgresso?:(segundos:number)=>void;inicio?:number;idioma?:string;sincronizacao?:SincronizacaoPlayer;episodio?:ContextoEpisodio};
+type Painel='menu'|'velocidade'|'qualidade'|'legendas'|'sono'|'marcas'|'episodios'|null;
+const VELOCIDADES=[.5,.75,1,1.25,1.5,1.75,2],SONO=[0,15,30,45,60];
+const ESPERA_PROXIMO=10;
+export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='pt',sincronizacao,episodio}:Props){
  const video=useRef<HTMLVideoElement>(null);
  const sala=usePlayerSala(video,sincronizacao,url);
  const box=useRef<HTMLDivElement>(null);
@@ -33,6 +40,13 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
  const [quality,setQuality]=useState('-1');
  const [speed,setSpeed]=useState('1');
  const [tentativa,setTentativa]=useState(0);
+ const [painel,setPainel]=useState<Painel>(null),[visivel,setVisivel]=useState(true),[travado,setTravado]=useState(false),[cheia,setCheia]=useState(false),[buffer,setBuffer]=useState(0);
+ const [ponto,setPonto]=useState<number|null>(null),[salto,setSalto]=useState<{lado:-1|1;total:number;n:number}|null>(null),[turbo,setTurbo]=useState(false),[terminou,setTerminou]=useState(false);
+ const [legendas,setLegendas]=useState<{id:number;nome:string}[]>([]),[legenda,setLegenda]=useState(-1),[arquivo,setArquivo]=useState('');
+ const [sono,setSono]=useState(0),[fila,setFila]=useState<number|null>(null),[dispensado,setDispensado]=useState(false),[podeTransmitir,setPodeTransmitir]=useState(false);
+ const {pref,mudarPref}=usePreferenciasPlayer(),{calor,assistido,marcas,setMarcas,contar}=useCalor(episodio?.id,!!episodio?.logado,episodio?.aoVer);
+ const esconder=useRef<ReturnType<typeof setTimeout>|null>(null),toque=useRef({em:0,lado:0,espera:null as ReturnType<typeof setTimeout>|null,segurar:null as ReturnType<typeof setTimeout>|null,turbo:false,antes:1}),saltoTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const indice=episodio?episodio.lista.findIndex(e=>e.id===episodio.id):-1,proximo=indice>=0?episodio!.lista[indice+1]:undefined;
  const ehHls=/\.m3u8(?:\?|$)/i.test(url);
  const tr=(pt:string,en:string,es:string)=>idioma==='en'?en:idioma==='es'?es:pt;
  const mensagens={
@@ -63,7 +77,7 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
   const v=video.current;
   if(!v)return;
   let encerrado=false;
-  queueMicrotask(()=>{if(!encerrado){setLevels([]);setQuality('-1');setDuration(0);setTime(0);setFalha(null);}});
+  queueMicrotask(()=>{if(!encerrado){setLevels([]);setQuality('-1');setDuration(0);setTime(0);setFalha(null);setLegendas([]);setLegenda(-1);setFila(null);setDispensado(false);setPainel(null);setPonto(null);setTerminou(false);}});
   interagiu.current=false;
   ultimoSalvo.current=-1;
   const sair=()=>registrar(v,true);
@@ -77,6 +91,7 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
     const instancia=new Hls();
     hls.current=instancia;
     instancia.on(Hls.Events.MANIFEST_PARSED,()=>{if(!encerrado){setLevels(instancia.levels);setQuality('-1');}});
+    instancia.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,(_e,d)=>{if(!encerrado)setLegendas(d.subtitleTracks.map((t,i)=>({id:i,nome:t.name||t.lang||`Legenda ${i+1}`})));});
     instancia.on(Hls.Events.ERROR,(_evento,dados)=>{
      if(dados.fatal&&!encerrado){registrar(v,true);setFalha('hls');setCarregando(false);instancia.destroy();if(hls.current===instancia)hls.current=null;}
     });
@@ -123,54 +138,142 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
    setFalha('tela');
   }catch{setFalha('tela');}
  };
+ useEffect(()=>{const mudou=()=>{const sim=document.fullscreenElement===box.current;setCheia(sim);if(sim)void (screen.orientation as unknown as {lock?:(o:string)=>Promise<void>}).lock?.('landscape').catch(()=>{});};document.addEventListener('fullscreenchange',mudou);return()=>document.removeEventListener('fullscreenchange',mudou);},[]);
+ // Preferências de volume e velocidade valem para o próximo vídeo também.
+ useEffect(()=>{const v=video.current;if(!v)return;v.volume=pref.volume;v.muted=pref.mudo;if(!sincronizacao)v.defaultPlaybackRate=v.playbackRate=pref.velocidade;setPodeTransmitir('remote' in v&&!ehHls);
+ // eslint-disable-next-line react-hooks/exhaustive-deps -- aplicadas uma vez por vídeo; depois o próprio vídeo manda.
+ },[url]);
+ const mostrar=useCallback(()=>{setVisivel(true);if(esconder.current)clearTimeout(esconder.current);esconder.current=setTimeout(()=>{if(video.current&&!video.current.paused)setVisivel(false);},3000);},[]);
+ useEffect(()=>()=>{if(esconder.current)clearTimeout(esconder.current);if(saltoTimer.current)clearTimeout(saltoTimer.current);},[]);
+ const saltar=(lado:-1|1)=>{const v=video.current;if(!v||sala.bloqueado)return;buscar(v.currentTime+lado*10);
+  setSalto(a=>({lado,total:a&&a.lado===lado?a.total+10:10,n:(a?.n||0)+1}));if(saltoTimer.current)clearTimeout(saltoTimer.current);saltoTimer.current=setTimeout(()=>setSalto(null),750);};
+ const mudarVelocidade=(n:number)=>{if(video.current&&!sincronizacao){video.current.playbackRate=n;mudarPref({velocidade:n});}};
+ const irProximo=()=>{if(proximo&&episodio)episodio.abrir(proximo.id);};
+ // Créditos marcados pela equipe, ou os últimos segundos do vídeo.
+ const limiteFinal=marcas?.creditos??(duration>120?duration-15:null),noFim=!!proximo&&limiteFinal!==null&&time>=limiteFinal&&!dispensado;
+ useEffect(()=>{if(!noFim||!pref.autoProximo){queueMicrotask(()=>setFila(null));return;}queueMicrotask(()=>setFila(ESPERA_PROXIMO));},[noFim,pref.autoProximo]);
+ const contando=fila!==null&&(playing||terminou);
+ const irRef=useRef(irProximo);useEffect(()=>{irRef.current=irProximo;});
+ useEffect(()=>{if(!contando)return;if(fila===0){irRef.current();return;}const t=setTimeout(()=>setFila(n=>n===null?null:n-1),1000);return()=>clearTimeout(t);},[contando,fila]);
+ const naAbertura=marcas?.aberturaInicio!=null&&marcas.aberturaFim!=null&&time>=marcas.aberturaInicio&&time<marcas.aberturaFim-1;
+ const buscarRef=useRef(buscar);useEffect(()=>{buscarRef.current=buscar;});
+ useEffect(()=>{if(naAbertura&&pref.pularAbertura&&playing&&!sincronizacao)buscarRef.current(marcas!.aberturaFim!);},[naAbertura,pref.pularAbertura,playing,marcas,sincronizacao]);
+ useEffect(()=>{if(!sono)return;const t=setTimeout(()=>{video.current?.pause();setSono(0);},sono*60000);return()=>clearTimeout(t);},[sono]);
+ const escolherLegenda=(id:number)=>{setLegenda(id);if(hls.current)hls.current.subtitleTrack=id>=100?-1:id;const v=video.current;if(v)for(const t of Array.from(v.textTracks))t.mode=(t.id==='arquivo'?id===100:id>=0&&id<100)?'showing':'disabled';};
+ async function carregarLegenda(f:File|undefined){if(!f||f.size>2_000_000)return;const endereco=URL.createObjectURL(new Blob([paraVtt(await f.text())],{type:'text/vtt'}));setArquivo(a=>{if(a)URL.revokeObjectURL(a);return endereco;});setTimeout(()=>escolherLegenda(100),120);}
+ useEffect(()=>()=>{if(arquivo)URL.revokeObjectURL(arquivo);},[arquivo]);
+ const pip=async()=>{const v=video.current;if(!v)return;try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else await v.requestPictureInPicture();}catch{/* O navegador decide se permite. */}};
+ // Controles do sistema: tela de bloqueio, fones e teclado multimídia.
+ useEffect(()=>{
+  if(!('mediaSession' in navigator))return;const m=navigator.mediaSession;
+  m.metadata=new MediaMetadata({title:titulo,artist:'Yokira',artwork:poster?[{src:new URL(poster,location.href).href}]:[]});
+  const acoes:[MediaSessionAction,(()=>void)|null][]=[['seekbackward',()=>buscarRef.current((video.current?.currentTime||0)-10)],['seekforward',()=>buscarRef.current((video.current?.currentTime||0)+10)],['nexttrack',proximo?()=>irRef.current():null]];
+  for(const [a,h] of acoes)try{m.setActionHandler(a,h);}catch{/* Ação não suportada. */}
+  return()=>{for(const [a] of acoes)try{m.setActionHandler(a,null);}catch{/* Ação não suportada. */}m.metadata=null;};
+ },[titulo,poster,proximo]);
+ /** Mouse: clique pausa. Toque: um toque mostra os controles, dois saltam 10 s e segurar acelera. */
+ const aoTocar=(e:PointerEvent)=>{const t=toque.current;if(travado)return;
+  if(!sincronizacao&&playing)t.segurar=setTimeout(()=>{const v=video.current;if(!v)return;t.turbo=true;t.antes=v.playbackRate;v.playbackRate=2;setTurbo(true);},450);void e;};
+ const aoSoltar=(e:PointerEvent)=>{const t=toque.current;if(t.segurar)clearTimeout(t.segurar);t.segurar=null;
+  if(t.turbo){t.turbo=false;setTurbo(false);if(video.current)video.current.playbackRate=t.antes;return;}
+  if(e.type!=='pointerup'||e.button!==0)return;
+  if(travado){mostrar();return;}if(painel){setPainel(null);return;}
+  if(e.pointerType==='mouse'){void toggle();return;}
+  const c=e.currentTarget.getBoundingClientRect(),x=(e.clientX-c.left)/c.width,lado=x<.38?-1:x>.62?1:0,agora=e.timeStamp;
+  if(t.espera)clearTimeout(t.espera);
+  if(lado&&t.lado===lado&&agora-t.em<330){t.em=agora;saltar(lado as -1|1);return;}
+  t.em=agora;t.lado=lado;t.espera=setTimeout(()=>{if(visivel&&playing)setVisivel(false);else mostrar();},lado?260:0);};
  const teclado=(evento:KeyboardEvent<HTMLDivElement>)=>{
-  const alvo=evento.target as HTMLElement;
-  if(alvo.closest('input,select,textarea,[contenteditable="true"]'))return;
-  // Space/Enter on a focused button retain their native action. Letter keys
-  // and arrows still work from buttons inside this player only.
+  const alvo=evento.target as HTMLElement;if(evento.ctrlKey||evento.metaKey||evento.altKey)return;mostrar();
+  if(evento.key==='Escape'&&painel){evento.preventDefault();evento.stopPropagation();setPainel(null);return;}
+  if(travado||alvo.closest('input,select,textarea,[contenteditable="true"]'))return;
+  // Espaço e Enter num botão em foco mantêm a ação dele.
   if((evento.key===' '||evento.key==='Enter')&&alvo.closest('button'))return;
-  const tecla=evento.key.toLowerCase();
-  if(tecla===' '||tecla==='k'){evento.preventDefault();void toggle();}
-  else if(tecla==='arrowright'){evento.preventDefault();buscar((video.current?.currentTime||0)+10);}
-  else if(tecla==='arrowleft'){evento.preventDefault();buscar((video.current?.currentTime||0)-10);}
-  else if(tecla==='m'){evento.preventDefault();alternarSom();}
-  else if(tecla==='f'){evento.preventDefault();void telaCheia();}
+  const tecla=evento.key.toLowerCase(),v=video.current;
+  const mapa:Record<string,()=>void>={' ':()=>void toggle(),k:()=>void toggle(),arrowright:()=>saltar(1),l:()=>saltar(1),arrowleft:()=>saltar(-1),j:()=>saltar(-1),m:alternarSom,f:()=>void telaCheia(),n:irProximo,p:()=>void pip(),
+   arrowup:()=>{if(v){v.muted=false;v.volume=Math.min(1,v.volume+.1);}},arrowdown:()=>{if(v)v.volume=Math.max(0,v.volume-.1);},c:()=>{if(legenda>=0)escolherLegenda(-1);else if(arquivo)escolherLegenda(100);else if(legendas[0])escolherLegenda(0);}};
+  if(/^[0-9]$/.test(tecla)&&duration){evento.preventDefault();buscar(duration*Number(tecla)/10);}
+  else if(Object.hasOwn(mapa,tecla)&&(!painel||!tecla.startsWith('arrow'))){evento.preventDefault();mapa[tecla]();}
  };
  const tentarNovamente=()=>{
   setFalha(null);setCarregando(true);setLevels([]);setQuality('-1');setPlaying(false);
-  // Re-run source setup for MP4, native HLS and hls.js, including fatal errors.
+  // Refaz a fonte do vídeo para MP4, HLS nativo e hls.js, inclusive após erro fatal.
   setTentativa(n=>n+1);
  };
- const limite=Number.isFinite(duration)?Math.max(0,duration):0;
- const legendaSom=muted||volume===0?tr('Ativar som','Unmute','Activar sonido'):tr('Silenciar','Mute','Silenciar');
+ const limite=Number.isFinite(duration)?Math.max(0,duration):0,semSom=muted||volume===0;
+ const legendaSom=semSom?tr('Ativar som','Unmute','Activar sonido'):tr('Silenciar','Mute','Silenciar');
  const legendaPlay=playing?tr('Pausar','Pause','Pausar'):tr('Reproduzir','Play','Reproducir');
- const erroBloqueante=falha&&falha!=='tela';
+ const erroBloqueante=falha&&falha!=='tela',aparecem=(visivel||!playing||painel!==null)&&!erroBloqueante;
+ const Som=semSom?VolumeX:volume<.5?Volume1:Volume2,nomeQualidade=quality==='-1'?'Auto':levels[Number(quality)]?.height?`${levels[Number(quality)].height}p`:'Fixa';
+ async function salvarMarcas(m:NonNullable<typeof marcas>){setMarcas(m);if(m.aberturaInicio!==null&&(m.aberturaFim===null||m.aberturaFim<=m.aberturaInicio))return;await fetch('/api/yokira',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'episodio-marcas',episodioId:episodio!.id,...m,...(m.aberturaInicio===null?{aberturaFim:null}:{})})});}
+ const linha=(alvo:Painel,nome:string,valor:string)=><button type="button" onClick={()=>setPainel(alvo)}><span>{nome}</span><small>{valor}</small><ChevronRight size={16}/></button>;
+ const chave=(nome:string,ligada:boolean,agir:()=>void)=><button type="button" role="switch" aria-checked={ligada} onClick={agir}><span>{nome}</span><i className="yp-chave"/></button>;
+ const voltar=(nome:string)=><button type="button" className="yp-voltar" onClick={()=>setPainel('menu')}><ArrowLeft size={16}/><b>{nome}</b></button>;
  return <div className="player-shell">
-  <div className="yokira-player player-accessible" ref={box} tabIndex={0} role="group" aria-label={tr(`Player: ${titulo}`,`Player: ${titulo}`,`Reproductor: ${titulo}`)} aria-describedby={ajudaId} onKeyDown={teclado}>
-   <video ref={video} poster={poster} playsInline preload="metadata" onClick={()=>void toggle()} onPlay={()=>{interagiu.current=true;setPlaying(true);setFalha(null);}} onPlaying={()=>setCarregando(false)} onPause={()=>{setPlaying(false);if(video.current)registrar(video.current,true);}} onWaiting={()=>setCarregando(true)} onCanPlay={()=>setCarregando(false)} onLoadStart={()=>{setCarregando(true);setPlaying(false);setFalha(null);}} onError={()=>{setFalha('midia');setCarregando(false);}} onLoadedMetadata={()=>{
+  <div className="yokira-player player-accessible" ref={box} tabIndex={0} role="group" data-controles={aparecem} data-travado={travado} data-preencher={pref.preencher} style={{'--legenda':`${pref.legenda}%`} as CSSProperties} aria-label={`Player: ${titulo}`} aria-describedby={ajudaId} onKeyDown={teclado}
+   onPointerMove={e=>{if(e.pointerType==='mouse')mostrar();}} onPointerLeave={e=>{if(e.pointerType==='mouse'&&playing&&!painel)setVisivel(false);}} onFocus={mostrar}>
+   <video ref={video} poster={poster} playsInline preload="metadata" loop={pref.repetir} onPlay={()=>{interagiu.current=true;setPlaying(true);setTerminou(false);setFalha(null);mostrar();}} onPlaying={()=>setCarregando(false)} onPause={()=>{setPlaying(false);if(video.current)registrar(video.current,true);}} onWaiting={()=>setCarregando(true)} onCanPlay={()=>setCarregando(false)} onLoadStart={()=>{setCarregando(true);setPlaying(false);setFalha(null);}} onError={()=>{setFalha('midia');setCarregando(false);}} onLoadedMetadata={()=>{
     const v=video.current;if(v){setDuration(v.duration);setSpeed(String(v.playbackRate));setVolume(v.volume);setMuted(v.muted);retomar();}
-   }} onDurationChange={()=>{if(video.current)setDuration(video.current.duration);}} onTimeUpdate={()=>{
-    const v=video.current;if(v){setTime(v.currentTime);registrar(v);}
-   }} onVolumeChange={()=>{if(video.current){setVolume(video.current.volume);setMuted(video.current.muted);}}} onRateChange={()=>{if(video.current)setSpeed(String(video.current.playbackRate));}} onEnded={()=>{setPlaying(false);if(video.current)registrar(video.current,true);}} aria-label={titulo}/>
-   {!playing&&!erroBloqueante&&<button className="player-center" onClick={()=>void toggle()} aria-label={tr('Reproduzir vídeo','Play video','Reproducir vídeo')} title={tr('Reproduzir vídeo','Play video','Reproducir vídeo')}><Icone nome="play" tamanho={32}/></button>}
-   {carregando&&!erroBloqueante&&playing&&<span className="player-loading" role="status">{tr('Carregando vídeo…','Loading video…','Cargando vídeo…')}</span>}
+   }} onDurationChange={()=>{if(video.current)setDuration(video.current.duration);}} onProgress={()=>{const v=video.current;if(v?.buffered.length&&v.duration)setBuffer(v.buffered.end(v.buffered.length-1)/v.duration);}} onTimeUpdate={()=>{
+    const v=video.current;if(v){setTime(v.currentTime);registrar(v);contar(v);if(dispensado&&limiteFinal!==null&&v.currentTime<limiteFinal)setDispensado(false);}
+   }} onVolumeChange={()=>{const v=video.current;if(v){setVolume(v.volume);setMuted(v.muted);mudarPref({volume:v.volume,mudo:v.muted});}}} onRateChange={()=>{if(video.current)setSpeed(String(video.current.playbackRate));}} onEnded={()=>{setPlaying(false);setTerminou(true);if(video.current){registrar(video.current,true);contar(video.current,true);}}} aria-label={titulo}>
+    {arquivo&&<track key={arquivo} id="arquivo" kind="subtitles" src={arquivo} label="Arquivo"/>}
+   </video>
+   <div className="yp-toque" onPointerDown={aoTocar} onPointerUp={aoSoltar} onPointerCancel={aoSoltar} onDoubleClick={()=>{if(matchMedia('(pointer:fine)').matches)void telaCheia();}} onContextMenu={e=>e.preventDefault()}/>
+   {salto&&<span key={salto.n} className="yp-salto" data-lado={salto.lado} aria-hidden="true">{salto.lado>0?<RotateCw size={26}/>:<RotateCcw size={26}/>}<b>{salto.lado>0?'+':'−'}{salto.total}s</b></span>}
+   {turbo&&<span className="yp-turbo" role="status"><FastForward size={15}/>2×</span>}
+   {carregando&&!erroBloqueante&&(playing||time>0)&&<span className="yp-carregando" role="status"><span className="sr-only">{tr('Carregando vídeo…','Loading video…','Cargando vídeo…')}</span></span>}
    {erroBloqueante&&<div className="player-error" role="alert"><p>{mensagens[falha!]}</p><button className="button" onClick={tentarNovamente}>{tr('Tentar novamente','Try again','Reintentar')}</button></div>}
-   {falha==='tela'&&<div className="player-fullscreen-note" role="status">{mensagens.tela}<button onClick={()=>setFalha(null)} aria-label={tr('Fechar aviso','Dismiss notice','Cerrar aviso')}><Icone nome="fechar" tamanho={14}/></button></div>}
-   <div className="player-controls">
-    <label className="player-progress"><span className="sr-only">{tr('Progresso do vídeo','Video progress','Progreso del vídeo')}</span><input type="range" min="0" max={limite} value={Math.min(time,limite)} step=".1" disabled={!limite||!!erroBloqueante||sala.bloqueado} aria-valuetext={`${tempo(time)} / ${tempo(duration)}`} onChange={e=>buscar(Number(e.target.value))}/></label>
-    <div className="player-control-row">
-     <button onClick={()=>void toggle()} aria-label={legendaPlay} title={`${legendaPlay} (K)`} disabled={!!erroBloqueante}><Icone nome={playing?'pause':'play'}/></button>
-     <button onClick={alternarSom} aria-label={legendaSom} title={`${legendaSom} (M)`} aria-pressed={muted||volume===0}><Icone nome="som"/>{(muted||volume===0)&&<span className="muted-cross">×</span>}</button>
-     <input className="volume-slider" type="range" min="0" max="1" step=".05" value={muted?0:volume} aria-label="Volume" onChange={e=>{const v=video.current;if(v){v.volume=Number(e.target.value);v.muted=v.volume===0;}}}/>
-     <span className="player-clock mono">{tempo(time)} / {tempo(duration)}</span>
-     <span className="player-spacer"/>
-     <select disabled={!!sincronizacao} aria-label={tr('Velocidade','Playback speed','Velocidad')} title={tr('Velocidade','Playback speed','Velocidad')} value={speed} onChange={e=>{if(video.current)video.current.playbackRate=Number(e.target.value);}}><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-     {levels.length>0?<select aria-label={tr('Qualidade','Quality','Calidad')} title={tr('Qualidade','Quality','Calidad')} value={quality} onChange={e=>{setQuality(e.target.value);if(hls.current)hls.current.currentLevel=Number(e.target.value);}}><option value="-1">Auto</option>{levels.map((l,i)=><option value={i} key={i}>{l.height?`${l.height}p`:`${Math.round(l.bitrate/1000)} kbps`}</option>)}</select>:<span className="source-quality">{ehHls?'HLS':'MP4'}</span>}
-     <button onClick={()=>void telaCheia()} aria-label={tr('Tela cheia','Fullscreen','Pantalla completa')} title={tr('Tela cheia (F)','Fullscreen (F)','Pantalla completa (F)')}><Icone nome="tela"/></button>
+   {falha==='tela'&&<div className="player-fullscreen-note" role="status">{mensagens.tela}<button onClick={()=>setFalha(null)} aria-label="Fechar aviso"><X size={16}/></button></div>}
+   {travado?<button type="button" className="yp-destravar" data-visivel={visivel||!playing} onClick={()=>{setTravado(false);mostrar();}}><LockOpen size={18}/>Destravar</button>:!erroBloqueante&&<>
+    <div className="yp-topo"><strong>{titulo}</strong>
+     {podeTransmitir&&<button type="button" aria-label="Transmitir para a TV" title="Transmitir para a TV" onClick={()=>void video.current?.remote.prompt().catch(()=>{})}><Cast size={19}/></button>}
+     <button type="button" aria-label="Travar a tela" title="Travar a tela" onClick={()=>{setTravado(true);setPainel(null);mostrar();}}><Lock size={18}/></button></div>
+    <div className="yp-meio">
+     <button type="button" aria-label="Voltar 10 segundos" disabled={sala.bloqueado} onClick={()=>saltar(-1)}><RotateCcw size={26}/><small>10</small></button>
+     <button type="button" className="yp-play" aria-label={legendaPlay} onClick={()=>void toggle()}>{playing?<Pause size={34} fill="currentColor"/>:<Play size={34} fill="currentColor"/>}</button>
+     <button type="button" aria-label="Avançar 10 segundos" disabled={sala.bloqueado} onClick={()=>saltar(1)}><RotateCw size={26}/><small>10</small></button></div>
+    {naAbertura&&!pref.pularAbertura&&!sala.bloqueado&&<button type="button" className="yp-pular" onClick={()=>buscar(marcas!.aberturaFim!)}><SkipForward size={17}/>Pular abertura</button>}
+    {noFim&&proximo&&<div className="yp-proximo" role="group" aria-label="Próximo episódio">{proximo.poster&&<img src={proximo.poster} alt=""/>}<div><small>{fila!==null?`Próximo em ${fila}s`:'A seguir'}</small><strong>{proximo.numero}. {proximo.titulo}</strong>
+     <span><button type="button" onClick={irProximo}><Play size={14} fill="currentColor"/>Assistir</button><button type="button" onClick={()=>setDispensado(true)}>Agora não</button></span></div>{fila!==null&&<i style={{animationDuration:`${ESPERA_PROXIMO}s`,animationPlayState:contando?'running':'paused'}}/>}</div>}
+    <div className="yp-base">
+     <div className="yp-barra" onPointerMove={e=>{const c=e.currentTarget.getBoundingClientRect();setPonto(Math.max(0,Math.min(1,(e.clientX-c.left)/c.width)));}} onPointerLeave={()=>setPonto(null)} style={{'--p':limite?Math.min(1,time/limite):0,'--b':buffer,'--x':ponto??0} as CSSProperties}>
+      <span className="yp-trilho">{marcas?.aberturaInicio!=null&&marcas.aberturaFim!=null&&limite>0&&<i style={{left:`${marcas.aberturaInicio/limite*100}%`,width:`${(marcas.aberturaFim-marcas.aberturaInicio)/limite*100}%`}}/>}</span>
+      <input type="range" min="0" max={limite} value={Math.min(time,limite)} step=".1" disabled={!limite||sala.bloqueado} aria-label={tr('Progresso do vídeo','Video progress','Progreso del vídeo')} aria-valuetext={`${tempo(time)} / ${tempo(duration)}`} onChange={e=>buscar(Number(e.target.value))}/>
+      {limite>0&&<span className="yp-previa" data-visivel={ponto!==null} aria-hidden="true"><PreviaVideo url={url} segundo={(ponto??0)*limite} ativo={ponto!==null}/><b>{tempo((ponto??0)*limite)}</b></span>}
+     </div>
+     <div className="yp-linha">
+      <button type="button" onClick={()=>void toggle()} aria-label={legendaPlay} title={`${legendaPlay} (K)`}>{playing?<Pause size={20} fill="currentColor"/>:<Play size={20} fill="currentColor"/>}</button>
+      {proximo&&<button type="button" onClick={irProximo} aria-label="Próximo episódio" title="Próximo episódio (N)"><SkipForward size={20}/></button>}
+      <span className="yp-som"><button type="button" onClick={alternarSom} aria-label={legendaSom} title={`${legendaSom} (M)`} aria-pressed={semSom}><Som size={20}/></button>
+       <input type="range" min="0" max="1" step=".05" value={muted?0:volume} aria-label="Volume" style={{'--p':muted?0:volume} as CSSProperties} onChange={e=>{const v=video.current;if(v){v.volume=Number(e.target.value);v.muted=v.volume===0;}}}/></span>
+      <span className="yp-relogio">{tempo(time)} <i>/ {tempo(duration)}</i></span><span className="yp-vao"/>
+      {sono>0&&<span className="yp-sono" title={`Pausa em até ${sono} min`}><Moon size={14}/>{sono}</span>}
+      {episodio&&episodio.lista.length>1&&<button type="button" aria-label="Episódios" title="Episódios" aria-expanded={painel==='episodios'} onClick={()=>setPainel(p=>p==='episodios'?null:'episodios')}><ListVideo size={20}/></button>}
+      <button type="button" className="yp-largo" aria-label="Legendas" title="Legendas (C)" aria-pressed={legenda>=0} onClick={()=>setPainel(p=>p==='legendas'?null:'legendas')}><Captions size={20}/></button>
+      <button type="button" aria-label="Ajustes" title="Ajustes" aria-expanded={painel==='menu'} onClick={()=>setPainel(p=>p?null:'menu')}><Settings size={20}/></button>
+      <button type="button" className="yp-largo" aria-label="Janela flutuante" title="Janela flutuante (P)" onClick={()=>void pip()}><PictureInPicture2 size={20}/></button>
+      <button type="button" onClick={()=>void telaCheia()} aria-label={tr('Tela cheia','Fullscreen','Pantalla completa')} title={tr('Tela cheia (F)','Fullscreen (F)','Pantalla completa (F)')}>{cheia?<Minimize size={20}/>:<Maximize size={20}/>}</button>
+     </div>
     </div>
-   </div>
+    {painel&&<div className="yp-painel" data-tipo={painel} role="dialog" aria-label={painel==='episodios'?'Episódios':'Ajustes do player'}>
+     {painel==='menu'&&<>{!sincronizacao&&linha('velocidade','Velocidade',speed==='1'?'Normal':`${speed}×`)}{levels.length>0&&linha('qualidade','Qualidade',nomeQualidade)}{linha('legendas','Legendas',legenda<0?'Desligadas':legenda===100?'Arquivo':legendas[legenda]?.nome||'Ligadas')}{linha('sono','Pausar sozinho',sono?`${sono} min`:'Não')}
+      {proximo&&chave('Próximo episódio automático',pref.autoProximo,()=>mudarPref({autoProximo:!pref.autoProximo}))}{episodio&&!sincronizacao&&chave('Pular aberturas sozinho',pref.pularAbertura,()=>mudarPref({pularAbertura:!pref.pularAbertura}))}
+      {chave('Preencher a tela',pref.preencher,()=>mudarPref({preencher:!pref.preencher}))}{!sincronizacao&&chave('Repetir',pref.repetir,()=>mudarPref({repetir:!pref.repetir}))}{episodio?.admin&&linha('marcas','Marcar abertura','Admin')}</>}
+     {painel==='velocidade'&&<>{voltar('Velocidade')}{VELOCIDADES.map(n=><Opcao key={n} nome={n===1?'Normal':`${n}×`} marcada={Number(speed)===n} agir={()=>mudarVelocidade(n)}/>)}</>}
+     {painel==='qualidade'&&<>{voltar('Qualidade')}{[-1,...levels.map((_,i)=>i).reverse()].map(i=><Opcao key={i} nome={i<0?'Automática':levels[i].height?`${levels[i].height}p`:`${Math.round(levels[i].bitrate/1000)} kbps`} marcada={quality===String(i)} agir={()=>{setQuality(String(i));if(hls.current)hls.current.currentLevel=i;}}/>)}</>}
+     {painel==='legendas'&&<>{voltar('Legendas')}<Opcao nome="Desligadas" marcada={legenda<0} agir={()=>escolherLegenda(-1)}/>{legendas.map(l=><Opcao key={l.id} nome={l.nome} marcada={legenda===l.id} agir={()=>escolherLegenda(l.id)}/>)}{arquivo&&<Opcao nome="Do arquivo" marcada={legenda===100} agir={()=>escolherLegenda(100)}/>}
+      <label className="yp-arquivo">Abrir arquivo .srt ou .vtt<input type="file" accept=".srt,.vtt,text/vtt" onChange={e=>void carregarLegenda(e.target.files?.[0])}/></label>
+      <label className="yp-tamanho">Tamanho<input type="range" min="70" max="180" step="10" value={pref.legenda} onChange={e=>mudarPref({legenda:Number(e.target.value)})}/></label></>}
+     {painel==='sono'&&<>{voltar('Pausar sozinho')}{SONO.map(n=><Opcao key={n} nome={n?`Em ${n} minutos`:'Não pausar'} marcada={sono===n} agir={()=>setSono(n)}/>)}</>}
+     {painel==='marcas'&&<>{voltar('Marcar neste ponto')}{([['aberturaInicio','Início da abertura'],['aberturaFim','Fim da abertura'],['creditos','Início dos créditos']] as const).map(([campo,nome])=>{const m=marcas||{aberturaInicio:null,aberturaFim:null,creditos:null};return <button key={campo} type="button" onClick={()=>void salvarMarcas({...m,[campo]:Math.floor(time)})}><span>{nome}</span><small>{m[campo]===null?'—':tempo(m[campo]!)}</small></button>;})}
+      <button type="button" onClick={()=>void salvarMarcas({aberturaInicio:null,aberturaFim:null,creditos:null})}><span>Limpar marcas</span></button></>}
+     {painel==='episodios'&&episodio&&<ol>{episodio.lista.map(e=><li key={e.id}><button type="button" aria-current={e.id===episodio.id||undefined} onClick={()=>{if(e.id!==episodio.id)episodio.abrir(e.id);else setPainel(null);}}>{e.poster?<img src={e.poster} alt="" loading="lazy"/>:<span className="yp-semarte"><Play size={16}/></span>}<span><small>Episódio {e.numero}{e.visto?' · visto':''}</small><b>{e.titulo}</b></span></button></li>)}</ol>}
+    </div>}
+   </>}
   </div>
+  {episodio&&limite>0&&<LinhaQuente calor={calor||FAIXAS_VAZIAS} assistido={assistido} duracao={limite} tempoAtual={time} url={url} bloqueado={sala.bloqueado} buscar={buscar}/>}
   {sincronizacao&&<p className="player-keyboard-help">{sala.bloqueado?'O dono controla a reprodução e a posição.':'Seus controles sincronizam a sala.'}{sala.aguardaGesto&&<button className="button" onClick={sala.ativar}>Ativar reprodução sincronizada</button>}</p>}
-  <p className="player-keyboard-help" id={ajudaId}>{tr('Com o player em foco: espaço ou K para pausar, ← → para voltar ou avançar 10 s, M para som e F para tela cheia.','With the player focused: Space or K to pause, ← → to seek 10 s, M for sound and F for fullscreen.','Con el reproductor enfocado: espacio o K para pausar, ← → para saltar 10 s, M para sonido y F para pantalla completa.')}</p>
+  <p className="sr-only" id={ajudaId}>{tr('Espaço ou K pausa. Setas voltam, avançam e mudam o volume. M silencia, F abre a tela cheia, C liga legendas, P abre a janela flutuante, N vai ao próximo e 0 a 9 pulam no vídeo.','Space or K pauses. Arrows seek and change volume. M mutes, F fullscreen, C captions, P picture in picture, N next, 0 to 9 jump.','Espacio o K pausa. Las flechas saltan y cambian el volumen. M silencia, F pantalla completa, C subtítulos, P ventana flotante, N siguiente, 0 a 9 saltan.')}</p>
  </div>;
 }

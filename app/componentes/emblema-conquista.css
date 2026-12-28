@@ -13,18 +13,22 @@
 @keyframes emblema-cintilar{0%,65%,100%{opacity:0;transform:translateX(-10%)}75%{opacity:.4}85%{opacity:0;transform:translateX(10%)}}
 @keyframes emblema-aura{50%{opacity:.13;transform:scale(1.18)}}
 @media(prefers-reduced-motion:reduce){.emblema-conquista,.emblema-conquista *{animation:none!important}}
-.emblema-conquista>.emblema-conquista-icone{width:26%;height:26%}
+.emblema-conquista>.emblema-conquista-icone{width:27%;height:27%;color:#fff;filter:drop-shadow(0 1px 1px #0009) drop-shadow(0 0 5px var(--emblema-cor))}
 .emblema-conquista[data-bloqueado=true]{filter:grayscale(1);opacity:.38}
 .emblema-conquista[data-raridade=mitica] .emblema-conquista-aura{opacity:.4;inset:0;background:conic-gradient(#ff8ab5,#8f9bff,#6ff0d0,#ffd479,#ff8ab5)}
 .emblema-conquista[data-raridade=mitica][data-animado=true] .emblema-conquista-aura{animation:emblema-girar 6s linear infinite}
-.emblema-conquista[data-raridade=mitica][data-animado=true]>svg{animation:emblema-matiz 8s linear infinite}
-.emblema-conquista[data-animado=true] .emblema-anel{transform-origin:50px 52px;animation:emblema-girar 14s linear infinite}
+.emblema-conquista[data-animado=true] .emblema-facetas path{animation:emblema-faceta 4.6s ease-in-out infinite}
+.emblema-facetas [data-f="1"]{animation-delay:-.9s!important}.emblema-facetas [data-f="2"]{animation-delay:-1.9s!important}.emblema-facetas [data-f="3"]{animation-delay:-2.9s!important}.emblema-facetas [data-f="4"]{animation-delay:-3.8s!important}
+.emblema-conquista[data-animado=true] .emblema-refracao{transform-origin:50px 50px;animation:emblema-refratar 7s ease-in-out infinite}
+.emblema-conquista[data-animado=true] .emblema-engaste{animation:emblema-engaste 3.2s calc(var(--i) * .35s) ease-in-out infinite}
+@keyframes emblema-faceta{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes emblema-refratar{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(26deg) scale(1.15)}}
+@keyframes emblema-engaste{0%,60%,100%{filter:none}78%{filter:brightness(1.6) drop-shadow(0 0 4px #fff)}}
 .emblema-conquista[data-animado=true] .emblema-orbita{transform-origin:50px 50px;animation:emblema-girar 9s linear infinite}
 .emblema-conquista[data-animado=true] .asa-esq{transform-origin:22px 54px;animation:emblema-asa 2.6s ease-in-out infinite}
 .emblema-conquista[data-animado=true] .asa-dir{transform-origin:78px 54px;animation:emblema-asa 2.6s ease-in-out infinite reverse}
 .emblema-conquista[data-animado=true] .emblema-coroa{animation:emblema-coroa 3s ease-in-out infinite}
 @keyframes emblema-girar{to{rotate:360deg}}
-@keyframes emblema-matiz{to{filter:hue-rotate(360deg)}}
 @keyframes emblema-asa{50%{rotate:8deg}}
 @keyframes emblema-coroa{50%{translate:0 -4px}}
 html[data-efeitos=suave] .emblema-conquista,html[data-efeitos=suave] .emblema-conquista *{animation:none!important}

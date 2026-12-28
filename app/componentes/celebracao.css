@@ -89,3 +89,10 @@ html[data-efeitos=suave] .celebracao-orbita,html[data-efeitos=suave] .celebracao
 .celebracao-nivel .celebracao-evolucao:has(.palavra-infinito){flex-basis:100%;display:flex;justify-content:center;font-size:16px;letter-spacing:0}
 .celebracao-nivel .palavra-infinito b{white-space:nowrap;font:italic 650 24px/1.2 var(--serif);letter-spacing:0;color:transparent}
 .palavra-infinito{white-space:nowrap}
+
+/* Lascas lapidadas no lugar de traços e quadrados. */
+.celebracao-runas i,.celebracao-runas i:nth-child(3n){width:8px;height:17px;border:0;background:linear-gradient(118deg,#fff 0 24%,var(--energia) 25% 52%,color-mix(in srgb,var(--energia) 45%,#0a0618) 53%);clip-path:polygon(50% 0,100% 32%,72% 100%,28% 100%,0 32%);filter:drop-shadow(0 0 5px var(--energia))}
+.celebracao-runas i:nth-child(3n){width:11px;height:11px;background:linear-gradient(118deg,#fff 0 24%,var(--energia-secundaria) 25% 55%,color-mix(in srgb,var(--energia-secundaria) 45%,#0a0618) 56%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.celebracao-fagulhas i,.celebracao-fagulhas i:nth-child(3n){width:6px;height:13px;background:linear-gradient(118deg,#fff 0 30%,var(--energia) 31%);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);box-shadow:none}
+.celebracao-fagulhas i:nth-child(3n){height:8px;background:linear-gradient(118deg,#fff 0 30%,var(--energia-secundaria) 31%)}
+.celebracao-orbita:before,.celebracao-orbita:after{width:13px;height:13px;border-radius:0;transform:none;background:linear-gradient(118deg,#fff 0 28%,var(--energia) 29% 58%,color-mix(in srgb,var(--energia) 45%,#0a0618) 59%);clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%)}

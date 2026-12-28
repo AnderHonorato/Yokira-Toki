@@ -8,3 +8,4 @@ export * from './esquema-banners';
 export * from './esquema-chat';
 export * from './esquema-notificacoes-sociais';
 export * from './esquema-novidades';
+export * from './esquema-comunidade';

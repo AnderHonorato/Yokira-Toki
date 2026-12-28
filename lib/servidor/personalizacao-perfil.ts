@@ -4,14 +4,15 @@ import {ErroApi} from './validacao';
 import {ativoSocial} from './social-base';
 import type {Db} from './permissoes';
 
-const tipos=['capa','moldura','aura'] as const;
+const tipos=['capa','moldura','aura','tema'] as const;
 export function validarVisualPerfil(valor:unknown):VisualPerfil{
- if(!valor||typeof valor!=='object'||Array.isArray(valor)||Object.keys(valor).length!==3
+ if(!valor||typeof valor!=='object'||Array.isArray(valor)
   ||Object.keys(valor).some(k=>!tipos.includes(k as typeof tipos[number]))
-  ||tipos.some(tipo=>!Object.hasOwn(valor,tipo)||typeof (valor as VisualPerfil)[tipo]!=='string'
-   ||(valor as VisualPerfil)[tipo].length>30||!recompensaPerfil(tipo,(valor as VisualPerfil)[tipo])))
-  throw new ErroApi('Escolha uma capa, moldura e aura válidas.');
- return Object.fromEntries(tipos.map(tipo=>[tipo,(valor as VisualPerfil)[tipo]])) as VisualPerfil;
+  ||tipos.some(tipo=>{const item=(valor as VisualPerfil)[tipo];
+   // Perfis salvos antes dos temas não têm essa chave.
+   return !Object.hasOwn(valor,tipo)?tipo!=='tema':typeof item!=='string'||item.length>30||!recompensaPerfil(tipo,item);}))
+  throw new ErroApi('Escolha capa, moldura, aura e tema válidos.');
+ return {...visualPerfilPadrao,...valor};
 }
 const imagemPessoal=(id:string,banner:SQL)=>sql`exists(select 1 from chat_imagens where usuario_id=${id}
  and finalidade='banner' and '/api/comunidade/imagens/'||id=${banner})`;
@@ -23,7 +24,7 @@ function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
 }
 /** Somada ao UPDATE: a autorização não depende de uma consulta anterior ou de fatos do cliente. */
 export function podeEquiparVisual(id:string,visual:VisualPerfil,banner:SQL):SQL{
- return sql`${ativoSocial(id)} and ${sql.join(tipos.map(tipo=>requisito(recompensaPerfil(tipo,visual[tipo])!,id,banner)),sql` and `)}`;
+ return sql`${ativoSocial(id)} and ${sql.join(tipos.map(tipo=>requisito(recompensaPerfil(tipo,visual[tipo]||visualPerfilPadrao[tipo]!)!,id,banner)),sql` and `)}`;
 }
 async function estadoVisual(db:Db,id:string){
  const [estado]=await db.all<{xp:number;pessoal:number;obtidas:string}>(sql`select max(0,u.xp) xp,

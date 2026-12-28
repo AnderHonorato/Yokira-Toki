@@ -1,0 +1,90 @@
+import { sql } from 'drizzle-orm';
+import { exigirAtivo, loteAtomico, type Db, type Usuario } from './permissoes';
+import { episodioSalaPublico } from './salas-base';
+import { ErroApi, identificador, inteiro } from './validacao';
+import { apagar, autorSql, comAutor, preparar, textoPublico, visivelPara, type Dados, type Escrita, type Leitura } from './comunidade-base';
+
+const publico = (id: string) => sql`exists(select 1 from (select titulo_id,id episodio_id from episodios where id=${id}) s where ${episodioSalaPublico()})`;
+export const JANELA_CALOR = 30;
+/** Curva do episódio (0 a 1), número de pessoas que viram e marcas de abertura e créditos. */
+export const lerExtras: Leitura = async (db, usuario, busca) => {
+ const id = identificador(busca.get('episodioId'));
+ const [faixas, marcas, vistos, meus] = await loteAtomico(db, [
+  sql`select faixa,segundos from calor_episodio where episodio_id=${id} and ${publico(id)}`,
+  sql`select abertura_inicio aberturaInicio,abertura_fim aberturaFim,creditos from marcas_episodio where episodio_id=${id}`,
+  sql`select count(*) total from episodio_vistos where episodio_id=${id}`,
+  sql`select v.episodio_id id from episodio_vistos v join episodios e on e.id=v.episodio_id
+   where v.usuario_id=${usuario?.id || ''} and e.titulo_id=(select titulo_id from episodios where id=${id})`,
+ ]);
+ const calor = Array<number>(100).fill(0), linhas = (faixas.results || []) as { faixa: number; segundos: number }[];
+ const pico = Math.max(1, ...linhas.map(l => l.segundos));
+ for (const l of linhas) calor[l.faixa] = Math.round(l.segundos / pico * 1000) / 1000;
+ return { calor, assistido: linhas.reduce((s, l) => s + l.segundos, 0), marcas: marcas.results?.[0] || null,
+  vistos: Number((vistos.results?.[0] as { total?: number })?.total || 0), meus: ((meus.results || []) as { id: string }[]).map(m => m.id) };
+};
+/** O envio cabe no tempo real: 4 por minuto, no máximo o que dá para assistir em 2x nesse intervalo. */
+export const somarCalor: Escrita = async (db, usuario, p) => {
+ exigirAtivo(usuario);
+ const id = identificador(p.episodioId);
+ if (!Array.isArray(p.faixas) || !p.faixas.length || p.faixas.length > 100) throw new ErroApi('Trechos inválidos.');
+ const soma = new Map<number, number>(); let total = 0;
+ for (const par of p.faixas as unknown[]) {
+  if (!Array.isArray(par) || par.length !== 2) throw new ErroApi('Trechos inválidos.');
+  const faixa = inteiro(par[0], 'Trecho', 0, 99), segundos = inteiro(par[1], 'Tempo', 1, JANELA_CALOR * 2 + 5);
+  soma.set(faixa, (soma.get(faixa) || 0) + segundos); total += segundos;
+ }
+ if (total > JANELA_CALOR * 2 + 5) throw new ErroApi('Tempo assistido inválido.');
+ const [limite] = await loteAtomico(db, [
+  sql`insert into limites(usuario_id,janela,quantidade) values(${usuario.id},${`calor:${Math.floor(Date.now() / 60000)}`},1)
+   on conflict(usuario_id,janela) do update set quantidade=quantidade+1 where quantidade<4 returning quantidade`,
+  sql`insert into calor_episodio(episodio_id,faixa,segundos) select ${id},json_extract(value,'$[0]'),json_extract(value,'$[1]')
+   from json_each(${JSON.stringify([...soma])}) where changes()>0 and ${publico(id)}
+   on conflict(episodio_id,faixa) do update set segundos=segundos+excluded.segundos`,
+ ]);
+ return { ok: !!limite.results?.length };
+};
+export const marcarVisto: Escrita = async (db, usuario, p) => {
+ await preparar(db, usuario);
+ const id = identificador(p.episodioId);
+ if (typeof p.visto !== 'boolean') throw new ErroApi('Informe se o episódio foi visto.');
+ await loteAtomico(db, [p.visto ? sql`insert or ignore into episodio_vistos(usuario_id,episodio_id,criado_em) select ${usuario.id},${id},${Date.now()} where ${publico(id)}`
+  : sql`delete from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`]);
+ return { ok: true };
+};
+export const salvarMarcas: Escrita = async (db, usuario, p) => {
+ exigirAtivo(usuario);
+ if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem marcar a abertura.', 403);
+ const id = identificador(p.episodioId), ler = (v: unknown) => v === null ? null : inteiro(v, 'Tempo', 0, 86400);
+ const inicio = ler(p.aberturaInicio), fim = ler(p.aberturaFim), creditos = ler(p.creditos);
+ if ((inicio === null) !== (fim === null) || (inicio !== null && fim! <= inicio)) throw new ErroApi('O fim da abertura precisa vir depois do início.');
+ await loteAtomico(db, [sql`insert into marcas_episodio(episodio_id,abertura_inicio,abertura_fim,creditos)
+  select id,${inicio},${fim},${creditos} from episodios where id=${id}
+  on conflict(episodio_id) do update set abertura_inicio=excluded.abertura_inicio,abertura_fim=excluded.abertura_fim,creditos=excluded.creditos`]);
+ return { ok: true };
+};
+type Comentario = { id: string; corpo: string; spoiler: number; segundo: number | null; criadoEm: number; autor: string };
+/** O texto com spoiler nem sai do servidor antes de a pessoa ver o episódio ou pedir para revelar. */
+export const lerComentarios: Leitura = async (db, usuario, busca) => {
+ const id = identificador(busca.get('episodioId')), eu = usuario?.id || '', revelar = busca.get('revelar') || '';
+ const [lista, visto] = await loteAtomico(db, [
+  sql`select c.id,c.corpo,c.spoiler,c.segundo,c.criado_em criadoEm,${autorSql} from comentarios_episodio c join usuarios u on u.id=c.autor_id
+   where c.episodio_id=${id} and ${publico(id)} and ${visivelPara(eu)} order by c.criado_em desc limit 100`,
+  sql`select 1 from episodio_vistos where usuario_id=${eu} and episodio_id=${id}`,
+ ]);
+ const viu = !!visto.results?.length;
+ return { viu, comentarios: ((lista.results || []) as Comentario[]).map(comAutor).map(c => {
+  const oculto = !!c.spoiler && !viu && c.autor.id !== eu && c.id !== revelar;
+  return { ...c, spoiler: !!c.spoiler, oculto, corpo: oculto ? '' : c.corpo };
+ }) };
+};
+export async function comentar(db: Db, usuario: Usuario, p: Dados) {
+ await preparar(db, usuario, 20);
+ const id = identificador(p.episodioId), corpo = textoPublico(p.corpo, 'Comentário', 600);
+ if (typeof p.spoiler !== 'boolean') throw new ErroApi('Informe se há spoiler.');
+ const segundo = p.segundo === null || p.segundo === undefined ? null : inteiro(p.segundo, 'Momento', 0, 86400);
+ const [r] = await loteAtomico(db, [sql`insert into comentarios_episodio(id,episodio_id,autor_id,corpo,spoiler,segundo,criado_em)
+  select ${crypto.randomUUID()},${id},${usuario.id},${corpo},${p.spoiler ? 1 : 0},${segundo},${Date.now()} where ${publico(id)} returning id`]);
+ if (!r.results?.length) throw new ErroApi('Episódio indisponível.', 404);
+ return { ok: true };
+}
+export const apagarComentario: Escrita = (db, usuario, p) => apagar(db, usuario, 'comentarios_episodio', p.id);

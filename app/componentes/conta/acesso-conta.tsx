@@ -1,30 +1,38 @@
 'use client';
-import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, WandSparkles } from 'lucide-react';
+import { PROVEDORES, erroProvedor, type ProvedorId } from '@/lib/provedores';
+import { LogoProvedor } from './logo-provedor';
 import './conta.css';
 
 type Props = { aoEntrar: () => void; aoCancelar?: () => void; retorno?: string };
-function retornoSeguro(valor: string) {
-    const padrao = '/?p=perfil';
-    if (!/^\/(?!\/)/.test(valor) || /[\\\u0000-\u001f\u007f]/.test(valor)) return padrao;
-    try {
-        const url = new URL(valor, 'https://app.local');
-        if (url.origin !== 'https://app.local' || ['/signin-with-chatgpt', '/signout-with-chatgpt', '/callback'].includes(url.pathname)) return padrao;
-        return url.pathname + url.search + url.hash;
-    } catch { return padrao; }
-}
 export async function sairConta() {
     const resposta = await fetch('/api/auth/sign-out', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     if (!resposta.ok) throw new Error('Não foi possível sair. Tente novamente.');
 }
 export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Props) {
     const id = useId();
-    // Esse login só existe na hospedagem do ChatGPT; nos outros endereços o link daria erro.
-    const temChatGPT = useSyncExternalStore(() => () => {}, () => location.hostname.endsWith('.chatgpt.site'), () => false);
+    const [provedores, setProvedores] = useState<ProvedorId[]>([]);
     const [cadastro, setCadastro] = useState(false), [ocupado, setOcupado] = useState(false);
     const [erro, setErro] = useState(''), [nome, setNome] = useState(''), [email, setEmail] = useState('');
     const [senha, setSenha] = useState(''), [confirmacao, setConfirmacao] = useState(''), [visivel, setVisivel] = useState(false);
+    useEffect(() => {
+        const controle = new AbortController();
+        void fetch('/api/yokira?acao=provedores', { signal: controle.signal }).then(r => r.json() as Promise<{ provedores?: ProvedorId[] }>)
+            .then(d => { setProvedores(d.provedores || []); const falha = erroProvedor(new URLSearchParams(location.search).get('error')); if (falha) setErro(falha); }).catch(() => {});
+        return () => controle.abort();
+    }, []);
     const forca = [senha.length >= 12, /\p{Ll}/u.test(senha), /\p{Lu}/u.test(senha), /\p{N}/u.test(senha), /[^\p{L}\p{N}\s]/u.test(senha)].filter(Boolean).length;
+    async function entrarCom(provedor: ProvedorId) {
+        if (ocupado) return;
+        setErro(''); setOcupado(true);
+        try {
+            const resposta = await fetch('/api/auth/sign-in/social', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provedor, voltar: retorno }) });
+            const dados = await resposta.json().catch(() => ({})) as { url?: string; erro?: string };
+            if (!resposta.ok || !dados.url) throw new Error(dados.erro || 'Não foi possível abrir esse login.');
+            location.assign(dados.url);
+        } catch (falha) { setErro(falha instanceof Error && !(falha instanceof TypeError) ? falha.message : 'Falha na conexão. Tente novamente.'); setOcupado(false); }
+    }
     function sugerirSenha() {
         const alfabeto = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
         const bytes = crypto.getRandomValues(new Uint8Array(20));
@@ -58,6 +66,9 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
             <button type="button" aria-pressed={!cadastro} disabled={ocupado} onClick={() => cadastro && alternar()}>Entrar</button>
             <button type="button" aria-pressed={cadastro} disabled={ocupado} onClick={() => !cadastro && alternar()}>Criar conta</button></div>
         {aoCancelar && <button type="button" className="conta-enviar" onClick={aoCancelar} disabled={ocupado}>Fechar</button>}
+        {provedores.length > 0 && <><div className="conta-provedores" role="group" aria-label="Entrar com outra conta">{PROVEDORES.filter(p => provedores.includes(p.id)).map(p =>
+            <button key={p.id} type="button" data-provedor={p.id} disabled={ocupado} onClick={() => void entrarCom(p.id)} aria-label={`Continuar com ${p.nome}`}><LogoProvedor id={p.id}/><span>{p.nome}</span></button>)}</div>
+            <p className="conta-ou"><span>ou com e-mail</span></p></>}
         <form onSubmit={enviar} aria-busy={ocupado}>
             {cadastro && <label htmlFor={`${id}-nome`}>Nome de exibição<input id={`${id}-nome`} value={nome} onChange={e => setNome(e.target.value)} autoComplete="nickname" minLength={2} maxLength={60} required disabled={ocupado} placeholder="Como você quer aparecer" /></label>}
             <label htmlFor={`${id}-email`}>E-mail<input id={`${id}-email`} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" maxLength={254} required disabled={ocupado} /></label>
@@ -71,7 +82,6 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
             {erro && <p className="conta-erro" role="alert">{erro}</p>}
             <button className="conta-enviar" type="submit" disabled={ocupado}>{ocupado ? 'Aguarde…' : cadastro ? 'Criar conta' : 'Entrar'}</button>
         </form>
-        {temChatGPT && <a className="conta-chatgpt" href={'/signin-with-chatgpt?return_to=' + encodeURIComponent(retornoSeguro(retorno))} target="_top">Entrar com ChatGPT</a>}
     </section>;
 }
 export default AcessoConta;

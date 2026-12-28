@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Player from './player';
 import {useAtividadeVideo} from './atividade-video';
+import ComentariosEpisodio from './comentarios-episodio';
 import './fontes-player.css';
 
 type Fonte = {id:string;nome:string;tipo:'direto'|'drive'|'incorporado';url:string;ordem:number;ativo:boolean};
@@ -17,6 +18,7 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
  const posicoesLocais=useRef(new Set<string>());
  const [escolha,setEscolha]=useState('');const [incorporado,setIncorporado]=useState('');
  const [erro,setErro]=useState('');const [carregando,setCarregando]=useState(true);const [tentativa,setTentativa]=useState(0);
+ const [vistos,setVistos]=useState<string[]>([]),[versaoVisto,setVersaoVisto]=useState(0);
  const [erroProgresso,setErroProgresso]=useState('');const avisoRef=useRef(false);
  useEffect(()=>{
   const controle=new AbortController();
@@ -42,6 +44,11 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
    .catch(()=>{if(!controle.signal.aborted)setErroProgresso('Não foi possível carregar sua posição salva.');});
   return()=>controle.abort();
  },[episodioId,usuario?.id,chavePosicao]);
+ useEffect(()=>{
+  if(!usuario?.id)return;const controle=new AbortController();
+  void fetch('/api/yokira?acao=episodio-extras&episodioId='+encodeURIComponent(episodioId),{signal:controle.signal}).then(async r=>{if(r.ok)setVistos((await r.json() as {meus:string[]}).meus);}).catch(()=>{});
+  return()=>controle.abort();
+ },[episodioId,usuario?.id,versaoVisto]);
  const atual=episodios.find(item=>item.id===episodioId);
  const fontes=atual?.fontes?.filter(item=>item.ativo)|| (atual?.videoUrl?[{id:'principal',nome:'Servidor principal',tipo:'direto' as const,url:atual.videoUrl,ordem:1,ativo:true}]:[]);
  const fonte=fontes.find(item=>item.id===escolha)||fontes[0];
@@ -59,14 +66,16 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
  }
  return <section className="player-page"><div className="page-heading"><div><span className="eyebrow">YOKIRA PLAYER</span><h1>{atual?.titulo||'Reprodução'}</h1></div><button className="button" onClick={()=>navegar('titulo',{id:tituloId})}>Voltar ao título</button></div>
   {carregando?<p role="status">Carregando episódio…</p>:erro?<div className="empty-state" role="alert"><h2>{erro}</h2><button className="button" onClick={()=>setTentativa(valor=>valor+1)}>Tentar novamente</button></div>:atual&&<>
-   <section className="fontes-player" aria-label="Escolher player"><div><h2>Escolha o player</h2><p>{fontes.length} {fontes.length===1?'opção disponível':'opções disponíveis'} para este vídeo.</p></div><div className="fontes-player-opcoes">{fontes.map(item=><button key={item.id} className="button" aria-pressed={fonte?.id===item.id} onClick={()=>{setEscolha(item.id);setIncorporado('');}}><strong>{item.nome}</strong><small>{item.tipo==='drive'?'Google Drive':item.tipo==='incorporado'?'Player incorporado':'Player Yokira'}</small></button>)}</div></section>
+   {fontes.length>1&&<section className="fontes-player" aria-label="Escolher player"><h2>Player</h2><div className="fontes-player-opcoes">{fontes.map(item=><button key={item.id} className="button" aria-pressed={fonte?.id===item.id} onClick={()=>{setEscolha(item.id);setIncorporado('');}}><strong>{item.nome}</strong><small>{item.tipo==='drive'?'Google Drive':item.tipo==='incorporado'?'Player incorporado':'Player Yokira'}</small></button>)}</div></section>}
    {fonte?.tipo==='direto'?<Player key={episodioId+fonte.id} url={fonte.url} titulo={atual.titulo} poster={atual.poster} idioma={idioma}
-    inicio={posicoes[chavePosicao]??progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos??0} onProgresso={segundos=>void salvar(segundos)}/>:fonte&&<div className="fontes-player-externo">
+    inicio={posicoes[chavePosicao]??progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos??0} onProgresso={segundos=>void salvar(segundos)}
+    episodio={{id:episodioId,logado:!!usuario,admin:usuario?.papel==='administrador',abrir:id=>navegar('player',{id:tituloId,episodio:id}),aoVer:()=>setVersaoVisto(v=>v+1),lista:episodios.map(e=>({id:e.id,numero:e.numero,titulo:e.titulo,poster:e.poster,visto:vistos.includes(e.id)}))}}/>:fonte&&<div className="fontes-player-externo">
     {incorporado===fonte.id?<iframe key={episodioId+fonte.id} src={fonte.url} title={atual.titulo+' — '+fonte.nome} sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" referrerPolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen/>:<div className="fontes-player-carregar"><h3>{fonte.nome}</h3><p>Abra este player para assistir pelo provedor selecionado.</p><button className="button button-primary" onClick={()=>setIncorporado(fonte.id)}>Carregar {fonte.nome}</button></div>}
     <p>A retomada automática funciona no player Yokira. <a href={fonte.url} target="_blank" rel="noopener noreferrer">Abrir no provedor</a></p>
    </div>}
    {erroProgresso&&<p role="status">{erroProgresso}</p>}
-   <div className="player-description"><p>{usuario?'Sua posição é salva na sua conta.':'Entre na sua conta para guardar sua posição entre dispositivos.'}</p>{proximo&&<button className="button" onClick={()=>navegar('player',{id:tituloId,episodio:proximo.id})}>Próximo episódio: {proximo.titulo}</button>}</div>
+   {(!usuario||proximo)&&<div className="player-description">{!usuario&&<p>Entre para guardar onde você parou.</p>}{proximo&&<button className="button" onClick={()=>navegar('player',{id:tituloId,episodio:proximo.id})}>Próximo: {proximo.titulo}</button>}</div>}
+   <ComentariosEpisodio key={episodioId} episodioId={episodioId} usuarioId={String(usuario?.id||'')} moderador={['moderador','administrador'].includes(String(usuario?.papel))} versao={versaoVisto} navegar={navegar}/>
   </>}
  </section>;
 }

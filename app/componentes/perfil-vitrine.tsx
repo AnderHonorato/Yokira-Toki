@@ -2,7 +2,8 @@
 import {useState,type CSSProperties,type ReactNode} from 'react';
 import {LockKeyhole,ShieldCheck} from 'lucide-react';
 import type {PerfilSocial} from '@/lib/social';
-import {recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
+import {MolduraPerfil,recorteMoldura} from './moldura-perfil';
+import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
 import {AvatarComunidade,AtividadeComunidade} from './cartao-perfil';
 import {EmblemaNivel,NomeNivel,perfilNivel} from './emblema-nivel';
 import {useMovimentoVisivel} from './movimento-visivel';
@@ -16,9 +17,9 @@ export default function PerfilVitrine({perfil,acoes,previa=false}:PropsPerfilVit
  const [falhou,setFalhou]=useState('');
  const imagem=visual.capa==='pessoal'?perfil.banner:recompensaPerfil('capa',visual.capa)?.imagem;
  const xp=Math.max(0,Number(perfil.xp)||0),nivel=Math.max(1,Number(perfil.nivel)||Math.floor(xp/100)+1),faixa=perfilNivel(nivel);
- const estilo={'--perfil-cor':faixa.cor,'--perfil-apoio':faixa.apoio} as CSSProperties;
+ const estilo=coresTema(visual.tema)||{'--perfil-cor':faixa.cor,'--perfil-apoio':faixa.apoio} as CSSProperties;
  return <section ref={referencia} className="perfil-vitrine" aria-label={previa?'Prévia do perfil':`Perfil de ${perfil.nome}`} style={estilo}
-  data-capa={visual.capa} data-moldura={visual.moldura} data-aura={visual.aura} data-animado={ativo}>
+  data-capa={visual.capa} data-tema={visual.tema} data-aura={visual.aura} data-animado={ativo}>
   <div className="perfil-vitrine-capa" aria-hidden="true">
    {imagem&&falhou!==imagem&&<img src={imagem} alt="" decoding="async" onError={()=>setFalhou(imagem)}/>}
    <span className="perfil-vitrine-grade"/><span className="perfil-vitrine-aurora"/>
@@ -27,7 +28,7 @@ export default function PerfilVitrine({perfil,acoes,previa=false}:PropsPerfilVit
   <div className="perfil-vitrine-faixa">{previa&&<span>Prévia</span>}<span>{perfil.publico?<ShieldCheck size={13} aria-hidden="true"/>:<LockKeyhole size={13} aria-hidden="true"/>}{perfil.publico?'Público':'Privado'}</span></div>
   <div className="perfil-vitrine-corpo">
    <div className="perfil-vitrine-identidade">
-    <span className="perfil-retrato" data-moldura={visual.moldura} data-animado={ativo}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/><span className="perfil-retrato-selo" aria-hidden="true">{nivel}</span></span>
+    <span className="perfil-retrato" data-animado={ativo} style={{'--recorte':recorteMoldura(visual.moldura)} as CSSProperties}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/><MolduraPerfil id={visual.moldura}/></span>
     <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1>{perfil.nome}</h1>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}</div>
     <div className="perfil-vitrine-nivel"><EmblemaNivel nivel={nivel} tamanho={52} marca/><div><strong>Nível {nivel}<small>{xp.toLocaleString('pt-BR')} XP</small></strong><progress value={xp%100} max={100} aria-label={`Progresso para o nível ${nivel+1}`}/><p><NomeNivel nivel={nivel}/> · {100-xp%100} XP para subir</p></div></div>
     {acoes&&<div className="perfil-vitrine-acoes">{acoes}</div>}

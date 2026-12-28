@@ -23,9 +23,8 @@ npx wrangler secret put ADSENSE_BLOCO --name yokira        # opcional
 npx wrangler secret put CONTATO_EMAIL --name yokira        # opcional
 ```
 
-Sem os dois primeiros, o login por e-mail não funciona. Nessa hospedagem o
-"Entrar com ChatGPT" não funciona, e o primeiro administrador precisa ser
-definido no banco.
+Sem os dois primeiros, o login por e-mail não funciona. O primeiro administrador
+precisa ser definido no banco. Google, X, GitHub e outros: veja `LOGIN-SOCIAL.md`.
 
 ## Virar administrador
 
