@@ -3,6 +3,7 @@ import {useState,type CSSProperties} from 'react';
 import {ArrowLeft,ArrowRight,Check,ChevronDown,Pencil,X} from 'lucide-react';
 import {melhoresEmblemas,VAGAS_DESTAQUE,type ConquistaProgresso,type HallConquistas as PainelConquistas,type ModoVitrine} from '@/lib/conquistas';
 import {abrirEmblema} from '@/lib/emblemas';
+import {CATEGORIAS} from '@/lib/categorias';
 import EmblemaConquista from './emblema-conquista';
 import {Gema} from './gema';
 import VitrineDestaques from './vitrine-destaques';
@@ -13,12 +14,13 @@ type Props={painel:PainelConquistas;onSalvar:(escolha:Escolha)=>Promise<void>};
 
 export default function HallConquistas({painel,onSalvar}:Props){
  const [editando,setEditando]=useState(false),[escolha,setEscolha]=useState<Escolha>({destaques:[],modo:'manual',frase:''});
- const [marcado,setMarcado]=useState(''),[todas,setTodas]=useState(false),[salvando,setSalvando]=useState(false),[erro,setErro]=useState('');
+ const [marcado,setMarcado]=useState(''),[todas,setTodas]=useState(false),[aba,setAba]=useState<'jornada'|'categorias'>('jornada'),[salvando,setSalvando]=useState(false),[erro,setErro]=useState('');
  const obtidas=painel.conquistas.filter(c=>c.obtidaEm!==null);
  const destaques=editando?escolha.destaques:painel.destaques;
  const exibidas=destaques.flatMap(id=>painel.conquistas.filter(c=>c.badgeId===id));
  const posicao=editando?destaques.indexOf(marcado):-1;
- const familias=[...painel.conquistas.reduce((m,c)=>m.set(c.familia,[...(m.get(c.familia)||[]),c]),new Map<string,ConquistaProgresso[]>()).values()];
+ const daAba=painel.conquistas.filter(c=>!!c.categoria===(aba==='categorias')),ganhasAba=daAba.filter(c=>c.obtidaEm!==null).length;
+ const familias=[...daAba.reduce((m,c)=>m.set(c.familia,[...(m.get(c.familia)||[]),c]),new Map<string,ConquistaProgresso[]>()).values()];
 
  function comecar(){setEscolha({destaques:[...painel.destaques],modo:painel.modo,frase:painel.frase});setEditando(true);setErro('');}
  function ordenar(modo:ModoVitrine){
@@ -40,14 +42,14 @@ export default function HallConquistas({painel,onSalvar}:Props){
  }
  const ganhou=(e:ConquistaProgresso[])=>e.some(c=>c.obtidaEm!==null),comecou=(e:ConquistaProgresso[])=>!ganhou(e)&&e[0].progresso>0;
  // Primeiro o que a pessoa tem, depois o que está perto; o resto fica recolhido.
- const visiveis=familias.filter(ganhou),andamento=familias.filter(comecou),trancadas=familias.filter(e=>!ganhou(e)&&!comecou(e));
+ const visiveis=familias.filter(ganhou),andamento=familias.filter(comecou),trancadas=aba==='categorias'?[]:familias.filter(e=>!ganhou(e)&&!comecou(e)),paradas=aba==='categorias'?familias.filter(e=>!ganhou(e)&&!comecou(e)):[];
  const ficha=(e:ConquistaProgresso[],i:number)=>{
   const ganhas=e.filter(c=>c.obtidaEm!==null),atual=ganhas.at(-1)||e[0],proximo=e.find(c=>c.obtidaEm===null),avanco=proximo?proximo.progresso/proximo.meta:1;
   const naPiramide=editando&&e.some(c=>destaques.includes(c.badgeId));
   const tocar=()=>{if(!editando){abrirEmblema({tipo:'conquista',badgeId:atual.badgeId,obtidaEm:atual.obtidaEm,dono:true,estagios:e});return;}if(ganhas.length)alternar(e.find(c=>destaques.includes(c.badgeId))?.badgeId||atual.badgeId);};
   return <button key={atual.familia} type="button" className="hall-familia" data-obtida={!!ganhas.length} aria-pressed={editando?naPiramide:undefined} disabled={editando&&!ganhas.length} onClick={tocar} style={{'--premio-cor':atual.cor,'--i':i} as CSSProperties}>
    <span className="hall-aro" style={{'--avanco':avanco} as CSSProperties}><EmblemaConquista badgeId={atual.badgeId} tamanho={96} animado={!!ganhas.length} bloqueado={!ganhas.length} rotulo={false}/>{proximo&&<i className="hall-avanco" aria-hidden="true"/>}{naPiramide&&<i className="hall-marca" aria-hidden="true"><Check size={13}/></i>}</span>
-   <strong>{atual.titulo}</strong>
+   <strong>{atual.categoria&&!ganhas.length?CATEGORIAS.find(c=>c.id===atual.categoria)?.genero:atual.titulo}</strong>
    {e.length>1&&<span className="hall-pontos" aria-label={`Estágio ${ganhas.length} de ${e.length}`}>{e.map(c=><Gema key={c.badgeId} corte="marquise" cor={c.obtidaEm!==null?atual.cor:'#3a4152'} tamanho={11}/>)}</span>}
   </button>;
  };
@@ -61,8 +63,8 @@ export default function HallConquistas({painel,onSalvar}:Props){
    {erro&&<p className="hall-erro" role="alert">{erro}</p>}
   </div>}
   <div className="hall-colecao-nova">
-   <header className="hall-resumo"><h2>Coleção</h2><progress value={obtidas.length} max={painel.conquistas.length||1} aria-label="Progresso da coleção"/><strong>{obtidas.length}/{painel.conquistas.length}</strong></header>
-   <div className="hall-familias">{[...visiveis,...andamento,...(todas?trancadas:[])].map(ficha)}</div>
+   <header className="hall-resumo"><h2 className="sr-only">Coleção</h2><div className="hall-segmentos" role="group" aria-label="Coleção">{([['jornada','Jornada'],['categorias','Categorias']] as const).map(([id,nome])=><button key={id} type="button" aria-pressed={aba===id} onClick={()=>setAba(id)}>{nome}</button>)}</div><progress value={ganhasAba} max={daAba.length||1} aria-label="Progresso da coleção"/><strong>{ganhasAba}/{daAba.length}</strong></header>
+   <div className="hall-familias" key={aba}>{[...visiveis,...andamento,...paradas,...(todas?trancadas:[])].map(ficha)}</div>
    {!!trancadas.length&&<button type="button" className="hall-mais" aria-expanded={todas} onClick={()=>setTodas(v=>!v)}>{todas?'Recolher':`Descobrir mais ${trancadas.length}`}<ChevronDown size={16}/></button>}
   </div>
  </section>;

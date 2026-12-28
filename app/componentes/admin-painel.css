@@ -83,3 +83,7 @@
 .geral-provedores svg{width:18px;height:18px;flex:none}.geral-provedores summary span{margin-left:auto;font-size:12px;color:var(--dim)}
 .geral-provedores summary[data-pronto=true] span{color:#6fe0ab}
 .geral-provedores ol{margin:8px 0 12px;padding-left:30px;font-size:13px;line-height:1.8;color:var(--dim)}.geral-provedores code{color:var(--text);overflow-wrap:anywhere;font-size:12px}
+.admin-emblemas>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:20px 28px;margin-top:20px}
+.admin-emblemas h3{margin:0 0 4px;font:600 17px var(--serif)}.admin-emblemas article>div{display:flex;justify-content:space-between}
+.admin-emblemas article button{flex:0 1 82px;min-width:0;padding:0;transition:scale .25s}.admin-emblemas article button:hover{scale:1.1}
+@media(max-width:480px){.admin-emblemas article .emblema-3d{--e-tam:62px!important}}

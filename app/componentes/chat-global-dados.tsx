@@ -1,12 +1,12 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { MensagemChat, PainelChat } from '../../lib/chat';
+import type { AnuncioChat, MensagemChat, PainelChat } from '../../lib/chat';
 import { requisicaoSocial } from '../../lib/social-cliente';
 
 type Digitando = NonNullable<PainelChat['digitando']>;
 const NINGUEM: Digitando = { nomes: [], total: 0 };
 export function useChatGlobal(aberto: boolean, identidade: string) {
- const [dados, setDados] = useState<{ identidade: string; mensagens: MensagemChat[]; digitando: Digitando }>({ identidade, mensagens: [], digitando: NINGUEM });
+ const [dados, setDados] = useState<{ identidade: string; mensagens: MensagemChat[]; anuncios: AnuncioChat[]; digitando: Digitando }>({ identidade, mensagens: [], anuncios: [], digitando: NINGUEM });
  const [estado, setEstado] = useState({ identidade, erro: '', carregando: true });
  const [revisao, setRevisao] = useState(0);
  const identidadeAtual = useRef(identidade), pedidos = useRef(0), ultimoServidor = useRef(0);
@@ -32,7 +32,7 @@ export function useChatGlobal(aberto: boolean, identidade: string) {
     if (encerrado || controle.signal.aborted || identidadeAtual.current !== identidade || numero !== pedidos.current) return;
     if (r.servidorEm >= ultimoServidor.current) {
      ultimoServidor.current = r.servidorEm;
-     setDados({ identidade, mensagens: r.mensagens, digitando: r.digitando || NINGUEM });
+     setDados({ identidade, mensagens: r.mensagens, anuncios: r.anuncios || [], digitando: r.digitando || NINGUEM });
     }
     falhas = 0; setEstado({ identidade, erro: '', carregando: false });
    } catch (e) {
@@ -67,5 +67,5 @@ export function useChatGlobal(aberto: boolean, identidade: string) {
   ultimoSinal.current = ativo ? agora : 0;
   void requisicaoSocial(null, { acao: 'chat-digitando', ativo }).catch(() => {});
  }, []);
- return { digitar, digitando: dados.identidade === identidade ? dados.digitando : NINGUEM, mensagens: dados.identidade === identidade ? dados.mensagens : [], erro: estado.identidade === identidade ? estado.erro : '', carregando: estado.identidade !== identidade || estado.carregando, atualizar, executar };
+ return { digitar, digitando: dados.identidade === identidade ? dados.digitando : NINGUEM, anuncios: dados.identidade === identidade ? dados.anuncios : [], mensagens: dados.identidade === identidade ? dados.mensagens : [], erro: estado.identidade === identidade ? estado.erro : '', carregando: estado.identidade !== identidade || estado.carregando, atualizar, executar };
 }

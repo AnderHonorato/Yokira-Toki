@@ -1,3 +1,4 @@
+import { CATEGORIAS } from './categorias';
 /** Textos e datas que acompanham cada emblema na tela de detalhe. */
 const FRASES: Record<string, string> = {
  'boas-vindas': 'Toda lenda começa com um primeiro passo', colecao: 'Quem guarda histórias nunca caminha só', finais: 'Todo fim acende um novo começo',
@@ -11,7 +12,7 @@ const FRASES: Record<string, string> = {
 };
 const FRASES_NIVEL = ['A raposa desperta para a jornada', 'Duas caudas, mil caminhos', 'O vento conhece o seu nome', 'Chamas violetas guiam a subida',
  'O ouro só se curva aos soberanos', 'Sua lenda já corre o mundo', 'Entre estrelas, uma nova guardiã', 'O tempo não apaga quem brilha', 'Nove caudas, nenhum limite'];
-export const fraseEmblema = (familia: string) => FRASES[familia] || 'Uma história que só você viveu';
+export const fraseEmblema = (familia: string) => FRASES[familia] || CATEGORIAS.find(c => `cat-${c.id}` === familia)?.frase || 'Uma história que só você viveu';
 export const fraseNivel = (tier: number) => FRASES_NIVEL[Math.min(FRASES_NIVEL.length - 1, Math.max(0, tier))];
 /** Emblemas da primeira versão do site; os demais entraram com a coleção evolutiva. */
 const PRIMEIROS = new Set(['primeira-colecao', 'colecionador', 'biblioteca-viva', 'tres-finais', 'vinte-finais', 'cem-finais', 'critico', 'primeira-publicacao', 'cronista', 'conversador', 'voz-ativa', 'primeiro-jogo', 'dez-desafios', 'cinco-vitorias', 'primeiro-vinculo', 'anfitriao', 'companhia', 'presenca-lendaria', 'boas-vindas', 'explorador-jogos']);
@@ -19,7 +20,7 @@ export const lancamentoEmblema = (badgeId: string) => PRIMEIROS.has(badgeId) ? '
 export const LANCAMENTO_NIVEIS = '2026-12-28';
 export const dataBonita = (valor: string | number) => new Date(typeof valor === 'string' ? `${valor}T12:00:00` : valor).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export type AlvoEmblema = { tipo: 'conquista'; badgeId: string; obtidaEm: number | null; dono?: boolean; estagios?: { badgeId: string; obtidaEm: number | null; progresso: number; meta: number }[] }
+export type AlvoEmblema = { tipo: 'conquista'; badgeId: string; obtidaEm: number | null; dono?: boolean; previa?: boolean; estagios?: { badgeId: string; obtidaEm: number | null; progresso: number; meta: number }[] }
  | { tipo: 'nivel'; nivel: number; dono?: boolean };
 export const EVENTO_EMBLEMA = 'yokira:emblema';
 /** Qualquer emblema da página abre a mesma tela de detalhe. */

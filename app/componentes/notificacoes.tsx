@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Sparkles, X, ArrowUpRight, Users } from 'lucide-react';
 import { origemNotificacao, type Notificacao } from '@/lib/notificacoes';
 import { obterConquista } from '@/lib/conquistas';
+import type { Marco } from '@/lib/categorias';
 import Celebracao from './celebracao';
+import Marcos, { EVENTO_PONTOS } from './marcos';
 import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel } from './emblema-nivel';
 import './notificacoes.css';
@@ -32,7 +34,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  const [aberto, setAberto] = useState(false);
  const [erro, setErro] = useState('');
  const [cena, setCena] = useState<Cena | null>(null), [vistas, setVistas] = useState<ReadonlySet<string>>(new Set());
- const [pronto, setPronto] = useState('');
+ const [pronto, setPronto] = useState(''), [marcos, setMarcos] = useState<Marco[]>([]);
  const raiz = useRef<HTMLDivElement>(null), sino = useRef<HTMLButtonElement>(null), painel = useRef<HTMLElement>(null);
  const dialogo = useRef<HTMLDialogElement>(null), versao = useRef(0);
  const chave = usuario ? usuario.id || 'sessao' : '';
@@ -43,10 +45,10 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   const requisicao = ++versao.current;
   try {
    const resposta = await fetch('/api/yokira?acao=notificacoes', { cache: 'no-store' });
-   const dados = await resposta.json() as { notificacoes?: Notificacao[]; erro?: string };
+   const dados = await resposta.json() as { notificacoes?: Notificacao[]; marcos?: Marco[]; erro?: string };
    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível carregar as notificações.');
    if (identidade.current !== chave || requisicao !== versao.current) return;
-   setLista(dados.notificacoes || []); setErro(''); setPronto(chave);
+   setLista(dados.notificacoes || []); setMarcos(dados.marcos || []); setErro(''); setPronto(chave);
   } catch (e) { if (identidade.current === chave) setErro(e instanceof Error ? e.message : 'Sem conexão. Tente novamente.'); }
  }, [chave]);
  useEffect(() => {
@@ -57,7 +59,8 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   const atualizar = () => { if (document.visibilityState === 'visible') void recarregar(); };
   window.addEventListener('focus', atualizar); document.addEventListener('visibilitychange', atualizar);
   const intervalo = window.setInterval(atualizar, 30000);
-  return () => { clearInterval(intervalo); window.removeEventListener('focus', atualizar); document.removeEventListener('visibilitychange', atualizar); };
+  window.addEventListener(EVENTO_PONTOS, atualizar);
+  return () => { clearInterval(intervalo); window.removeEventListener(EVENTO_PONTOS, atualizar); window.removeEventListener('focus', atualizar); document.removeEventListener('visibilitychange', atualizar); };
  }, [recarregar, usuario?.xp, usuario?.nivel]);
  const pendentes = lista.filter(item => (item.tipo === 'nivel' || item.tipo === 'conquista') && item.celebradaEm === null && !vistas.has(item.id));
  const baus = pendentes.filter(item => item.tipo === 'conquista').length + (pendentes.some(item => item.tipo === 'nivel') ? 1 : 0);
@@ -115,6 +118,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
    <ol>{lista.map(item => <li key={item.id}><button className={item.lidaEm === null ? 'nao-lida' : ''} onClick={() => origem(item)}><span className={`notificacoes-insignia ${item.tipo}`}>{item.tipo === 'amizade' ? <Users size={20}/> : item.tipo === 'nivel' ? <EmblemaNivel nivel={Number(/^Nível (\d+) alcançado$/.exec(item.titulo)?.[1]) || 1} tamanho={37} animado={false}/> : <EmblemaConquista badgeId={item.badgeId || 'boas-vindas'} tamanho={32} rotulo={false}/>}</span><span className="notificacoes-conteudo"><strong>{item.titulo}</strong><span>{item.descricao}</span><small>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(item.criadoEm)}</small><code>{origemNotificacao(item.destino).caminho}</code></span><ArrowUpRight size={14}/></button></li>)}</ol>
    <footer>Seu histórico é privado e acompanha sua conta.</footer>
   </section>}
+  <Marcos novos={marcos} pausado={!!cena} aoVer={chaves => void fetch('/api/yokira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'marcos-ver', chaves }) }).catch(() => {})}/>
   <dialog ref={dialogo} className="notificacoes-celebracao" aria-labelledby="notificacoes-celebracao-titulo" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} onCancel={e => e.preventDefault()}
    onClose={() => { if (cena && !dialogo.current?.open) dialogo.current?.showModal(); }}>
    {cena && <Celebracao key={cena.evento.id} evento={cena.evento} antes={cena.antes} restantes={baus - 1} fechar={() => guardar(cena.ids)} pular={() => guardar(pendentes.map(p => p.id))}/>}

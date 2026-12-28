@@ -6,6 +6,7 @@ import {FlaskConical,History,LayoutDashboard,MessagesSquare,MoreHorizontal,Palet
 import EvolucaoAdmin from './evolucao-admin';
 import AdminGeral from './admin-geral';
 import AdminAnuncios from './admin-anuncios';
+import AdminEmblemas from './admin-emblemas';
 import AparenciaAdmin from './aparencia-admin';
 import BannersAdmin from './banners-admin';
 import ModeracaoSalas from './moderacao-salas';
@@ -26,7 +27,7 @@ const maximo = (campo:string,acao:Acao)=>campo==='nome'?60:campo==='titulo'?160:
 const papeis = {membro:'Membro',editor:'Editor',moderador:'Moderador',administrador:'Administrador'};
 const acoes:Record<string,string> = {'suspender-usuario':'Situação da conta','alterar-papel':'Papel da conta','moderar-conteudo':'Visibilidade do conteúdo','moderar-catalogo':'Visibilidade no catálogo','editar-usuario':'Nome da conta','editar-conteudo':'Edição de conteúdo','resolver-denuncia':'Situação da denúncia','denunciar':'Denúncia enviada','salvar-aparencia':'Aparência global do site','editar-chat-global':'Texto do chat global','ocultar-chat-global':'Mensagem do chat global ocultada','restaurar-chat-global':'Mensagem do chat global restaurada'};
 type Grupo={nome:string;Icone:LucideIcon;abas:[string,string][]};
-const SEM_LISTA=['geral','evolucao','anuncios','aparencia','banners','salas','chat-global'];
+const SEM_LISTA=['geral','evolucao','emblemas','anuncios','aparencia','banners','salas','chat-global'];
 const data = (valor:number)=>new Date(valor).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 
 export default function Administracao({usuario,notificar,recarregar}:Props) {
@@ -78,7 +79,7 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
   {nome:'Pessoas',Icone:Users,abas:[['usuarios','Usuários']]},
   {nome:'Conversas',Icone:MessagesSquare,abas:[['denuncias','Denúncias'],['conteudo','Publicações'],['chat-global','Chat global'],['salas','Salas']]},
   {nome:'Site',Icone:Palette,abas:[['catalogo','Catálogo'],...(administrador?[['banners','Banners'],['aparencia','Aparência']] as Grupo['abas']:[])]},
-  ...(administrador?[{nome:'Testes',Icone:FlaskConical,abas:[['anuncios','Propaganda'],['evolucao','Níveis']]} satisfies Grupo]:[]),
+  ...(administrador?[{nome:'Testes',Icone:FlaskConical,abas:[['anuncios','Propaganda'],['evolucao','Níveis'],['emblemas','Emblemas']]} satisfies Grupo]:[]),
   {nome:'Histórico',Icone:History,abas:[['registros','Histórico']]},
  ];
  const grupo=grupos.find(g=>g.abas.some(([id])=>id===aba))||grupos[0];
@@ -94,6 +95,7 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
   {aba==='geral'&&<AdminGeral abrir={abrir}/>}
   {aba==='evolucao'&&administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
   {aba==='anuncios'&&administrador&&<AdminAnuncios/>}
+  {aba==='emblemas'&&administrador&&<AdminEmblemas/>}
   {aba==='aparencia'&&administrador&&<AparenciaAdmin notificar={notificar} recarregar={recarregar}/>}
   {aba==='banners'&&administrador&&<BannersAdmin notificar={notificar}/>}
   {aba==='salas'&&<ModeracaoSalas administrador={administrador} notificar={notificar}/>}

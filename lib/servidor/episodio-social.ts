@@ -34,12 +34,17 @@ export const somarCalor: Escrita = async (db, usuario, p) => {
   soma.set(faixa, (soma.get(faixa) || 0) + segundos); total += segundos;
  }
  if (total > JANELA_CALOR * 2 + 5) throw new ErroApi('Tempo assistido inválido.');
+ const janela = `calor:${Math.floor(Date.now() / 60000)}`;
  const [limite] = await loteAtomico(db, [
-  sql`insert into limites(usuario_id,janela,quantidade) values(${usuario.id},${`calor:${Math.floor(Date.now() / 60000)}`},1)
+  sql`insert into limites(usuario_id,janela,quantidade) values(${usuario.id},${janela},1)
    on conflict(usuario_id,janela) do update set quantidade=quantidade+1 where quantidade<4 returning quantidade`,
   sql`insert into calor_episodio(episodio_id,faixa,segundos) select ${id},json_extract(value,'$[0]'),json_extract(value,'$[1]')
    from json_each(${JSON.stringify([...soma])}) where changes()>0 and ${publico(id)}
    on conflict(episodio_id,faixa) do update set segundos=segundos+excluded.segundos`,
+  // Pontos de categoria: só os dois primeiros envios do minuto contam, então acelerar o vídeo não rende mais.
+  sql`insert into tempo_episodio(usuario_id,episodio_id,segundos) select ${usuario.id},${id},${Math.min(total, JANELA_CALOR)} where ${publico(id)}
+   and (select quantidade from limites where usuario_id=${usuario.id} and janela=${janela})<=2
+   on conflict(usuario_id,episodio_id) do update set segundos=min(segundos+excluded.segundos,1000000)`,
  ]);
  return { ok: !!limite.results?.length };
 };

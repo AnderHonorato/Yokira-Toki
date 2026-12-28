@@ -25,3 +25,8 @@
 @media(max-width:420px){.detalhe-corpo{padding-inline:12px}.detalhe-emblema-arte .emblema-3d{--e-tam:min(236px,60vw)!important}.detalhe-estagios button{padding-inline:2px}}
 @keyframes detalhe-abre{from{opacity:0;transform:scale(.86) translateY(30px)}}@keyframes detalhe-gira{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.detalhe-emblema[open],.detalhe-frase{animation:none}}
+/* Quanto vale cada ação na categoria. */
+.detalhe-pontos{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0 0;padding:0;list-style:none}
+.detalhe-pontos li{display:flex;align-items:center;gap:5px;padding:6px 9px;border-radius:10px;background:color-mix(in srgb,var(--premio-cor) 15%,transparent);font:600 12px var(--mono)}
+.detalhe-pontos svg{color:color-mix(in srgb,var(--premio-cor) 65%,#fff)}
+@media(max-width:480px){.detalhe-pontos{gap:4px}.detalhe-pontos li{gap:3px;padding:5px 6px;font-size:11px}.detalhe-pontos svg{width:14px;height:14px}}

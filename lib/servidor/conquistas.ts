@@ -4,15 +4,19 @@ import { exigirAtivo, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
 import { fatosConquistas } from './conquistas-fatos';
 import { obterAcervo } from './catalogo-administrativo';
+import { mapaCategorias, somarPontosCategorias } from './categorias';
 
 /** JSON concentra definições: D1 aceita no máximo 100 variáveis por consulta. */
-function regrasConquistas() {
- const definicoes=JSON.stringify(conquistas.map(({badgeId,titulo,descricao,meta,feito})=>({badgeId,titulo,descricao,meta,feito})));
+function regrasConquistas(id: string) {
+ const definicoes=JSON.stringify(conquistas.map(({badgeId,titulo,descricao,meta,feito,familia,estagio,secreta})=>({badgeId,titulo,descricao,meta,feito,
+  anterior:conquistas.find(c=>c.familia===familia&&c.estagio===estagio-1)?.meta||0,avisa:!secreta&&meta>=8?1:0})));
  // Os nomes vêm das definições do código; entram no SQL sem consumir variáveis.
- const colunas=[...new Set(conquistas.map(c=>c.feito))].map(f=>sql.raw(`when '${f}' then ${f}`));
+ const colunas=[...new Set(conquistas.filter(c=>!c.categoria).map(c=>c.feito))].map(f=>sql.raw(`when '${f}' then ${f}`));
  return sql`select json_extract(regra.value,'$.badgeId') badgeId,json_extract(regra.value,'$.titulo') titulo,
   json_extract(regra.value,'$.descricao') descricao,json_extract(regra.value,'$.meta') meta,
-  case json_extract(regra.value,'$.feito') ${sql.join(colunas,sql` `)} end progresso from fatos cross join json_each(${definicoes}) regra`;
+  json_extract(regra.value,'$.anterior') anterior,json_extract(regra.value,'$.avisa') avisa,
+  case json_extract(regra.value,'$.feito') ${sql.join(colunas,sql` `)}
+   else coalesce((select pontos from pontos_categoria where usuario_id=${id} and 'cat:'||categoria=json_extract(regra.value,'$.feito')),0) end progresso from fatos cross join json_each(${definicoes}) regra`;
 }
 /** Registra o dia (horário de Brasília) em que a pessoa usou o site. */
 function registrarPresenca(id: string, agora: number) {
@@ -34,18 +38,28 @@ function destinoConquista(id: string) {
  else '/?p=perfil' end`;
 }
 /** Chamado dentro do mesmo lote das notificações; UNIQUE(user,badge) impede desbloqueios duplicados. */
-export function sincronizarConquistas(id: string) {
+export function sincronizarConquistas(id: string, mapa: string) {
  const agora = Date.now();
  return [
   registrarPresenca(id, agora),
-  sql`with fatos as (${fatosConquistas(id)}), regras as (${regrasConquistas()})
+  somarPontosCategorias(id, mapa),
+  sql`with fatos as (${fatosConquistas(id)}), regras as (${regrasConquistas(id)})
    insert or ignore into conquistas_usuario(usuario_id,badge_id,obtida_em)
    select ${id},badgeId,${agora} from regras where progresso>=meta`,
-  sql`with fatos as (${fatosConquistas(id)}), regras as (${regrasConquistas()})
+  sql`with fatos as (${fatosConquistas(id)}), regras as (${regrasConquistas(id)})
    insert or ignore into notificacoes(id,usuario_id,evento,tipo,titulo,descricao,destino,criado_em,badge_id)
    select lower(hex(randomblob(16))),${id},c.badge_id,'conquista',r.titulo,r.descricao,
     ${destinoConquista(id)},c.obtida_em,c.badge_id
    from conquistas_usuario c join regras r on r.badgeId=c.badge_id where c.usuario_id=${id}`,
+  // Na primeira vez os marcos entram como vistos: ninguém recebe dezenas de avisos do que já tinha feito.
+  sql`with fatos as (${fatosConquistas(id)}), regras as (${regrasConquistas(id)}), partes as (
+    select badgeId chave,progresso atual,(progresso-anterior)*100/(meta-anterior) pct from regras where avisa=1 and progresso>anterior and progresso<meta
+    union all select 'nivel:'||(cast(xp/100 as integer)+1),xp%100,xp%100 from fatos where xp>0)
+   insert into marcos_usuario(usuario_id,chave,marco,atual,criado_em,visto_em)
+   select ${id},chave,min(75,pct/25*25),atual,${agora},case when exists(select 1 from marcos_usuario where usuario_id=${id} and chave='_inicio') then null else ${agora} end
+   from partes where pct>=25 and exists(select 1 from usuarios where id=${id})
+   on conflict(usuario_id,chave) do update set marco=excluded.marco,atual=excluded.atual,criado_em=excluded.criado_em,visto_em=excluded.visto_em where excluded.marco>marcos_usuario.marco`,
+  sql`insert or ignore into marcos_usuario(usuario_id,chave,marco,criado_em,visto_em) select id,'_inicio',0,${agora},${agora} from usuarios where id=${id}`,
  ];
 }
 type Obtida = { badgeId: string; obtidaEm: number };
@@ -65,23 +79,25 @@ async function frasesLiberadas(db: Db, id: string, fatos: Record<string, number>
  return [...nomes.map(nome => `Eu amo assistir ${nome}!`), 'Sempre cabe mais um episódio.', 'Vivo de maratona!', 'Bora conversar sobre anime!'];
 }
 export async function listarConquistas(db: Db, usuario: Usuario): Promise<HallConquistas> {
- const resultados = await loteAtomico(db, [
-  ...sincronizarConquistas(usuario.id), fatosConquistas(usuario.id),
+ const antes = sincronizarConquistas(usuario.id, await mapaCategorias(db));
+ const resultados = (await loteAtomico(db, [
+  ...antes, fatosConquistas(usuario.id),
   sql`select badge_id badgeId,obtida_em obtidaEm from conquistas_usuario where usuario_id=${usuario.id}`,
   sql`select badge_id badgeId from conquistas_destaques where usuario_id=${usuario.id} order by posicao`,
   sql`select modo,frase from vitrine_perfil where usuario_id=${usuario.id}`,
- ]);
- const fatos = (resultados[3].results?.[0] || {}) as Record<string, number>;
- const lista = (resultados[4].results || []) as Obtida[];
+  sql`select 'cat:'||categoria feito,pontos from pontos_categoria where usuario_id=${usuario.id}`,
+ ])).slice(antes.length);
+ const fatos = { ...(resultados[0].results?.[0] as Record<string, number>), ...Object.fromEntries(((resultados[4].results || []) as { feito: string; pontos: number }[]).map(p => [p.feito, p.pontos])) } as Record<string, number>;
+ const lista = (resultados[1].results || []) as Obtida[];
  const obtidas = new Map(lista.map(c => [c.badgeId, c.obtidaEm]));
- const vitrine = (resultados[6].results?.[0] || { modo: 'manual', frase: '' }) as Vitrine;
+ const vitrine = (resultados[3].results?.[0] || { modo: 'manual', frase: '' }) as Vitrine;
  return {
   conquistas: conquistas.map(({ feito, ...item }) => {
    const obtidaEm = obtidas.get(item.badgeId) ?? null, oculta = item.secreta && obtidaEm === null;
    return { ...item, ...(oculta ? { titulo: 'Segredo', descricao: 'Emblema secreto.' } : {}),
     progresso: oculta ? 0 : Math.min(item.meta, fatos[feito] || 0), obtidaEm };
   }),
-  destaques: escolhidos(vitrine.modo, lista, ((resultados[5].results || []) as { badgeId: string }[]).map(c => c.badgeId)),
+  destaques: escolhidos(vitrine.modo, lista, ((resultados[2].results || []) as { badgeId: string }[]).map(c => c.badgeId)),
   modo: vitrine.modo, frase: vitrine.frase, frases: await frasesLiberadas(db, usuario.id, fatos),
  };
 }

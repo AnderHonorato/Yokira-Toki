@@ -17,7 +17,7 @@ export async function alternarFavorito(tituloId: string) {
  const antes = ids, novo = new Set(ids), favorito = !novo.has(tituloId);
  if (favorito) novo.add(tituloId); else novo.delete(tituloId);
  mudar(novo);
- try { await requisicaoSocial(null, { acao: 'favoritar', tituloId, favorito }); return favorito; } catch (e) { mudar(antes); throw e; }
+ try { await requisicaoSocial(null, { acao: 'favoritar', tituloId, favorito }); window.dispatchEvent(new Event('yokira:pontos')); return favorito; } catch (e) { mudar(antes); throw e; }
 }
 /** Pede para o portal avisar ou levar ao login, sem passar funções por todos os cartões. */
 export const avisarPortal = (texto: string, entrar = false) => window.dispatchEvent(new CustomEvent('yokira:aviso', { detail: { texto, entrar } }));

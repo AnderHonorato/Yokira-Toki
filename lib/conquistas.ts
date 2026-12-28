@@ -1,11 +1,14 @@
+import { CATEGORIAS, METAS_CATEGORIA } from './categorias';
 export type RaridadeConquista = 'comum' | 'rara' | 'epica' | 'lendaria' | 'mitica';
 /** Modelo 3D do emblema; os arquivos ficam em public/emblemas. */
-export type FormaConquista = 'lua' | 'dragao' | 'oni' | 'fenix';
+export type FormaConquista = 'lua' | 'dragao' | 'oni' | 'fenix' | 'objeto';
 export type ConquistaDefinicao = {
  badgeId: string; titulo: string; descricao: string; raridade: RaridadeConquista;
  forma: FormaConquista; cor: string; meta: number; feito: string;
  /** Emblemas da mesma família evoluem: cada estágio mantém os detalhes do anterior. */
  familia: string; estagio: number; secreta?: boolean;
+ /** Categoria de anime (lib/categorias): o próprio objeto 3D é o símbolo. */
+ categoria?: string;
 };
 export const RARIDADES: readonly RaridadeConquista[] = ['comum', 'rara', 'epica', 'lendaria', 'mitica'];
 export const VAGAS_DESTAQUE = 5;
@@ -71,6 +74,8 @@ export const conquistas: readonly ConquistaDefinicao[] = [
  unica('mestre-modos', 'Senhor das arenas', 'Jogue os 6 modos.', 'mitica', 'oni', '#c9a6ff', 6, 'modos', true),
  unica('coruja', 'Coruja', 'Participe de madrugada.', 'lendaria', 'lua', '#8f9bff', 1, 'madrugada', true),
  unica('gosto-perfeito', 'Gosto impecável', 'Dê 10 notas máximas.', 'lendaria', 'fenix', '#fff0a6', 10, 'notasMaximas', true),
+ ...CATEGORIAS.flatMap(c => c.titulos.map((titulo, i): ConquistaDefinicao => ({ badgeId: `cat-${c.id}-${i + 1}`, titulo, descricao: `Some ${METAS_CATEGORIA[i].toLocaleString('pt-BR')} pontos em ${c.genero}.`,
+  raridade: PADRAO_RARIDADES[i], forma: 'objeto', cor: c.cor, meta: METAS_CATEGORIA[i], feito: `cat:${c.id}`, familia: `cat-${c.id}`, estagio: i + 1, categoria: c.id }))),
  unica('um-ano', 'Um ano de Yokira', 'Complete um ano de conta.', 'mitica', 'dragao', '#ff9ccb', 365, 'idade', true),
 ];
 export type ConquistaProgresso = Omit<ConquistaDefinicao, 'feito'> & { progresso: number; obtidaEm: number | null };

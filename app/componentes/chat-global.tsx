@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { MensagemChat } from '../../lib/chat';
+import type { AnuncioChat, MensagemChat } from '../../lib/chat';
 import { Icone } from './icones';
 import { useChatGlobal } from './chat-global-dados';
 import ChatGlobalEditor from './chat-global-editor';
 import ChatGlobalMensagem from './chat-global-mensagem';
+import ChatGlobalAnuncio from './chat-global-anuncio';
 import './chat-global.css';
 
 type Navegar = (pagina: string, params?: Record<string, string>) => void;
@@ -23,15 +24,17 @@ export default function ChatGlobal({ usuario, navegar }: Props) {
    <span className="chat-global-simbolo"><Icone nome="forum" tamanho={20}/></span><span><strong>Chat global</strong></span><Icone nome={aberto ? 'fechar' : 'mais'} tamanho={16}/>
   </button>
   <div id={id} hidden={!aberto} className="chat-global-painel">
-   <ChatGlobalConteudo key={identidade} aberto={aberto} mensagens={chat.mensagens} carregando={chat.carregando} erro={chat.erro} atualizar={chat.atualizar} executar={chat.executar} digitando={chat.digitando} digitar={chat.digitar} usuarioId={usuarioId} ativo={ativo} navegar={navegarDoChat}/>
+   <ChatGlobalConteudo key={identidade} aberto={aberto} mensagens={chat.mensagens} carregando={chat.carregando} erro={chat.erro} atualizar={chat.atualizar} executar={chat.executar} anuncios={chat.anuncios} digitando={chat.digitando} digitar={chat.digitar} usuarioId={usuarioId} ativo={ativo} navegar={navegarDoChat}/>
   </div>
  </aside>;
 }
-type ConteudoProps = { digitando: { nomes: string[]; total: number }; digitar: (ativo: boolean) => void; aberto: boolean; mensagens: MensagemChat[]; carregando: boolean; erro: string; atualizar: () => void; executar: <T>(acao: string, dados: Record<string, unknown>) => Promise<T>; usuarioId?: string; ativo: boolean; navegar: Navegar };
-function ChatGlobalConteudo({ digitando, digitar, aberto, mensagens, carregando, erro, atualizar, executar, usuarioId, ativo, navegar }: ConteudoProps) {
+type ConteudoProps = { anuncios: AnuncioChat[]; digitando: { nomes: string[]; total: number }; digitar: (ativo: boolean) => void; aberto: boolean; mensagens: MensagemChat[]; carregando: boolean; erro: string; atualizar: () => void; executar: <T>(acao: string, dados: Record<string, unknown>) => Promise<T>; usuarioId?: string; ativo: boolean; navegar: Navegar };
+function ChatGlobalConteudo({ anuncios, digitando, digitar, aberto, mensagens, carregando, erro, atualizar, executar, usuarioId, ativo, navegar }: ConteudoProps) {
  const lista = useRef<HTMLDivElement>(null), noFim = useRef(true), anteriores = useRef<Set<string> | null>(null);
  const [naoLidas, setNaoLidas] = useState<string[]>([]), [entrando, setEntrando] = useState(''), [erroSala, setErroSala] = useState('');
  const travaSala = useRef(false);
+ // Avisos do sistema entram na conversa pela hora em que aconteceram, sem puxar histórico anterior às mensagens visíveis.
+ const linhas = [...mensagens.map(m => ({ em: m.criadoEm, m, a: null })), ...anuncios.filter(a => mensagens.length < 60 || a.criadoEm >= mensagens[0].criadoEm).map(a => ({ em: a.criadoEm, m: null, a }))].sort((x, y) => x.em - y.em);
  const irAoFim = () => { noFim.current = true; if (lista.current) lista.current.scrollTop = lista.current.scrollHeight; setNaoLidas([]); };
  const ajustarFoto = () => { if (noFim.current && lista.current) lista.current.scrollTop = lista.current.scrollHeight; };
  useEffect(() => {
@@ -40,7 +43,7 @@ function ChatGlobalConteudo({ digitando, digitar, aberto, mensagens, carregando,
   anteriores.current = ids;
   if (noFim.current) { if (lista.current) lista.current.scrollTop = lista.current.scrollHeight; }
   else setNaoLidas(v => [...new Set([...v.filter(id => ids.has(id)), ...novas])]);
- }, [mensagens, aberto]);
+ }, [mensagens, anuncios, aberto]);
  const entrarSala = async (mensagemId: string) => {
   if (!ativo || travaSala.current) return;
   travaSala.current = true; setEntrando(mensagemId); setErroSala('');
@@ -51,8 +54,8 @@ function ChatGlobalConteudo({ digitando, digitar, aberto, mensagens, carregando,
  return <>
   <div className="chat-global-leitura" ref={lista} role="log" aria-label="Mensagens do chat global" aria-live="polite" aria-relevant="additions" onScroll={() => { const el = lista.current; if (el) { noFim.current = el.scrollHeight - el.scrollTop - el.clientHeight < 56; if (noFim.current) setNaoLidas([]); } }}>
    {carregando && !mensagens.length && <p className="chat-global-vazio" role="status">Carregando conversa…</p>}
-   {!carregando && !erro && !mensagens.length && <div className="chat-global-vazio"><Icone nome="forum" tamanho={28}/><p>Seja a primeira pessoa a falar.</p></div>}
-   {mensagens.map((m, i) => <ChatGlobalMensagem key={m.id} mensagem={m} continua={mensagens[i - 1]?.autor.id === m.autor.id && m.criadoEm - mensagens[i - 1].criadoEm < 300000} usuarioId={usuarioId} ativo={ativo} entrando={entrando === m.id} bloqueado={!!entrando} navegar={navegar} entrarSala={() => void entrarSala(m.id)} imagemCarregada={ajustarFoto}/>)}
+   {!carregando && !erro && !linhas.length && <div className="chat-global-vazio"><Icone nome="forum" tamanho={28}/><p>Seja a primeira pessoa a falar.</p></div>}
+   {linhas.map(({ m, a }, i) => a ? <ChatGlobalAnuncio key={a.id} anuncio={a} usuarioId={usuarioId} navegar={navegar}/> : <ChatGlobalMensagem key={m!.id} mensagem={m!} continua={linhas[i - 1]?.m?.autor.id === m!.autor.id && m!.criadoEm - linhas[i - 1].em < 300000} usuarioId={usuarioId} ativo={ativo} entrando={entrando === m!.id} bloqueado={!!entrando} navegar={navegar} entrarSala={() => void entrarSala(m!.id)} imagemCarregada={ajustarFoto}/>)}
   </div>
   {!!naoLidas.length && <button type="button" className="chat-global-novas" onClick={irAoFim}>{naoLidas.length === 1 ? '1 nova mensagem' : `${naoLidas.length} novas mensagens`}<Icone nome="seta" tamanho={14}/></button>}
   {erro && <div className="chat-global-falha" role="status"><span>{erro}</span><button type="button" onClick={atualizar}>Tentar novamente</button></div>}

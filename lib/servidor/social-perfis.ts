@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, texto } from './validacao';
 import { listarDestaquesConquistas, obterFrasePerfil, sincronizarConquistas } from './conquistas';
+import { mapaCategorias } from './categorias';
 import { validarVisualPerfil,podeEquiparVisual,inventarioPerfil,visualEquipado } from './personalizacao-perfil';
 import { imagemPerfil, imagemPropria, obterAtividadePerfil } from './perfis-ricos';
 import type { PerfilSocial } from '../social';
@@ -26,7 +27,7 @@ async function lerPerfil(db: Db, handle: string, usuario: Usuario | null): Promi
 }
 export async function obterPerfilSocial(db: Db, usuario: Usuario) {
  const handle = await garantirPerfil(db, usuario);
- await loteAtomico(db,sincronizarConquistas(usuario.id));
+ await loteAtomico(db,sincronizarConquistas(usuario.id,await mapaCategorias(db)));
  return { perfil: await lerPerfil(db, handle, usuario),inventario:await inventarioPerfil(db,usuario.id) };
 }
 export async function obterPerfilPublico(db: Db, handle: unknown, usuario: Usuario | null = null) {
@@ -43,7 +44,7 @@ export async function salvarPerfilSocial(db: Db, usuario: Usuario, dados: Record
  if (dados.compartilharAtividade !== undefined && typeof dados.compartilharAtividade !== 'boolean') throw new ErroApi('Escolha se deseja compartilhar sua atividade.');
  await limitarSocial(db, usuario);
  await garantirPerfil(db, usuario);
- if(visual)await loteAtomico(db,sincronizarConquistas(usuario.id));
+ if(visual)await loteAtomico(db,sincronizarConquistas(usuario.id,await mapaCategorias(db)));
  let alterado;
  try {
   [alterado] = await loteAtomico(db, [sql`update perfis_sociais set handle=${handle},bio=${bio},publico=${dados.publico ? 1 : 0},

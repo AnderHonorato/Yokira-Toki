@@ -17,3 +17,5 @@
 
 .playlist-leque>.gema{position:absolute;inset:0;margin:auto;opacity:.8}
 @media(max-width:560px){.detail-actions .escolher-playlist,.detail-actions .escolher-playlist>.button{width:100%}}
+/* Celular: ação principal na largura toda e as demais em duas colunas. */
+@media(max-width:560px){.detail-copy .detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.detail-copy .detail-actions>:first-child{grid-column:1/-1}.detail-copy .detail-actions>*{width:100%;min-width:0;margin:0}}

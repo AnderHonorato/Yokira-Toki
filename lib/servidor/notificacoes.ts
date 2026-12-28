@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
 import { sincronizarConquistas } from './conquistas';
+import { mapaCategorias } from './categorias';
 import { listarNotificacoesSociais, lerNotificacoesSociais } from './notificacoes-sociais';
 import { gerarAvisosEpisodio, lerAvisos, listarAvisos, nomearAvisos } from './avisos';
 import { origemNotificacao, type Notificacao } from '../notificacoes';
@@ -26,7 +27,7 @@ function eventos(resultado: { results?: unknown[] }): Notificacao[] {
 export async function listarNotificacoes(db: Db, usuario: Usuario): Promise<Notificacao[]> {
     const agora = Date.now(), id = usuario.id;
     const resultado = await loteAtomico(db, [
-        ...sincronizarConquistas(id),
+        ...sincronizarConquistas(id, await mapaCategorias(db)),
         sql`with recursive niveis(n,limite) as (
                 select 2,cast(max(0,xp)/100 as integer)+1 from usuarios where id=${id} and xp>=100
                 union all select n+1,limite from niveis where n<limite

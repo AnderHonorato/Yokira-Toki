@@ -1,4 +1,5 @@
 import { getDb } from '../../../db';
+import { listarMarcos } from '../../../lib/servidor/categorias';
 import { contexto, estado, estadoPublico, mutar, obterTier, publicacoes } from '../../../lib/servidor/yokira';
 import { env } from 'cloudflare:workers';
 import { escritas, leituras } from '../../../lib/servidor/comunidade-api';
@@ -75,7 +76,7 @@ export async function GET(request: Request) {
         if (acao === 'salas') return resposta(await obterSalas(db, usuario));
         if (acao === 'sala') return resposta(await obterSala(db, usuario, identificador(url.searchParams.get('salaId')), url.origin));
         if (acao === 'progresso-episodio') return resposta({segundos: await obterProgressoEpisodio(db, usuario, identificador(url.searchParams.get('episodioId')))});
-        if (acao === 'notificacoes') return resposta({notificacoes: await listarNotificacoes(db, usuario)});
+        if (acao === 'notificacoes') return resposta({notificacoes: await listarNotificacoes(db, usuario), marcos: await listarMarcos(db, usuario)});
         if (acao === 'temporadas-admin') return resposta(await obterTemporadasAdmin(db, usuario, identificador(url.searchParams.get('tituloId'))));
         if (acao === 'acervo-admin') {
             exigirAtivo(usuario);
