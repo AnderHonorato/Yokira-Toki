@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Eye, EyeOff, WandSparkles } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Check, Eye, EyeOff, WandSparkles } from 'lucide-react';
 import { PROVEDORES, erroProvedor, type ProvedorId } from '@/lib/provedores';
+import { provarHumano } from '@/lib/captcha-cliente';
 import { LogoProvedor } from './logo-provedor';
 import './conta.css';
 
@@ -11,7 +12,7 @@ export async function sairConta() {
     if (!resposta.ok) throw new Error('Não foi possível sair. Tente novamente.');
 }
 export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Props) {
-    const id = useId();
+    const id = useId(), caixa = useRef<HTMLDivElement>(null), [humano, setHumano] = useState<'espera' | 'verificando' | 'certo'>('espera');
     const [provedores, setProvedores] = useState<ProvedorId[]>([]);
     const [cadastro, setCadastro] = useState(false), [ocupado, setOcupado] = useState(false);
     const [erro, setErro] = useState(''), [nome, setNome] = useState(''), [email, setEmail] = useState('');
@@ -49,15 +50,17 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
         }
         setOcupado(true);
         try {
+            setHumano('verificando');
+            const captcha = await provarHumano(caixa.current!); setHumano('certo');
             const resposta = await fetch(`/api/auth/${cadastro ? 'sign-up' : 'sign-in'}/email`, {
                 method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: email.trim(), password: senha, ...(cadastro ? { name: nome.trim() } : {}) })
+                body: JSON.stringify({ email: email.trim(), password: senha, captcha, ...(cadastro ? { name: nome.trim() } : {}) })
             });
             const dados = await resposta.json().catch(() => ({})) as { erro?: string };
             if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível entrar. Tente novamente.');
             setSenha(''); setConfirmacao(''); aoEntrar();
         } catch (falha) { setErro(falha instanceof Error && !(falha instanceof TypeError) ? falha.message : 'Falha na conexão. Tente novamente.'); }
-        finally { setOcupado(false); }
+        finally { setOcupado(false); setHumano('espera'); }
     }
     function alternar() { setCadastro(!cadastro); setErro(''); setSenha(''); setConfirmacao(''); }
     return <section className="conta-acesso" aria-labelledby={`${id}-titulo`}>
@@ -80,6 +83,8 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
                 <label htmlFor={`${id}-confirmacao`}>Confirmar senha<input id={`${id}-confirmacao`} type={visivel ? 'text' : 'password'} value={confirmacao} onChange={e => setConfirmacao(e.target.value)} autoComplete="new-password" maxLength={128} required disabled={ocupado} /></label>
                 <p className="conta-ajuda">Você poderá escolher seu @ no perfil após o cadastro. A verificação de e-mail e a recuperação de senha ainda não estão disponíveis.</p></>}
             {erro && <p className="conta-erro" role="alert">{erro}</p>}
+            <div ref={caixa} className="conta-turnstile"/>
+            {humano !== 'espera' && <p className="conta-humano" data-certo={humano === 'certo'} role="status"><i aria-hidden="true">{humano === 'certo' && <Check size={14}/>}</i>{humano === 'certo' ? 'Tudo certo, você é humano!' : 'Conferindo se você é humano…'}</p>}
             <button className="conta-enviar" type="submit" disabled={ocupado}>{ocupado ? 'Aguarde…' : cadastro ? 'Criar conta' : 'Entrar'}</button>
         </form>
     </section>;

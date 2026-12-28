@@ -1,6 +1,6 @@
 import { ErroApi } from './validacao';
 
-export const LIMITE_IMAGEM = 4 * 1024 * 1024;
+export const LIMITE_IMAGEM = 8 * 1024 * 1024;
 export type FinalidadeImagem = 'chat' | 'avatar' | 'banner';
 export function cabecalhosImagem(request: Request) {
  if (request.headers.get('origin') !== new URL(request.url).origin || request.headers.get('sec-fetch-site') === 'cross-site')
@@ -8,11 +8,11 @@ export function cabecalhosImagem(request: Request) {
  const finalidade = request.headers.get('x-finalidade');
  if (finalidade !== 'chat' && finalidade !== 'avatar' && finalidade !== 'banner') throw new ErroApi('Finalidade de imagem inválida.');
  const mime = request.headers.get('content-type')?.toLowerCase().trim();
- if (!mime || !['image/jpeg', 'image/png', 'image/webp'].includes(mime)) throw new ErroApi('Escolha JPEG, PNG ou WebP.', 415);
+ if (!mime || !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) throw new ErroApi('Escolha JPEG, PNG, WebP ou GIF.', 415);
  const declarados = ['content-length', 'x-tamanho-arquivo'].map(k => request.headers.get(k)).filter(v => v !== null);
  const tamanhos = declarados.map(v => /^\d+$/.test(v) ? Number(v) : NaN);
  if (tamanhos.some(n => !Number.isSafeInteger(n) || n < 1)) throw new ErroApi('Tamanho inválido.');
- if (tamanhos.some(n => n > LIMITE_IMAGEM)) throw new ErroApi('A imagem deve ter até 4 MiB.', 413);
+ if (tamanhos.some(n => n > LIMITE_IMAGEM)) throw new ErroApi('A imagem pronta deve ter até 8 MB.', 413);
  if (tamanhos.some(n => n !== tamanhos[0])) throw new ErroApi('Tamanho informado não corresponde ao envio.');
  return { finalidade, mime, esperado: tamanhos[0] };
 }
@@ -33,7 +33,7 @@ export async function lerImagem(request: Request, esperado?: number) {
  for (const parte of partes) { bytes.set(parte, posicao); posicao += parte.byteLength; }
  return bytes;
 }
-const falha = (): never => { throw new ErroApi('Imagem inválida. Escolha JPEG, PNG ou WebP sem animação.', 415); };
+const falha = (): never => { throw new ErroApi('Imagem inválida. Escolha JPEG, PNG, WebP ou GIF.', 415); };
 const nome = (b: Uint8Array, inicio: number, fim: number) => String.fromCharCode(...b.subarray(inicio, fim));
 function png(b: Uint8Array, v: DataView): [number, number] {
  if (b.length < 45 || nome(b, 1, 4) !== 'PNG' || b[0] !== 137 || nome(b, 4, 8) !== '\r\n\x1a\n') return falha();
@@ -95,9 +95,22 @@ function webp(b: Uint8Array, v: DataView): [number, number] {
  if (p !== b.length || !dimensoes || (tela && (tela[0] !== dimensoes[0] || tela[1] !== dimensoes[1]))) return falha();
  return dimensoes;
 }
+/** Percorre os blocos do GIF até o fim, para não aceitar arquivo cortado ou com sobras. */
+function gif(b: Uint8Array, v: DataView): [number, number] {
+ if (b.length < 26 || !['GIF87a', 'GIF89a'].includes(nome(b, 0, 6))) return falha();
+ const blocos = (i: number) => { while (i < b.length && b[i]) i += b[i] + 1; return i + 1; };
+ let p = 13 + (b[10] & 128 ? 3 * 2 ** ((b[10] & 7) + 1) : 0), quadros = 0;
+ while (p < b.length) {
+  if (b[p] === 0x3b) return quadros && p === b.length - 1 ? [v.getUint16(6, true), v.getUint16(8, true)] : falha();
+  if (b[p] === 0x21) p = blocos(p + 2);
+  else if (b[p] === 0x2c && p + 11 < b.length && ++quadros <= 600) p = blocos(p + 11 + (b[p + 9] & 128 ? 3 * 2 ** ((b[p + 9] & 7) + 1) : 0));
+  else return falha();
+ }
+ return falha();
+}
 export function validarBytesImagem(bytes: Uint8Array, mime: string) {
  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
- const [largura, altura] = mime === 'image/png' ? png(bytes, v) : mime === 'image/jpeg' ? jpeg(bytes, v) : webp(bytes, v);
+ const [largura, altura] = mime === 'image/png' ? png(bytes, v) : mime === 'image/jpeg' ? jpeg(bytes, v) : mime === 'image/gif' ? gif(bytes, v) : webp(bytes, v);
  if (!largura || !altura || largura > 4096 || altura > 4096 || largura * altura > 16000000)
   throw new ErroApi('A imagem deve ter até 4096 pixels por lado e 16 megapixels.', 413);
  return { largura, altura };

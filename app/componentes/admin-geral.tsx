@@ -2,11 +2,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Check, CircleAlert, Flag, MessageCircle, Tv, UserPlus, Users, Zap } from 'lucide-react';
 import { LogoProvedor } from './conta/logo-provedor';
+import { ehArea, textoErro, type Motivo } from '@/lib/erros';
 import type { ProvedorId } from '@/lib/provedores';
 import type { ResumoAdmin } from '@/lib/servidor/resumo-admin';
 
-type Dados = ResumoAdmin & { preparo: { id: string; nome: string; pronto: boolean; ajuda: string }[]; origem: string; provedores: { id: string; nome: string; prefixo: string; painel: string; pronto: boolean }[]; nomes: Record<string, string> };
+type Dados = ResumoAdmin & { preparo: { id: string; nome: string; pronto: boolean; ajuda: string }[]; origem: string; provedores: { id: string; nome: string; prefixo: string; painel: string; pronto: boolean }[]; nomes: Record<string, string>; falhas?: { codigo: string; detalhe: string; quantidade: number; ultimaEm: number }[] };
 
+const explicar = (codigo: string) => { const [area, n] = codigo.toLowerCase().split('-0'); return ehArea(area) ? textoErro(area, Number(n) as Motivo) : codigo; };
 /** Primeira tela do painel: o que mudou, o que pede atenção e o que falta para lançar. */
 export default function AdminGeral({ abrir }: { abrir: (aba: string) => void }) {
  const [dados, setDados] = useState<Dados | null>(null), [erro, setErro] = useState(''), [versao, setVersao] = useState(0);
@@ -41,6 +43,7 @@ export default function AdminGeral({ abrir }: { abrir: (aba: string) => void }) 
      <ol><li>Crie o app no <a href={p.painel} target="_blank" rel="noopener noreferrer">painel do {p.nome}</a>.</li><li>Endereço de retorno: <code>{dados.origem}/api/auth/callback/{p.id}</code></li><li>Salve na Cloudflare: <code>{p.prefixo}_CLIENT_ID</code> e <code>{p.prefixo}_CLIENT_SECRET</code></li></ol></details></li>)}</ul></section>
    {!!dados.destaques.length && <section className="geral-bloco"><h2>Mais salvos nas listas</h2>
     <ol className="geral-ranking">{dados.destaques.map((d, i) => <li key={d.tituloId} style={{ '--i': i, '--h': d.total / dados.destaques[0].total } as CSSProperties}><span>{dados.nomes[d.tituloId] || d.tituloId}</span><b>{d.total}</b><i/></li>)}</ol></section>}
+   <section className="geral-bloco"><h2>Falhas no site</h2>{dados.falhas?.length ? <ul className="geral-falhas">{dados.falhas.slice(0, 8).map(f => <li key={f.codigo}><code>{f.codigo}</code><span><b>{explicar(f.codigo)}</b><small>{f.quantidade}× · {new Date(f.ultimaEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}{f.detalhe && ` · ${f.detalhe}`}</small></span></li>)}</ul> : <p>Nenhuma. Tudo em paz por aqui.</p>}</section>
   </div>
  </div>;
 }

@@ -87,3 +87,5 @@
 .admin-emblemas h3{margin:0 0 4px;font:600 17px var(--serif)}.admin-emblemas article>div{display:flex;justify-content:space-between}
 .admin-emblemas article button{flex:0 1 82px;min-width:0;padding:0;transition:scale .25s}.admin-emblemas article button:hover{scale:1.1}
 @media(max-width:480px){.admin-emblemas article .emblema-3d{--e-tam:62px!important}}
+
+.geral-falhas{list-style:none;margin:0;padding:0;display:grid;gap:10px}.geral-falhas li{display:flex;gap:12px;align-items:flex-start}.geral-falhas code{flex:none;padding:4px 9px;border-radius:8px;background:color-mix(in srgb,#ff6b81 18%,transparent);color:#ff9aa9;font-size:12px}.geral-falhas b{display:block;font-weight:500;font-size:13px;line-height:1.45}.geral-falhas small{color:var(--dim);font-size:12px;overflow-wrap:anywhere}

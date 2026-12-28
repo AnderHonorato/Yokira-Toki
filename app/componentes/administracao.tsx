@@ -13,6 +13,7 @@ import ModeracaoSalas from './moderacao-salas';
 import ModeracaoChatGlobal from './moderacao-chat-global';
 import './administracao.css';
 import './admin-painel.css';
+import Modulo from './modulo';
 
 type Usuario = {id:string;nome:string;papel:string;suspenso:boolean;criadoEm:number;xp?:number};
 type Conteudo = {id:string;titulo?:string;corpo:string;tipo?:string;publicacaoId?:string;autorId:string;autorNome:string;oculto:boolean;criadoEm:number};
@@ -92,6 +93,7 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
   <nav className="admin-abas" aria-label="Áreas da administração">{grupos.map(g=><button type="button" key={g.nome} aria-current={g===grupo?'page':undefined} disabled={enviando} onClick={()=>abrir(g.abas[0][0])}><g.Icone size={18} aria-hidden="true"/><span>{g.nome}</span>{g.abas.some(([id])=>id==='denuncias')&&pendentes>0&&<em aria-label={`${pendentes} denúncias pendentes`}>{pendentes}</em>}</button>)}</nav>
   {(grupo.abas.length>1||grupo.nome==='Site')&&<nav className="segmentos" aria-label={grupo.nome}>{grupo.abas.map(([id,rotulo])=><button type="button" key={id} aria-current={aba===id?'page':undefined} disabled={enviando} onClick={()=>abrir(id)}>{rotulo}</button>)}</nav>}
   <div className="admin-cena" key={aba}>
+  <Modulo area="admin" compacto>
   {aba==='geral'&&<AdminGeral abrir={abrir}/>}
   {aba==='evolucao'&&administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
   {aba==='anuncios'&&administrador&&<AdminAnuncios/>}
@@ -122,6 +124,7 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
    </>}
   </div>
   </>}
+  </Modulo>
   </div>
  </section>;
 }

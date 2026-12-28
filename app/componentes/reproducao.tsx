@@ -5,6 +5,7 @@ import Player from './player';
 import {useAtividadeVideo} from './atividade-video';
 import ComentariosEpisodio from './comentarios-episodio';
 import './fontes-player.css';
+import Modulo from './modulo';
 
 type Fonte = {id:string;nome:string;tipo:'direto'|'drive'|'incorporado';url:string;ordem:number;ativo:boolean};
 type Episodio = {id:string;titulo:string;videoUrl:string;poster:string;numero:number;fontes?:Fonte[]};
@@ -75,7 +76,7 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
    </div>}
    {erroProgresso&&<p role="status">{erroProgresso}</p>}
    {(!usuario||proximo)&&<div className="player-description">{!usuario&&<p>Entre para guardar onde você parou.</p>}{proximo&&<button className="button" onClick={()=>navegar('player',{id:tituloId,episodio:proximo.id})}>Próximo: {proximo.titulo}</button>}</div>}
-   <ComentariosEpisodio key={episodioId} episodioId={episodioId} usuarioId={String(usuario?.id||'')} moderador={['moderador','administrador'].includes(String(usuario?.papel))} versao={versaoVisto} navegar={navegar}/>
+   <Modulo area="comunidade" compacto><ComentariosEpisodio key={episodioId} episodioId={episodioId} usuarioId={String(usuario?.id||'')} moderador={['moderador','administrador'].includes(String(usuario?.papel))} versao={versaoVisto} navegar={navegar}/></Modulo>
   </>}
  </section>;
 }

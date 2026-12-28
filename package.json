@@ -27,6 +27,8 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "0.45.2",
     "embla-carousel-react": "^8.6.0",
+    "gifenc": "^1.0.3",
+    "gifuct-js": "^2.1.2",
     "hls.js": "1.6.15",
     "input-otp": "^1.4.2",
     "lucide-react": "^1.31.0",

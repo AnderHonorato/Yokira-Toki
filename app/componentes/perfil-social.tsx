@@ -3,6 +3,10 @@ import {useEffect,useRef,useState} from 'react';
 import type {EdicaoPerfil,PerfilSocial as Perfil} from '@/lib/social';
 import {recompensasPerfil,visualDoPerfil,type ItemInventarioPerfil} from '@/lib/personalizacao-perfil';
 import {requisicaoSocial} from '@/lib/social-cliente';
+import {avisarPortal} from '@/lib/favoritos';
+import {FRASE_EXCLUSAO} from '@/lib/conta';
+import {confirmar} from '@/lib/confirmar';
+import VerificacaoIdade from './verificacao-idade';
 import PersonalizacaoPerfil from './personalizacao-perfil';
 import PerfilImagensEditor from './perfil-imagens-editor';
 import './social.css';
@@ -37,9 +41,23 @@ function EditorPerfil({aoSalvar,navegar,aoPerfil,aoPrevia}:Props){
   trava.current=true;setOcupado(true);setErro('');setSucesso('');
   try{
    const {perfil:p,inventario:i}=await requisicaoSocial<Resposta>(null,{acao:'salvar-perfil-social',...edicao,visual:visualDoPerfil(edicao)});
-   if(!vivo.current)return;setPerfil(p);setEdicao(editar(p));setInventario(i||basicos());callbacks.current.aoPerfil?.(p);setSucesso('Perfil salvo. Sua vitrine está atualizada.');await aoSalvar?.();
+   if(!vivo.current)return;setPerfil(p);setEdicao(editar(p));setInventario(i||basicos());callbacks.current.aoPerfil?.(p);setSucesso('Perfil salvo. Sua vitrine está atualizada.');avisarPortal('Perfil salvo!');await aoSalvar?.();
   }catch(e){if(vivo.current)setErro(e instanceof Error?e.message:'Não foi possível salvar. Sua personalização continua na prévia.');}
   finally{trava.current=false;if(vivo.current)setOcupado(false);}
+ }
+ /** Foto e banner valem na hora: salva só eles, sem publicar o resto que ainda está sendo editado. */
+ async function salvarImagem(mudanca:Partial<EdicaoPerfil>){
+  mudar(mudanca);if(!perfil)return;
+  try{
+   const base=editar(perfil),{perfil:p}=await requisicaoSocial<Resposta>(null,{acao:'salvar-perfil-social',...base,...mudanca,visual:mudanca.visual?{...visualDoPerfil(base),capa:mudanca.visual.capa}:visualDoPerfil(base)});
+   if(!vivo.current)return;setPerfil(p);callbacks.current.aoPerfil?.(p);avisarPortal(mudanca.avatar||mudanca.banner?'Ficou ótimo! Imagem salva no seu perfil.':'Imagem removida.');await aoSalvar?.();
+  }catch(e){if(vivo.current)setErro(e instanceof Error?e.message:'Não foi possível salvar a imagem.');}
+ }
+ async function excluir(){
+  if(!await confirmar({titulo:'Excluir sua conta?',texto:'Seu perfil, emblemas, listas, tier lists, mensagens e publicações somem para sempre. Não dá para voltar atrás.',acao:'Excluir para sempre',perigo:true,frase:FRASE_EXCLUSAO}))return;
+  setOcupado(true);
+  try{await requisicaoSocial(null,{acao:'excluir-conta',frase:FRASE_EXCLUSAO});await fetch('/api/auth/sign-out',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});location.assign('/?conta=excluida');}
+  catch(e){if(vivo.current){setOcupado(false);avisarPortal(e instanceof Error?e.message:'Não foi possível excluir agora.');}}
  }
  async function verificar(){
   if(!edicao||trava.current||imagemPendente)return;const versao=++versaoConsulta.current;setConsulta('Consultando disponibilidade…');
@@ -51,8 +69,8 @@ function EditorPerfil({aoSalvar,navegar,aoPerfil,aoPrevia}:Props){
   {erro&&<p role="alert" className="social-erro">{erro}</p>}{sucesso&&<p role="status" className="perfil-editor-sucesso">{sucesso}</p>}
   {edicao&&<button type="button" className="perfil-ver-previa" onClick={()=>document.querySelector('.perfil-pagina .perfil-vitrine')?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}>Ver prévia da vitrine</button>}
   {!edicao?<p role="status">{erro?<button type="button" onClick={()=>setTentativa(t=>t+1)}>Tentar novamente</button>:'Carregando seu perfil…'}</p>:<form onSubmit={salvar}>
+   <details className="perfil-editor-expansivel" open><summary>Foto e banner</summary><PerfilImagensEditor edicao={edicao} ocupado={ocupado} envios={envios} aoOcupar={(tipo,ativo)=>setEnvios(v=>({...v,[tipo]:ativo}))} aoMudar={m=>void salvarImagem(m)}/></details>
    <PersonalizacaoPerfil valor={visualDoPerfil(edicao)} inventario={inventario} banner={edicao.banner} disabled={ocupado||imagemPendente} aoMudar={visual=>mudar({visual})}/>
-   <details className="perfil-editor-expansivel"><summary>Foto e capa própria</summary><PerfilImagensEditor edicao={edicao} ocupado={ocupado} envios={envios} aoOcupar={(tipo,ativo)=>setEnvios(v=>({...v,[tipo]:ativo}))} aoMudar={mudar}/></details>
    <fieldset className="perfil-editor-grupo"><legend>Nome e apresentação</legend><div className="social-campos"><label>Nome público<input required minLength={2} maxLength={60} value={edicao.nome} disabled={ocupado} onChange={e=>mudar({nome:e.target.value})}/></label>
     <label>Identificador @<input required minLength={3} maxLength={24} pattern="[a-zA-Z0-9][a-zA-Z0-9_]{2,23}" autoCapitalize="none" spellCheck={false} aria-describedby="social-handle-ajuda" value={edicao.handle} disabled={ocupado} onChange={e=>{mudar({handle:e.target.value});versaoConsulta.current++;setConsulta('');}}/></label></div>
     <p id="social-handle-ajuda" className="social-ajuda">De 3 a 24 letras, números ou sublinhado. Letras maiúsculas são convertidas para minúsculas.</p>
@@ -67,5 +85,7 @@ function EditorPerfil({aoSalvar,navegar,aoPerfil,aoPrevia}:Props){
    </fieldset></details>
    <div className="social-final perfil-editor-salvar"><button type="submit" disabled={ocupado||imagemPendente}>{ocupado?'Salvando…':'Salvar perfil'}</button><span>{imagemPendente?'Aguarde o envio das imagens antes de salvar.':'As alterações só ficam públicas depois de salvar.'}</span></div>
   </form>}
+  {edicao&&<details className="perfil-editor-expansivel"><summary>Conta e segurança</summary><div className="perfil-editor-grupo conta-risco"><VerificacaoIdade/>
+   <button type="button" className="conta-excluir" disabled={ocupado} onClick={()=>void excluir()}>Excluir minha conta</button></div></details>}
  </section>;
 }

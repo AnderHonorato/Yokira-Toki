@@ -10,12 +10,12 @@ export const atividadePerfis = sqliteTable('atividade_perfis', {
 });
 export const chatImagens = sqliteTable('chat_imagens', {
  id: text('id').primaryKey().notNull(), usuarioId: text('usuario_id').notNull().references(() => usuarios.id),
- chave: text('chave').notNull().unique(), mime: text('mime', { enum: ['image/jpeg', 'image/png', 'image/webp'] }).notNull(),
+ chave: text('chave').notNull().unique(), mime: text('mime', { enum: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] }).notNull(),
  tamanho: integer('tamanho').notNull(), finalidade: text('finalidade', { enum: ['chat', 'avatar', 'banner'] }).notNull(),
  criadoEm: integer('criado_em').notNull(),
 }, t => [index('chat_imagens_usuario_criado').on(t.usuarioId, t.criadoEm),
- check('chat_imagens_mime', sql`${t.mime} IN ('image/jpeg','image/png','image/webp')`),
- check('chat_imagens_tamanho', sql`${t.tamanho} BETWEEN 1 AND 4194304`),
+ check('chat_imagens_mime', sql`${t.mime} IN ('image/jpeg','image/png','image/webp','image/gif')`),
+ check('chat_imagens_tamanho', sql`${t.tamanho} BETWEEN 1 AND 8388608`),
  check('chat_imagens_finalidade', sql`${t.finalidade} IN ('chat','avatar','banner')`),
 ]);
 /** Sinal passageiro de quem está escrevendo; vale até "ate" e é reaproveitado pela mesma pessoa. */

@@ -9,6 +9,7 @@ import {FAIXAS_VAZIAS,useCalor,usePreferenciasPlayer} from './player-calor';
 import './player-extra.css';
 import {usePlayerSala} from './player-sala';
 import type {SincronizacaoPlayer} from '../../lib/salas';
+import Modulo from './modulo';
 type NivelHls={height:number;bitrate:number};
 type Falha='midia'|'hls'|'inicio'|'tela'|null;
 type VideoIos=HTMLVideoElement & {webkitEnterFullscreen?:()=>void};
@@ -272,7 +273,7 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
     </div>}
    </>}
   </div>
-  {episodio&&limite>0&&<LinhaQuente calor={calor||FAIXAS_VAZIAS} assistido={assistido} duracao={limite} tempoAtual={time} url={url} bloqueado={sala.bloqueado} buscar={buscar}/>}
+  {episodio&&limite>0&&<Modulo area="player" silencioso><LinhaQuente calor={calor||FAIXAS_VAZIAS} assistido={assistido} duracao={limite} tempoAtual={time} url={url} bloqueado={sala.bloqueado} buscar={buscar}/></Modulo>}
   {sincronizacao&&<p className="player-keyboard-help">{sala.bloqueado?'O dono controla a reprodução e a posição.':'Seus controles sincronizam a sala.'}{sala.aguardaGesto&&<button className="button" onClick={sala.ativar}>Ativar reprodução sincronizada</button>}</p>}
   <p className="sr-only" id={ajudaId}>{tr('Espaço ou K pausa. Setas voltam, avançam e mudam o volume. M silencia, F abre a tela cheia, C liga legendas, P abre a janela flutuante, N vai ao próximo e 0 a 9 pulam no vídeo.','Space or K pauses. Arrows seek and change volume. M mutes, F fullscreen, C captions, P picture in picture, N next, 0 to 9 jump.','Espacio o K pausa. Las flechas saltan y cambian el volumen. M silencia, F pantalla completa, C subtítulos, P ventana flotante, N siguiente, 0 a 9 saltan.')}</p>
  </div>;

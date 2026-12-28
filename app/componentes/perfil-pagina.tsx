@@ -1,6 +1,7 @@
 'use client';
+import { confirmar } from '@/lib/confirmar';
 import {useCallback,useEffect,useState} from 'react';
-import {Bookmark,Eye,LogOut,Palette,ShieldCheck,Trophy,Tv,Users,MessageCircleHeart,Layers} from 'lucide-react';
+import {Bookmark,Eye,ListOrdered,LogOut,Palette,ShieldCheck,Trophy,Tv,Users,MessageCircleHeart,Layers} from 'lucide-react';
 import type {PerfilSocial as Perfil} from '@/lib/social';
 import PerfilVitrine from './perfil-vitrine';
 import type {HallConquistas as PainelConquistas} from '@/lib/conquistas';
@@ -8,6 +9,8 @@ import PerfilSocial from './perfil-social';
 import HallConquistas from './hall-conquistas';
 import AcessoConta,{sairConta} from './conta/acesso-conta';
 import Mural from './mural';
+import {TiersPerfil} from './tier-lists';
+import Modulo from './modulo';
 import type {Titulo} from './catalogo';
 import './perfil-pagina.css';
 
@@ -19,7 +22,7 @@ export default function PerfilPagina(props:Props){
 }
 function PerfilAutenticado({usuario,catalogo,navegar,recarregar,notificar}:Props&{usuario:Record<string,unknown>}){
  const [painel,setPainel]=useState<PainelConquistas|null>(null),[erro,setErro]=useState(''),[versao,setVersao]=useState(0),[saindo,setSaindo]=useState(false);
- const [perfil,setPerfil]=useState<Perfil|null>(null),[previa,setPrevia]=useState<Perfil|null>(null),[aba,setAba]=useState<'hall'|'mural'|'personalizar'>('hall');
+ const [perfil,setPerfil]=useState<Perfil|null>(null),[previa,setPrevia]=useState<Perfil|null>(null),[aba,setAba]=useState<'hall'|'tier'|'mural'|'personalizar'>('hall');
  const receberPerfil=useCallback((p:Perfil)=>{setPerfil(p);setPrevia(p);},[]);
  const perfilExibido=aba==='personalizar'?(previa||perfil):perfil;
  const emPrevia=aba==='personalizar'&&JSON.stringify(previa)!==JSON.stringify(perfil);
@@ -38,7 +41,7 @@ function PerfilAutenticado({usuario,catalogo,navegar,recarregar,notificar}:Props
   notificar('Perfil atualizado.');
  }
  async function sair(){
-  if(saindo)return;setSaindo(true);
+  if(saindo||!await confirmar({titulo:'Sair da sua conta?',acao:'Sair'}))return;setSaindo(true);
   try{await sairConta();await recarregar();navegar('inicio');}
   catch(e){notificar(e instanceof Error?e.message:'Não foi possível sair da conta.');}
   finally{setSaindo(false);}
@@ -51,16 +54,18 @@ function PerfilAutenticado({usuario,catalogo,navegar,recarregar,notificar}:Props
   {Boolean(usuario.suspenso)&&<p role="alert" className="perfil-erro">Sua conta está suspensa. Algumas ações estão indisponíveis.</p>}
   <nav className="perfil-barra" aria-label="Seções do perfil">
    <button type="button" aria-pressed={aba==='hall'} onClick={()=>setAba('hall')}><Trophy size={18}/><span>Emblemas</span></button>
+   <button type="button" aria-pressed={aba==='tier'} onClick={()=>setAba('tier')}><ListOrdered size={18}/><span>Tier list</span></button>
    <button type="button" aria-pressed={aba==='mural'} onClick={()=>setAba('mural')}><MessageCircleHeart size={18}/><span>Mural</span></button>
    <button type="button" aria-pressed={aba==='personalizar'} onClick={()=>setAba('personalizar')}><Palette size={18}/><span>Personalizar</span></button>
    <i aria-hidden="true"/>
-   {ATALHOS.map(([pagina,nome,Icone])=><button key={pagina} type="button" onClick={()=>navegar(pagina)}><Icone size={18}/><span>{nome}</span></button>)}
+   {ATALHOS.map(([pagina,nome,Icone])=><button key={pagina} type="button" className="perfil-atalho" onClick={()=>navegar(pagina)}><Icone size={18}/><span>{nome}</span></button>)}
    {['moderador','administrador'].includes(papel)&&<button type="button" onClick={()=>navegar('admin')}><ShieldCheck size={18}/><span>Admin</span></button>}
   </nav>
-  <div className="perfil-secao" hidden={!!perfil&&aba!=='personalizar'}><PerfilSocial usuarioId={id} aoSalvar={recarregar} navegar={navegar} aoPerfil={receberPerfil} aoPrevia={setPrevia}/></div>
-  {aba==='mural'&&perfil&&<div className="perfil-secao"><Mural handle={perfil.handle} nome={perfil.nome} usuarioId={id} catalogo={catalogo} navegar={navegar}/></div>}
+  <div className="perfil-secao" hidden={!!perfil&&aba!=='personalizar'}><Modulo area="perfil" compacto><PerfilSocial usuarioId={id} aoSalvar={recarregar} navegar={navegar} aoPerfil={receberPerfil} aoPrevia={setPrevia}/></Modulo></div>
+  {aba==='tier'&&perfil&&<div className="perfil-secao"><Modulo area="tier" compacto><TiersPerfil handle={perfil.handle} proprio catalogo={catalogo} navegar={navegar}/></Modulo></div>}
+  {aba==='mural'&&perfil&&<div className="perfil-secao"><Modulo area="mural" compacto><Mural handle={perfil.handle} nome={perfil.nome} usuarioId={id} catalogo={catalogo} navegar={navegar}/></Modulo></div>}
   <div className="perfil-secao" hidden={aba!=='hall'}>
-  {painel?<HallConquistas painel={painel} onSalvar={salvarDestaques}/>:<div className="perfil-hall-estado" aria-live="polite">{erro?<><p role="alert">{erro}</p><button className="button" onClick={()=>setVersao(v=>v+1)}>Tentar novamente</button></>:<p>Carregando conquistas…</p>}</div>}
+  {painel?<Modulo area="emblemas" compacto><HallConquistas painel={painel} onSalvar={salvarDestaques}/></Modulo>:<div className="perfil-hall-estado" aria-live="polite">{erro?<><p role="alert">{erro}</p><button className="button" onClick={()=>setVersao(v=>v+1)}>Tentar novamente</button></>:<p>Carregando conquistas…</p>}</div>}
   </div>
  </section>;
 }

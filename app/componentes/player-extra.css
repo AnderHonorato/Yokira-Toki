@@ -84,5 +84,5 @@ html[data-efeitos=suave] :is(.yp-onda,.yp-onda-fundo,.yp-pico svg){animation:non
 @media(prefers-reduced-motion:reduce){.yokira-player *,.yp-quente *{animation-duration:.01ms!important;transition-duration:.01ms!important}.yp-carregando{animation-duration:1.6s!important}}
 
 @media(min-width:761px){.yokira-player:not(:fullscreen),.yokira-player+*{max-width:max(560px,calc((100dvh - 230px)*16/9));margin-inline:auto}.player-page .page-heading{padding-block:20px 16px}}
-body:has(.yokira-player) .chat-global:not(.chat-global-aberto){display:none}
+body:has(.yokira-player) .chat-abrir{display:none}
 @container(max-width:620px){.yp-pular{min-height:36px!important;padding:7px 11px!important;font-size:12px!important;bottom:66px!important;right:8px!important}}

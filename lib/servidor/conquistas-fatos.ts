@@ -24,7 +24,7 @@ export function fatosConquistas(id: string) {
    where m.usuario_id=${id} and s.dono_id<>${id} and m.expulso=0) salasParticipadas,
  (select coalesce(sum(episodios_vistos),0) from lista where usuario_id=${id}) episodios,
  (select count(*) from presencas where usuario_id=${id}) dias,
- (select count(*) from chat_mensagens where autor_id=${id} and oculto=0) chat,
+ (select coalesce(sum(total),0) from chat_contagem where usuario_id=${id}) chat,
  (select count(*) from presencas where usuario_id=${id} and madrugada=1) madrugada,
  (select count(*) from lista where usuario_id=${id} and nota=10) notasMaximas,
  (select count(*) from missoes_concluidas where usuario_id=${id} and missao<>'_semana') missoes,

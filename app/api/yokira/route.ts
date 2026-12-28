@@ -14,6 +14,10 @@ import { obterTemporadasAdmin, obterEpisodiosPublicos, salvarTemporada, salvarEp
 import { salvarProgressoEpisodio, obterProgressoEpisodio } from '../../../lib/servidor/progresso-episodios';
 import { exigirAtivo } from '../../../lib/servidor/permissoes';
 import { obterAparencia, salvarAparencia } from '../../../lib/servidor/aparencia';
+import { areaDaAcao, codigoErro, erroCompleto } from '../../../lib/erros';
+import { novoCaptcha, turnstileLigado } from '../../../lib/servidor/captcha';
+import { excluirConta } from '../../../lib/servidor/excluir-conta';
+import { listarFalhasSite, registrarFalhaSite } from '../../../lib/servidor/falhas-site';
 import { corpoJson, ErroApi, identificador } from '../../../lib/servidor/validacao';
 import { listarConquistas, equiparConquistas } from '../../../lib/servidor/conquistas';
 import { obterPerfilPublico, obterPerfilSocial, listarAmizades, salvarPerfilSocial, alterarAmizade, consultarHandle } from '../../../lib/servidor/social';
@@ -32,19 +36,21 @@ async function usuarioOpcional(request: Request) {
 function resposta(valor: unknown, status = 200) {
     return Response.json(valor, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
-function falha(erro: unknown) {
+function falha(erro: unknown, acao = '') {
     if (erro instanceof ErroApi)
         return resposta({ erro: erro.message, error: erro.message }, erro.status);
-    console.error('yokira_api_error');
-    return resposta({ erro: 'Não foi possível concluir esta ação. Tente novamente.', error: 'Não foi possível concluir esta ação. Tente novamente.' }, 500);
+    const area = areaDaAcao(acao), mensagem = erroCompleto(area, 3);
+    console.error(codigoErro(area, 3), acao);
+    return resposta({ erro: mensagem, error: mensagem, codigo: codigoErro(area, 3) }, 500);
 }
 export async function GET(request: Request) {
     try {
         const url = new URL(request.url), acao = url.searchParams.get('acao') || 'estado';
-        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request)));
+        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }));
         if (acao === 'cartao-perfil') return resposta(await obterCartaoPerfil(getDb(), url.searchParams.get('usuarioId'), await usuarioOpcional(request)));
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
         if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
+        if (acao === 'captcha') return resposta(await novoCaptcha());
         if (acao === 'provedores') return resposta({provedores: provedoresAtivos()});
         if (acao === 'banners') return resposta({banners: await obterBanners(getDb())});
         if (acao === 'perfil-publico') return resposta(await obterPerfilPublico(getDb(), url.searchParams.get('handle') || '', await usuarioOpcional(request)));
@@ -87,10 +93,11 @@ export async function GET(request: Request) {
             const resumo = await obterResumoAdmin(db, usuario);
             const { catalogo } = await obterAcervo(db, true);
             const ativos = provedoresAtivos();
-            return resposta({ ...resumo, origem: url.origin, provedores: PROVEDORES.map(p => ({ ...p, pronto: ativos.includes(p.id) })),
+            return resposta({ ...resumo, falhas: await listarFalhasSite(db), origem: url.origin, provedores: PROVEDORES.map(p => ({ ...p, pronto: ativos.includes(p.id) })),
                 nomes: Object.fromEntries(resumo.destaques.map(d => [d.tituloId, catalogo.find(t => t.id === d.tituloId)?.nome || d.tituloId])),
                 preparo: [
-                    { id: 'imagens', nome: 'Envio de imagens', pronto: !!(env as unknown as { BUCKET?: unknown }).BUCKET, ajuda: 'Ative o R2 no painel da Cloudflare.' },
+                    { id: 'imagens', nome: 'Espaço grande para imagens', pronto: !!(env as unknown as { BUCKET?: unknown }).BUCKET, ajuda: 'As fotos já funcionam pelo banco. Ative o R2 na Cloudflare para ter mais espaço.' },
+                    { id: 'captcha', nome: 'Captcha da Cloudflare', pronto: turnstileLigado(), ajuda: 'O nosso já protege o cadastro. Para trocar, informe TURNSTILE_SITE_KEY e TURNSTILE_SECRET_KEY.' },
                     { id: 'anuncios', nome: 'Anúncios', pronto: !!obterPublicidade(), ajuda: 'Informe ADSENSE_CLIENT e ADSENSE_BLOCO.' },
                     { id: 'contato', nome: 'E-mail de contato', pronto: !!emailContato(), ajuda: 'Informe CONTATO_EMAIL; aparece na página de privacidade.' },
                     { id: 'denuncias', nome: 'Denúncias em dia', pronto: resumo.denuncias === 0, ajuda: `${resumo.denuncias} aguardando análise.` },
@@ -104,13 +111,18 @@ export async function GET(request: Request) {
         throw new ErroApi('Ação desconhecida.');
     }
     catch (erro) {
-        return falha(erro);
+        return falha(erro, new URL(request.url).searchParams.get('acao') || 'estado');
     }
 }
 export async function POST(request: Request) {
+    let acao = '';
     try {
-        const payload = await corpoJson(request), { db, usuario } = await contexto(request);
+        const payload = await corpoJson(request);
+        acao = String(payload.acao || '');
+        if (acao === 'registrar-falha') return resposta(await registrarFalhaSite(getDb(), payload));
+        const { db, usuario } = await contexto(request);
         if (typeof payload.acao === 'string' && Object.hasOwn(escritas, payload.acao)) return resposta(await escritas[payload.acao](db, usuario, payload));
+        if (payload.acao === 'excluir-conta') return resposta(await excluirConta(db, usuario, payload, env.BUCKET as R2Bucket | undefined));
         if (payload.acao === 'chat-digitando') return resposta(await sinalizarDigitacao(db, usuario, payload));
         if (payload.acao === 'chat-global-enviar') return resposta(await enviarChatGlobal(db, usuario, payload));
         if (payload.acao === 'chat-global-moderar') return resposta(await moderarChatGlobal(db, usuario, payload));
@@ -132,6 +144,6 @@ export async function POST(request: Request) {
         return resposta(await mutar(db, usuario, payload));
     }
     catch (erro) {
-        return falha(erro);
+        return falha(erro, acao);
     }
 }

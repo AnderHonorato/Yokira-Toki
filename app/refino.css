@@ -59,9 +59,6 @@
  body .detail-poster{justify-self:center;margin-inline:auto;width:min(190px,52vw)}
  body .detail-poster img{width:100%;height:auto}
  /* Chat recolhido vira um botão redondo, sem cobrir o conteúdo. */
- .chat-global:not(.chat-global-aberto){width:58px;right:10px;border-radius:50%}
- .chat-global:not(.chat-global-aberto) .chat-global-controle{justify-content:center;padding:0;min-height:56px}
- .chat-global:not(.chat-global-aberto) .chat-global-controle>:nth-child(n+2){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 
 html[data-efeitos=suave] :is(.petalas){display:none}
@@ -114,9 +111,6 @@ body .editorial-card{display:flex;flex-direction:column;justify-content:flex-sta
 @media(min-width:1000px){body .sc-editorial-card:nth-child(3n+1):last-child:not(:first-child){grid-column:span 2}}
 /* Chat recolhido é um botão redondo em qualquer tela. */
 @media(min-width:601px){
- .chat-global:not(.chat-global-aberto){width:58px;right:18px;border-radius:50%;border-right:1px solid var(--border)}
- .chat-global:not(.chat-global-aberto) .chat-global-controle{justify-content:center;padding:0;min-height:56px}
- .chat-global:not(.chat-global-aberto) .chat-global-controle>:nth-child(n+2){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 
 /* Movimento */

@@ -17,7 +17,10 @@ export async function obterAcervo(db: Db, incluirOcultos = false): Promise<{ cat
     const textos = new Map<string, EditorialAdministrativo>(editoriais.map(item => [item.id, { ...item, oculto: false }]));
     for (const item of sobreposicoes) {
         // A mesma validação da escrita mantém os dados persistidos dentro do contrato.
-        const validado = validarAlteracaoAcervo({ tipo: item.tipo, alvoId: item.alvo_id, dados: JSON.parse(item.dados), oculto: !!item.oculto, motivo: 'Leitura do acervo' });
+        // Um registro estragado fica de fora sozinho, em vez de derrubar o acervo inteiro.
+        let validado: ReturnType<typeof validarAlteracaoAcervo>;
+        try { validado = validarAlteracaoAcervo({ tipo: item.tipo, alvoId: item.alvo_id, dados: JSON.parse(item.dados), oculto: !!item.oculto, motivo: 'Leitura do acervo' }); }
+        catch { console.error('ACERVO-03', item.alvo_id); continue; }
         if (validado.tipo === 'titulo') titulos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: titulosOcultos.get(item.alvo_id) ?? false });
         else if (textos.has(item.alvo_id)) textos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: !!item.oculto });
     }

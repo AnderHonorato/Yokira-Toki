@@ -10,7 +10,7 @@ type Missao = { id: string; nome: string; meta: number; pagina: string; conta: (
 const desde = (tabela: string, coluna: string, extra = '') => (eu: string, de: number) => sql`(select count(*) from ${sql.raw(tabela)} where ${sql.raw(coluna)}=${eu} and criado_em>=${de}${sql.raw(extra)})`;
 export const MISSOES: readonly Missao[] = [
  { id: 'episodios', nome: 'Veja 3 episódios', meta: 3, pagina: 'catalogo', conta: desde('episodio_vistos', 'usuario_id') },
- { id: 'chat', nome: 'Mande 5 mensagens no chat', meta: 5, pagina: 'comunidade', conta: desde('chat_mensagens', 'autor_id', ' and oculto=0') },
+ { id: 'chat', nome: 'Mande 5 mensagens no chat', meta: 5, pagina: 'comunidade', conta: (eu, _de, dia) => sql`(select coalesce(sum(total),0) from chat_contagem where usuario_id=${eu} and dia>=${dia})` },
  { id: 'favoritos', nome: 'Favorite 2 animes', meta: 2, pagina: 'catalogo', conta: desde('favoritos', 'usuario_id') },
  { id: 'dias', nome: 'Volte em 4 dias', meta: 4, pagina: 'inicio', conta: (eu, _de, dia) => sql`(select count(*) from presencas where usuario_id=${eu} and dia>=${dia})` },
  { id: 'comentarios', nome: 'Comente 2 episódios', meta: 2, pagina: 'catalogo', conta: desde('comentarios_episodio', 'autor_id') },
@@ -132,7 +132,7 @@ export const lerRetrospectiva: Leitura = async (db, visitante, busca) => {
  const [lista, fatos] = await loteAtomico(db, [
   sql`select titulo_id id,situacao,nota,episodios_vistos vistos from lista where usuario_id=${eu} and ${no('atualizado_em')} limit 1000`,
   sql`select (select count(*) from presencas where usuario_id=${eu} and dia like ${ano + '-%'}) dias,(select count(*) from conquistas_usuario where usuario_id=${eu} and ${no('obtida_em')}) emblemas,
-   (select count(*) from chat_mensagens where autor_id=${eu} and ${no('criado_em')})+(select count(*) from publicacoes where autor_id=${eu} and ${no('criado_em')})
+   (select coalesce(sum(total),0) from chat_contagem where usuario_id=${eu} and dia like ${ano + '-%'})+(select count(*) from publicacoes where autor_id=${eu} and ${no('criado_em')})
     +(select count(*) from respostas where autor_id=${eu} and ${no('criado_em')})+(select count(*) from comentarios_episodio where autor_id=${eu} and ${no('criado_em')}) conversas,
    (select count(*) from jogos where usuario_id=${eu} and ${no('criado_em')}) jogos`,
  ]);

@@ -1,6 +1,8 @@
 import {sql} from 'drizzle-orm';
 import {exigirAtivo,loteAtomico,type Db,type Usuario} from './permissoes';
 import {ativoSocial,garantirPerfil} from './social-base';
+import {exigirIdadeNoChat} from './idade';
+import {conferirEnvio,diaLocal} from './chat-regras';
 import {donoSala,episodioSalaPublico} from './salas-base';
 import {idImagemComunidade,imagemDoUsuario} from './imagens-comunidade';
 import {ErroApi,identificador,texto} from './validacao';
@@ -29,12 +31,14 @@ export async function enviarChatGlobal(db:Db,usuario:Usuario,p:Record<string,unk
   return true;
  };
  if(await existente())return {ok:true,id};
+ await exigirIdadeNoChat(db,usuario);await conferirEnvio(db,usuario,corpo);
  const agora=Date.now();
  const [limite,criada]=await loteAtomico(db,[
   sql`insert into limites(usuario_id,janela,quantidade) select ${usuario.id},${`chat:${Math.floor(agora/10000)}`},1 where ${ativoSocial(usuario.id)}
    on conflict(usuario_id,janela) do update set quantidade=quantidade+1 where quantidade<8 returning quantidade`,
   sql`insert or ignore into chat_mensagens(id,autor_id,corpo,imagem_id,sala_id,criado_em)
-   select ${id},${usuario.id},${corpo},${imagem},${sala},${agora} where changes()>0 and ${valido} returning id`
+   select ${id},${usuario.id},${corpo},${imagem},${sala},${agora} where changes()>0 and ${valido} returning id`,
+  sql`insert into chat_contagem(usuario_id,dia,total) select ${usuario.id},${diaLocal(agora)},1 where changes()>0 on conflict(usuario_id,dia) do update set total=total+1`
  ]);
  if(criada.results.length||await existente())return {ok:true,id};
  const [ativo]=await db.all(sql`select 1 where ${ativoSocial(usuario.id)}`);

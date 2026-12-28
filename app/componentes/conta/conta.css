@@ -30,3 +30,7 @@
 .conta-provedores svg{width:19px;height:19px;flex:none}
 .conta-ou{display:flex;align-items:center;gap:12px;margin:1rem 0;color:var(--dim);font-size:12px}.conta-ou::before,.conta-ou::after{content:'';flex:1;height:1px;background:var(--border)}
 @media(prefers-reduced-motion:reduce){.conta-provedores button{transition:none}}
+
+.conta-turnstile:empty{display:none}
+.conta-humano{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font-size:13px;color:var(--dim)}.conta-humano i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:3px solid color-mix(in srgb,var(--accent) 30%,transparent);border-top-color:var(--accent);animation:conta-gira .7s linear infinite}
+.conta-humano[data-certo=true] i{animation:none;border:0;background:#5ee0a4;color:#08110e}@keyframes conta-gira{to{rotate:360deg}}

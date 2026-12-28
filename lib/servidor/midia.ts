@@ -1,3 +1,4 @@
+import { erroCompleto } from '../erros';
 import { sql } from 'drizzle-orm';
 import { obterAcervo } from './catalogo-administrativo';
 import { equipeAtiva, loteAtomico, type Db, type Usuario } from './permissoes';
@@ -6,8 +7,8 @@ import { intervaloMidia, limitarFluxoMidia, validarEnvioMidia } from './validaca
 
 type Midia = { id: string; chave: string; tipo: 'video' | 'imagem'; mime: string; tamanho: number };
 export function falhaMidia(erro: unknown) {
-    const mensagem = erro instanceof ErroApi ? erro.message : 'Não foi possível concluir o envio ou abrir a mídia. Tente novamente.';
-    if (!(erro instanceof ErroApi)) console.error('yokira_midia_error');
+    const mensagem = erro instanceof ErroApi ? erro.message : erroCompleto('imagem', 3);
+    if (!(erro instanceof ErroApi)) console.error('IMAGEM-03');
     return Response.json({ erro: mensagem, error: mensagem }, {
         status: erro instanceof ErroApi ? erro.status : 500,
         headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }

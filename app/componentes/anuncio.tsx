@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { lerConsentimento } from '@/lib/consentimento';
 import './anuncio.css';
 
 type Props = { cliente: string; bloco: string; rotulo: string };
@@ -18,7 +19,7 @@ export function Anuncio({ cliente, bloco, rotulo }: Props) {
     }
     if (elemento.current && !elemento.current.dataset.adsbygoogleStatus) {
       const janela = window as unknown as { adsbygoogle?: unknown[] };
-      try { (janela.adsbygoogle ||= []).push({}); } catch { /* Bloqueador ou script indisponível. */ }
+      try { const fila = (janela.adsbygoogle ||= []) as unknown[] & { requestNonPersonalizedAds?: number }; fila.requestNonPersonalizedAds = lerConsentimento() === 'todos' ? 0 : 1; fila.push({}); } catch { /* Bloqueador ou script indisponível. */ }
     }
   }, [cliente]);
   return (

@@ -1,13 +1,14 @@
 import {sql} from 'drizzle-orm';
 import {obterAcervo} from './catalogo-administrativo';
-import {exigirAtivo,type Db,type Usuario} from './permissoes';
+import {apagarVencidas,lerRegras,limiteChat} from './chat-regras';
+import {exigirAtivo,podeModerar,type Db,type Usuario} from './permissoes';
 import {ErroApi} from './validacao';
 import {relacaoSql,nomeSeguro} from './social-base';
 import type {AnuncioChat,MensagemChat,PainelChat} from '../chat';
 import {obterConquista,RARIDADES} from '../conquistas';
 import {episodioSalaPublico} from './salas-base';
 
-type Linha={id:string;corpo:string;criadoEm:number;autorId:string;nome:string;handle:string;nivel:number;avatar:string;relacao:MensagemChat['autor']['relacao'];imagemId:string|null;salaId:string|null;tituloId:string|null;participantes:number;trancada:number;encerrada:number;modo:string;disponivel:number;participante:number;moldura:string|null;progresso:number};
+type Linha={id:string;corpo:string;criadoEm:number;autorId:string;nome:string;handle:string;nivel:number;avatar:string;relacao:MensagemChat['autor']['relacao'];imagemId:string|null;salaId:string|null;tituloId:string|null;participantes:number;trancada:number;encerrada:number;modo:string;disponivel:number;participante:number;moldura:string|null;progresso:number;papel:string};
 async function quemDigita(db:Db,id:string){
  const linhas=await db.all<{nome:string;total:number}>(sql`select u.nome,count(*) over() total from chat_digitando d join usuarios u on u.id=d.usuario_id
   where d.ate>${Date.now()} and u.id<>${id} and u.suspenso=0
@@ -17,12 +18,12 @@ async function quemDigita(db:Db,id:string){
 }
 type Premio=Pick<Linha,'autorId'|'nome'|'handle'|'nivel'|'avatar'|'relacao'|'moldura'|'progresso'>&{tipo:string;titulo:string;badgeId:string|null;em:number};
 /** Prêmios revelados nos últimos dois dias, um aviso por pessoa e momento. Quem oculta as conquistas não é anunciado. */
-async function anunciosRecentes(db:Db,id:string):Promise<AnuncioChat[]>{
+async function anunciosRecentes(db:Db,id:string,limite:number):Promise<AnuncioChat[]>{
  const linhas=await db.all<Premio>(sql`select n.tipo,n.titulo,n.badge_id badgeId,n.celebrada_em em,u.id autorId,u.nome,p.handle,p.avatar,
    cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,json_extract(p.visual,'$.moldura') moldura,${relacaoSql(id)}
    from notificacoes n join usuarios u on u.id=n.usuario_id join perfis_sociais p on p.usuario_id=u.id
    left join amizades a on a.usuario_a=min(${id},u.id) and a.usuario_b=max(${id},u.id)
-   where n.celebrada_em>${Date.now()-2*86400000} and u.suspenso=0 and p.mostrar_conquistas=1
+   where n.celebrada_em>${Math.max(limite,Date.now()-2*86400000)} and u.suspenso=0 and p.mostrar_conquistas=1
    and not exists(select 1 from bloqueios_sociais b where (b.autor_id=${id} and b.alvo_id=u.id) or (b.autor_id=u.id and b.alvo_id=${id}))
    order by n.celebrada_em desc limit 200`);
  const grupos=new Map<string,Premio[]>();
@@ -45,9 +46,10 @@ export async function sinalizarDigitacao(db:Db,usuario:Usuario,p:Record<string,u
  return {ok:true};
 }
 /** Cada leitura substitui a janela pública: ocultações e alterações de sala aparecem no próximo ciclo. */
-export async function listarChatGlobal(db:Db,usuario:Usuario|null):Promise<PainelChat>{
- const id=usuario?.id||'';
- const linhas=await db.all<Linha>(sql`select c.id,c.corpo,c.criado_em criadoEm,u.id autorId,u.nome,p.handle,
+export async function listarChatGlobal(db:Db,usuario:Usuario|null,aoApagar?:(chaves:string[])=>void):Promise<PainelChat>{
+ const id=usuario?.id||'',regras=await lerRegras(db),limite=limiteChat(regras);
+ const chaves=await apagarVencidas(db,limite);if(chaves.length)aoApagar?.(chaves);
+ const linhas=await db.all<Linha>(sql`select c.id,c.corpo,c.criado_em criadoEm,u.id autorId,u.nome,u.papel,p.handle,
    cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,json_extract(p.visual,'$.moldura') moldura,p.avatar,${relacaoSql(id)},c.imagem_id imagemId,
    s.id salaId,s.titulo_id tituloId,s.trancada,s.encerrada,s.modo,${episodioSalaPublico()} disponivel,
    exists(select 1 from sala_membros meu where meu.sala_id=s.id and meu.usuario_id=${id} and meu.ativo=1 and meu.expulso=0) participante,
@@ -55,15 +57,17 @@ export async function listarChatGlobal(db:Db,usuario:Usuario|null):Promise<Paine
    from chat_mensagens c join usuarios u on u.id=c.autor_id join perfis_sociais p on p.usuario_id=u.id
    left join amizades a on a.usuario_a=min(${id},u.id) and a.usuario_b=max(${id},u.id)
    left join salas s on s.id=c.sala_id and s.dono_id=u.id
-   where c.oculto=0 and u.suspenso=0 
+   where c.oculto=0 and u.suspenso=0 and c.criado_em>=${limite}
    and not exists(select 1 from bloqueios_sociais b where (b.autor_id=${id} and b.alvo_id=u.id) or (b.autor_id=u.id and b.alvo_id=${id}))
    order by c.criado_em desc,c.id desc limit 60`);
  const catalogo=linhas.some(c=>c.salaId)?(await obterAcervo(db)).catalogo:[];
  const mensagens:MensagemChat[]=linhas.reverse().map(c=>{
   const titulo=catalogo.find(t=>t.id===c.tituloId);
-  return {id:c.id,corpo:c.corpo,criadoEm:c.criadoEm,autor:{id:c.autorId,nome:nomeSeguro(c.nome),handle:c.handle,nivel:c.nivel,relacao:c.relacao,avatar:c.avatar,moldura:c.moldura||'essencial',progresso:Number(c.progresso)},
+  return {id:c.id,corpo:c.corpo,criadoEm:c.criadoEm,autor:{id:c.autorId,nome:nomeSeguro(c.nome),handle:c.handle,nivel:c.nivel,relacao:c.relacao,avatar:c.avatar,moldura:c.moldura||'essencial',progresso:Number(c.progresso),...(['moderador','administrador'].includes(c.papel)?{papel:c.papel}:{})},
    imagem:c.imagemId?`/api/comunidade/imagens/${c.imagemId}`:null,
    sala:c.salaId?{id:c.salaId,titulo:titulo?.nome||'Título indisponível',participantes:c.participantes,capacidade:c.modo==='dupla'?2:12,trancada:!!c.trancada,encerrada:!!c.encerrada||!titulo||!c.disponivel,participante:!!c.participante}:null};
  });
- return {mensagens,servidorEm:Date.now(),anuncios:await anunciosRecentes(db,id),digitando:await quemDigita(db,id)};
+ const {palavras:_,...publicas}=regras;void _;
+ const [[presentes],anuncios,digitando]=await Promise.all([db.all<{n:number}>(sql`select count(*) n from presencas where dia=${new Date(Date.now()-10800000).toISOString().slice(0,10)}`),anunciosRecentes(db,id,limite),quemDigita(db,id)]);
+ return {mensagens,servidorEm:Date.now(),regras:publicas,equipe:!!usuario&&podeModerar(usuario),hoje:Number(presentes?.n||0),anuncios,digitando};
 }

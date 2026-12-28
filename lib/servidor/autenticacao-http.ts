@@ -1,6 +1,7 @@
 import { configuracaoAutenticacao, obterAutenticacao, provedoresAtivos } from './autenticacao';
 import { ehProvedor, retornoSeguro } from '../provedores';
 import { lerEntrada, limitarAutenticacao, validarCredenciais } from './autenticacao-entrada';
+import { conferirCaptcha } from './captcha';
 import { ErroApi } from './validacao';
 
 const mensagens: Record<string, string> = {
@@ -56,6 +57,7 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
             if (request.headers.get('origin') !== origem || request.headers.get('sec-fetch-site') === 'cross-site')
                 throw new ErroApi('Origem não permitida.', 403);
             const entrada = await lerEntrada(request);
+            if (!caminho.endsWith('/sign-out')) await conferirCaptcha((entrada as Record<string, unknown> | null)?.captcha, request.headers.get('cf-connecting-ip') || undefined);
             const dados = caminho.endsWith('/sign-out') ? {} : validarCredenciais(entrada, caminho.includes('/sign-up/'));
             await limitarAutenticacao(request, 'email' in dados && typeof dados.email === 'string' ? dados.email : undefined);
             encaminhada = new Request(request.url, { method: 'POST', headers: request.headers, body: JSON.stringify(dados) });

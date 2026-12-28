@@ -1,4 +1,5 @@
 'use client';
+import { confirmar } from '@/lib/confirmar';
 
 import {useEffect,useRef,useState} from 'react';
 import {situacoesColecao,type ItemColecao,type SituacaoColecao} from '@/lib/colecao';
@@ -70,7 +71,7 @@ export default function Colecao({catalogo,estado,usuario,idioma,editarId,notific
   finally{trava.current=false;setOcupado(null);}
  }
  async function remover(titulo:Titulo){
-  if(trava.current)return;
+  if(trava.current||!await confirmar({titulo:`Tirar “${titulo.nome}” da sua lista?`,texto:'Sua nota e os episódios marcados também saem.',acao:'Tirar',perigo:true}))return;
   trava.current=true;setOcupado(titulo.id);
   try{await enviar({acao:'lista',tituloId:titulo.id,adicionado:false});notificar(texto.removido);}
   catch(e){notificar(e instanceof Error?e.message:texto.erroRemover);}

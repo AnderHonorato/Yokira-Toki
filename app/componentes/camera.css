@@ -1,0 +1,13 @@
+.camera{width:min(430px,100vw - 24px);max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 30px 90px #000a}
+.camera::backdrop{background:#04060cc9;backdrop-filter:blur(6px)}
+.camera header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.camera h2{margin:0;font:500 20px var(--serif)}
+.camera header button{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--card)}
+.camera-pedido{display:grid;gap:12px;justify-items:center;padding:8px 6px;text-align:center}.camera-pedido p{margin:0;font-size:14px;line-height:1.6;color:var(--dim)}
+.camera-pedido>span{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--accent) 36%,transparent)}
+.camera-pedido .button{width:100%;justify-content:center;min-height:46px;border-radius:13px}.camera p.camera-erro{color:#ff9aa9}
+.camera-visor{position:relative;aspect-ratio:1;width:min(100%,56dvh);margin:0 auto 14px;border-radius:50%;overflow:hidden;background:#05070d}
+.camera-visor video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camera-visor i{position:absolute;inset:0;border-radius:50%;border:4px solid var(--accent);box-shadow:inset 0 0 40px color-mix(in srgb,var(--accent) 50%,transparent)}
+.camera>.button{width:100%;justify-content:center;min-height:48px;border-radius:14px}
+.idade-passo{display:grid;gap:12px;justify-items:center;text-align:center}.idade-passo b{font:500 19px var(--serif)}.idade-passo small{color:var(--dim)}
+@media(prefers-reduced-motion:no-preference){.camera[open]{animation:conf-entra .5s cubic-bezier(.2,1.4,.35,1)}.camera-pedido>span{animation:camera-pulsa 2.2s ease-in-out infinite}.camera-visor i{animation:camera-pulsa 1.8s ease-in-out infinite}@keyframes camera-pulsa{50%{transform:scale(1.05)}}}
