@@ -7,13 +7,13 @@ import { FORMATOS, LIMITES_AVISO, TONS, soAdministrador, type ComunicadoAdmin, t
 import { origemNotificacao } from '@/lib/notificacoes';
 import { PAGINAS, lerDestino, montarDestino } from '@/lib/site-config';
 import { semAcento } from '../catalogo';
-import { FaixaVisual, JanelaVisual } from '../faixa-comunicado';
+import { FaixaVisual, ICONES_TOM, JanelaVisual } from '../faixa-comunicado';
 import EscolhaImagem from './escolha-imagem';
 import type { PropsAdmin } from './tipos';
 import './comunicados.css';
 
 type Form = { id: string; titulo: string; corpo: string; formato: Formato; tom: Tom; publico: ComunicadoAdmin['publico']; handle: string; destino: string; rotulo: string; imagem: string; inicio: string; fim: string; repetir: boolean; inicioEm: number | null };
-const ICONES = { faixa: PanelTop, janela: SquareStack, sino: Bell }, TOM = { info: Info, festa: PartyPopper, atencao: TriangleAlert };
+const ICONES = { faixa: PanelTop, janela: SquareStack, sino: Bell }, TOM = ICONES_TOM;
 const GRUPOS: Record<SituacaoComunicado, string> = { ativo: 'No ar', agendado: 'Agendados', encerrado: 'Encerrados' };
 const VAZIO: Record<SituacaoComunicado, string> = { ativo: 'Nenhum aviso no ar.', agendado: 'Nada agendado.', encerrado: 'Nenhum aviso encerrado.' };
 const NOVO: Form = { id: '', titulo: '', corpo: '', formato: 'faixa', tom: 'info', publico: 'todos', handle: '', destino: '', rotulo: '', imagem: '', inicio: '', fim: '', repetir: false, inicioEm: null };
@@ -94,15 +94,16 @@ function Formulario({ inicial, administrador, catalogo, voltar, pronto }: { inic
    {!sino && <fieldset><legend>Tom</legend><div className="cm-opcoes">{(Object.keys(TONS) as Tom[]).map(x => { const Icone = TOM[x]; return <button type="button" key={x} data-tom={x} aria-pressed={f.tom === x} onClick={() => mudar({ tom: x })}><Icone size={18}/>{TONS[x]}</button>; })}</div></fieldset>}
    <label><span>Título<small aria-hidden="true">{f.titulo.length}/{LIMITES_AVISO.titulo}</small></span><input value={f.titulo} maxLength={LIMITES_AVISO.titulo} onChange={e => mudar({ titulo: e.target.value })}/></label>
    <label><span>Texto<small aria-hidden="true">{f.corpo.length}/{LIMITES_AVISO.corpo}</small></span><textarea rows={3} value={f.corpo} maxLength={LIMITES_AVISO.corpo} onChange={e => mudar({ corpo: e.target.value })}/></label>
+   {f.formato === 'faixa' && <p className="se-nota">Fica no topo até você encerrar ou o prazo acabar. Com mais de uma faixa, elas se revezam sozinhas.</p>}
    {f.formato === 'janela' && <EscolhaImagem vazio valor={f.imagem} catalogo={catalogo} mudar={imagem => mudar({ imagem })}/>}
    <div className="cm-dupla"><label><span>{sino ? 'Ao tocar, abre' : 'Botão abre'}</span><Seletor value={escolha} onChange={e => mudar({ destino: e.target.value ? montarDestino(e.target.value) : '' })}><option value="">{sino ? 'O perfil' : 'Sem botão'}</option>{Object.entries(PAGINAS).filter(([id]) => abre(montarDestino(id))).map(([id, p]) => <option key={id} value={id}>{p.nome}</option>)}{abre(montarDestino('titulo', { id: '1' })) && <option value="titulo">Um anime…</option>}{destino && !Object.hasOwn(PAGINAS, destino.pagina) && destino.pagina !== 'titulo' && <option value={destino.pagina}>Endereço atual</option>}</Seletor></label>
     {!sino && f.destino && <label><span>Texto do botão</span><input value={f.rotulo} maxLength={LIMITES_AVISO.rotulo} placeholder="Ver" onChange={e => mudar({ rotulo: e.target.value })}/></label>}</div>
    {escolha === 'titulo' && <div className="cm-anime"><label className="cm-busca"><span className="sr-only">Buscar anime</span><Search size={16} aria-hidden="true"/><input type="search" value={busca} placeholder={titulo?.nome || 'Nome do anime'} onChange={e => setBusca(e.target.value)}/></label>{achados.map(t => <button type="button" key={t.id} onClick={() => { mudar({ destino: montarDestino('titulo', { id: t.id }) }); setBusca(''); }}><img src={t.poster} alt=""/>{t.nome}</button>)}</div>}
    <div className="cm-dupla"><div><label className="chave"><input type="checkbox" role="switch" checked={agendar} onChange={e => setAgendar(e.target.checked)}/>Agendar início</label>{agendar && <label><span className="sr-only">Começa em</span><input type="datetime-local" value={f.inicio} onChange={e => mudar({ inicio: e.target.value })}/></label>}</div>
     <div><label className="chave"><input type="checkbox" role="switch" checked={terminar} onChange={e => setTerminar(e.target.checked)}/>Tem hora para acabar</label>{terminar && <label><span className="sr-only">Acaba em</span><input type="datetime-local" value={f.fim} onChange={e => mudar({ fim: e.target.value })}/></label>}</div></div>
-   {f.id && !sino && <label className="chave"><input type="checkbox" role="switch" checked={f.repetir} onChange={e => mudar({ repetir: e.target.checked })}/>Mostrar de novo para quem fechou</label>}
+   {f.id && f.formato === 'janela' && <label className="chave"><input type="checkbox" role="switch" checked={f.repetir} onChange={e => mudar({ repetir: e.target.checked })}/>Mostrar de novo para quem fechou</label>}
   </div>
-  <aside className="cm-previa" aria-label="Prévia"><div inert>{f.formato === 'faixa' ? <><FaixaVisual comunicado={visual} fechar={nada} ir={nada}/><div className="cm-pagina"><i/><i/><i/></div></> : f.formato === 'janela' ? <div className="aviso-janela cm-janela"><JanelaVisual comunicado={visual} fechar={nada} ir={nada}/></div> : <div className="cm-sino"><span className="cm-icone"><Bell size={19}/></span><p><b>{visual.titulo}</b>{f.corpo || visual.titulo}<small>agora</small></p></div>}</div></aside></div>
+  <aside className="cm-previa" aria-label="Prévia"><div inert>{f.formato === 'faixa' ? <><FaixaVisual comunicado={visual} ir={nada}/><div className="cm-pagina"><i/><i/><i/></div></> : f.formato === 'janela' ? <div className="aviso-janela cm-janela"><JanelaVisual comunicado={visual} fechar={nada} ir={nada}/></div> : <div className="cm-sino"><span className="cm-icone"><Bell size={19}/></span><p><b>{visual.titulo}</b>{f.corpo || visual.titulo}<small>agora</small></p></div>}</div></aside></div>
   <div className="cm-barra">{erro && <p role="alert">{erro}</p>}{(sujo || !f.id || agendar !== !!inicial.inicio || terminar !== !!inicial.fim) && <button className="button button-primary" disabled={enviando}><Send size={16}/>{enviando ? 'Enviando…' : f.id ? 'Salvar' : agendar ? 'Agendar' : 'Publicar'}</button>}</div>
  </form>;
 }

@@ -29,8 +29,7 @@
 .chat-msg-opcoes{position:relative;flex:none;align-self:center}.chat-msg-opcoes>button{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--dim);opacity:0;transition:opacity .2s,background .2s}
 .chat-msg:hover .chat-msg-opcoes>button,.chat-msg-opcoes>button:focus-visible,.chat-msg-opcoes[data-aberto=true]>button{opacity:1}.chat-msg-opcoes>button:hover{background:var(--card)}
 @media(hover:none){.chat-msg-opcoes>button{opacity:.5}}
-.chat-msg-menu{position:absolute;z-index:5;bottom:calc(100% + 4px);right:0;display:grid;gap:2px;width:212px;padding:7px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 18px 44px #0009;transform-origin:100% 100%}
-.chat-msg:nth-child(-n+5) .chat-msg-menu{bottom:auto;top:calc(100% + 4px);transform-origin:100% 0}
+.chat-msg-menu{position:fixed;z-index:1001;inset:auto;margin:0;overflow:visible;color:var(--text);display:grid;gap:2px;width:212px;padding:7px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 18px 44px #0009;transform-origin:100% 100%}
 .chat-msg-menu>button,.chat-msg-menu>span:not(.chat-msg-tempos){display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;font-size:13px;text-align:left}.chat-msg-menu>button{color:#ff8a9b}.chat-msg-menu>button:hover{background:color-mix(in srgb,#ff6b81 14%,transparent)}.chat-msg-menu>span{color:var(--dim)}
 .chat-msg-tempos{display:grid;grid-template-columns:1fr 1fr;gap:5px}.chat-msg-tempos button{min-height:36px;border-radius:10px;background:var(--card);color:var(--text);font-size:12px}
 .chat-digitando{display:flex;align-items:center;gap:8px;flex:none;height:26px;padding:0 16px;overflow:hidden;color:var(--dim);font-size:12px;opacity:0;transition:opacity .25s}

@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Ban, MicOff, MoreHorizontal, ShieldCheck, Trash2 } from 'lucide-react';
 import type { MensagemChat } from '../../lib/chat';
 import CartaoPerfil, { AvatarComunidade } from './cartao-perfil';
@@ -30,10 +30,20 @@ export default function ChatGlobalMensagem({ mensagem: m, continua, ultima, equi
 function Opcoes({ propria, equipe, nome, moderar }: { propria: boolean; equipe: boolean; nome: string; moderar: (c: ComandoChat) => void }) {
  const [aberto, setAberto] = useState(false), caixa = useRef<HTMLSpanElement>(null);
  useEffect(() => { if (!aberto) return; const fora = (e: PointerEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); }; document.addEventListener('pointerdown', fora); return () => document.removeEventListener('pointerdown', fora); }, [aberto]);
+ const menu = useRef<HTMLSpanElement>(null), [lugar, setLugar] = useState<CSSProperties>({ visibility: 'hidden' });
+ // Na camada mais alta do navegador, nenhuma mensagem animada passa por cima.
+ useLayoutEffect(() => {
+  const m = menu.current; if (!aberto || !m) return;
+  if (!m.matches(':popover-open')) m.showPopover?.();
+  const b = caixa.current!.getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.visualViewport?.height || innerHeight, a = m.offsetHeight, l = m.offsetWidth, embaixo = b.bottom + 6 + a <= H - 8;
+  setLugar({ left: Math.max(8, Math.min(propria ? b.right - l : b.left, W - l - 8)), top: Math.max(8, embaixo ? b.bottom + 6 : b.top - a - 6), transformOrigin: `${propria ? '100%' : '0'} ${embaixo ? '0' : '100%'}` });
+  const sair = () => setAberto(false); addEventListener('scroll', sair, true); addEventListener('resize', sair);
+  return () => { removeEventListener('scroll', sair, true); removeEventListener('resize', sair); };
+ }, [aberto, propria]);
  const agir = (c: ComandoChat) => { setAberto(false); moderar(c); };
  return <span className="chat-msg-opcoes" ref={caixa} data-aberto={aberto} onKeyDown={e => { if (aberto && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAberto(false); } }}>
   <button type="button" aria-expanded={aberto} aria-label={propria ? 'Opções da sua mensagem' : `Moderar ${nome}`} onClick={() => setAberto(v => !v)}><MoreHorizontal size={18}/></button>
-  {aberto && <span className="chat-msg-menu" ref={el => el?.scrollIntoView({ block: 'nearest' })}><button type="button" onClick={() => agir({ tipo: 'apagar' })}><Trash2 size={16}/>Apagar</button>
+  {aberto && <span className="chat-msg-menu" popover="manual" ref={menu} style={lugar}><button type="button" onClick={() => agir({ tipo: 'apagar' })}><Trash2 size={16}/>Apagar</button>
    {equipe && <><button type="button" onClick={() => agir({ tipo: 'apagar-pessoa' })}><Ban size={16}/>Apagar tudo da pessoa</button><span><MicOff size={16}/>Silenciar</span><span className="chat-msg-tempos">{SILENCIOS.map(([minutos, rotulo]) => <button type="button" key={minutos} onClick={() => agir({ tipo: 'silenciar', minutos })}>{rotulo}</button>)}</span></>}</span>}
  </span>;
 }

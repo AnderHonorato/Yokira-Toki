@@ -42,7 +42,7 @@ export const conquistas: readonly ConquistaDefinicao[] = [
   ['chat-10', 10, 'Puxando papo'], ['chat-100', 100, 'Sempre online'], ['chat-500', 500, 'Voz do Yokira']]),
  ...familia('votos', 'dragao', '#e7a7ce', 'votos', vezes('Vote 1 vez.', n => `Participe de ${n} votações.`), [
   ['primeiro-voto', 1, 'Primeiro voto'], ['voz-ativa', 10, 'Voz ativa'], ['voto-50', 50, 'Decisivo']]),
- ...familia('jogos', 'oni', '#ff9c74', 'jogosConcluidos', n => `Conclua ${n} partidas.`, [
+ ...familia('jogos', 'oni', '#ff9c74', 'jogosConcluidos', vezes('Conclua 1 partida.', n => `Conclua ${n} partidas.`), [
   ['primeiro-jogo', 1, 'Primeiro desafio', 'jogos'], ['dez-desafios', 10, 'Espírito de desafio'], ['jogos-50', 50, 'Veterano de arena'], ['jogos-200', 200, 'Invencível']]),
  ...familia('vitorias', 'oni', '#ffd479', 'vitorias', vezes('Vença 1 adivinhação.', n => `Vença ${n} adivinhações.`), [
   ['primeira-vitoria', 1, 'Primeira vitória'], ['cinco-vitorias', 5, 'Chama'], ['vitoria-25', 25, 'Mestre do palpite'], ['vitoria-100', 100, 'Vidente']]),

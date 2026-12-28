@@ -16,10 +16,11 @@ const colunas = sql`c.id,c.titulo,c.corpo,c.formato,c.tom,c.publico,c.destino,c.
 const vigente = (agora: number) => sql`c.ativo=1 and c.inicio_em<=${agora} and (c.fim_em is null or c.fim_em>${agora})`;
 const descricaoSino = (c: Pick<Linha, 'corpo' | 'titulo'>) => c.corpo || c.titulo;
 
-/** O que a pessoa ainda não fechou. O sino agendado chega aqui, na primeira visita depois da hora marcada. */
+/** As faixas no ar e as janelas que a pessoa ainda não fechou. O sino agendado chega aqui, na primeira visita depois da hora marcada. */
 export async function listarVigentes(db: Db, usuario: Usuario | null, agora = Date.now()): Promise<ComunicadoVigente[]> {
  const id = usuario?.id || '', linhas = await db.all<Linha & { feito: number; visto: number }>(sql`select ${colunas},case when c.formato='sino'
    then exists(select 1 from avisos a where a.usuario_id=${id} and a.evento='comunicado:'||c.id)
+   when c.formato='faixa' then 0
    else exists(select 1 from comunicados_vistos v where v.comunicado_id=c.id and v.usuario_id=${id} and v.fechado_em is not null) end feito,
    exists(select 1 from comunicados_vistos v where v.comunicado_id=c.id and v.usuario_id=${id}) visto
   from comunicados c where ${vigente(agora)} and (c.publico='todos' or (${id}<>'' and c.publico in ('logados',${'pessoa:' + id}))) order by c.inicio_em desc limit 40`);

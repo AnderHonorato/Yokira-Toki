@@ -1,13 +1,13 @@
 import type { RaridadeConquista } from './conquistas';
 
-export type TipoRecompensaPerfil = 'capa' | 'moldura' | 'aura' | 'tema';
-export type VisualPerfil = { capa: string; moldura: string; aura: string; tema?: string };
+export type TipoRecompensaPerfil = 'capa' | 'borda' | 'moldura' | 'aura' | 'tema';
+export type VisualPerfil = { capa: string; moldura: string; aura: string; tema?: string; borda?: string };
 export type RecompensaPerfil = {
  id: string; tipo: TipoRecompensaPerfil; nome: string; descricao: string;
  raridade: RaridadeConquista; conquista?: string; nivel?: number; imagem?: string; cores?: [string, string];
 };
 export type ItemInventarioPerfil = RecompensaPerfil & { liberada: boolean };
-export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa', tema: 'nivel' };
+export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa', tema: 'nivel', borda: 'nenhuma' };
 const arte = (nome: string) => `/arte/cenarios/${nome}.webp`;
 export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'origem',tipo:'capa',nome:'Obsidiana',descricao:'A identidade escura do Yokira.',raridade:'comum'},
@@ -16,6 +16,16 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'neon',tipo:'capa',nome:'Metrópole neon',descricao:'Desbloqueie Sua voz na comunidade.',raridade:'rara',conquista:'primeira-publicacao',imagem:arte('02-metropole-chuva')},
  {id:'astral',tipo:'capa',nome:'Observatório astral',descricao:'Alcance o nível 20.',raridade:'epica',nivel:20,imagem:arte('08-observatorio-astral')},
  {id:'amanhecer',tipo:'capa',nome:'Dragões do amanhecer',descricao:'Desbloqueie Presença lendária.',raridade:'lendaria',conquista:'presenca-lendaria',imagem:arte('10-dragoes-do-amanhecer')},
+ {id:'nenhuma',tipo:'borda',nome:'Sem borda',descricao:'A capa livre.',raridade:'comum'},
+ {id:'fio',tipo:'borda',nome:'Fio de prata',descricao:'Alcance o nível 2.',raridade:'comum',nivel:2},
+ {id:'sakura',tipo:'borda',nome:'Jardim de sakura',descricao:'Desbloqueie Primeiro vínculo.',raridade:'rara',conquista:'primeiro-vinculo'},
+ {id:'gelo',tipo:'borda',nome:'Gelo eterno',descricao:'Alcance o nível 12.',raridade:'rara',nivel:12},
+ {id:'samurai',tipo:'borda',nome:'Lâmina rubra',descricao:'Desbloqueie Primeiro desafio.',raridade:'rara',conquista:'primeiro-jogo'},
+ {id:'ametista',tipo:'borda',nome:'Gruta de ametista',descricao:'Alcance o nível 25.',raridade:'epica',nivel:25},
+ {id:'dragao',tipo:'borda',nome:'Garras de jade',descricao:'Alcance o nível 40.',raridade:'epica',nivel:40},
+ {id:'imperial',tipo:'borda',nome:'Coroa imperial',descricao:'Desbloqueie Presença lendária.',raridade:'lendaria',conquista:'presenca-lendaria'},
+ {id:'cosmos',tipo:'borda',nome:'Estrela cadente',descricao:'Alcance o nível 80.',raridade:'lendaria',nivel:80},
+ {id:'infinita',tipo:'borda',nome:'Asas do infinito',descricao:'Alcance o nível 150.',raridade:'mitica',nivel:150},
  {id:'essencial',tipo:'moldura',nome:'Essencial',descricao:'Acabamento original do perfil.',raridade:'comum'},
  {id:'cristal',tipo:'moldura',nome:'Cristal',descricao:'Alcance o nível 5.',raridade:'comum',nivel:5},
  {id:'ametista',tipo:'moldura',nome:'Ametista',descricao:'Alcance o nível 10.',raridade:'rara',nivel:10},
@@ -45,7 +55,7 @@ export function recompensaPerfil(tipo: TipoRecompensaPerfil, id: string) {
 /** Fallback de apresentação; a autorização para equipar pertence ao servidor. */
 export function visualDoPerfil(perfil: { visual?: VisualPerfil; banner?: string }): VisualPerfil {
  const entrada=perfil.visual || {...visualPerfilPadrao,capa:perfil.banner?'pessoal':'origem'};
- return Object.fromEntries((['capa','moldura','aura','tema'] as const).map(tipo=>[tipo,entrada[tipo]&&recompensaPerfil(tipo,entrada[tipo])?entrada[tipo]:visualPerfilPadrao[tipo]])) as VisualPerfil;
+ return Object.fromEntries((['capa','moldura','aura','tema','borda'] as const).map(tipo=>[tipo,entrada[tipo]&&recompensaPerfil(tipo,entrada[tipo])?entrada[tipo]:visualPerfilPadrao[tipo]])) as VisualPerfil;
 }
 /** Cores do tema escolhido; sem tema próprio, valem as do nível. */
 export function coresTema(id?: string) {

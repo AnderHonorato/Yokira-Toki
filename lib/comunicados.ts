@@ -1,7 +1,7 @@
 /** Avisos da equipe, do jeito que o site e a administração recebem. */
 export const FORMATOS = { faixa: 'Faixa no topo', janela: 'Janela', sino: 'Sino' } as const;
 export type Formato = keyof typeof FORMATOS;
-export const TONS = { info: 'Informação', festa: 'Festa', atencao: 'Atenção' } as const;
+export const TONS = { info: 'Informação', festa: 'Festa', atencao: 'Atenção', sakura: 'Sakura', ouro: 'Ouro', jade: 'Jade' } as const;
 export type Tom = keyof typeof TONS;
 export type Comunicado = { id: string; titulo: string; corpo: string; formato: Formato; tom: Tom; destino: string; rotulo: string; imagem: string };
 /** `visto`: esta conta já foi contada. */

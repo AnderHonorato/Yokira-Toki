@@ -4,14 +4,14 @@ import {ErroApi} from './validacao';
 import {ativoSocial} from './social-base';
 import type {Db} from './permissoes';
 
-const tipos=['capa','moldura','aura','tema'] as const;
+const tipos=['capa','moldura','aura','tema','borda'] as const;
 export function validarVisualPerfil(valor:unknown):VisualPerfil{
  if(!valor||typeof valor!=='object'||Array.isArray(valor)
   ||Object.keys(valor).some(k=>!tipos.includes(k as typeof tipos[number]))
   ||tipos.some(tipo=>{const item=(valor as VisualPerfil)[tipo];
-   // Perfis salvos antes dos temas não têm essa chave.
-   return !Object.hasOwn(valor,tipo)?tipo!=='tema':typeof item!=='string'||item.length>30||!recompensaPerfil(tipo,item);}))
-  throw new ErroApi('Escolha capa, moldura, aura e tema válidos.');
+   // Perfis salvos antes dos temas e das bordas não têm essas chaves.
+   return !Object.hasOwn(valor,tipo)?tipo!=='tema'&&tipo!=='borda':typeof item!=='string'||item.length>30||!recompensaPerfil(tipo,item);}))
+  throw new ErroApi('Escolha capa, borda, moldura, aura e tema válidos.');
  return {...visualPerfilPadrao,...valor};
 }
 const imagemPessoal=(id:string,banner:SQL)=>sql`exists(select 1 from chat_imagens where usuario_id=${id}

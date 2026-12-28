@@ -32,3 +32,14 @@
 .perfil-vitrine-anel{margin:48px 34px 34px 42px}.perfil-vitrine-anel .anel-nivel{--a-tam:92px!important}
 .perfil-vitrine .perfil-vitrine-nome{grid-column:1/-1;grid-row:2;padding:0 6px}.perfil-vitrine-nivel{justify-self:end;align-self:center;margin:34px 10px 0 0}
 .perfil-vitrine .perfil-vitrine-acoes{grid-column:1/-1;padding:10px 6px 0}}
+
+/* A capa fica limpa: nenhuma luz por cima da imagem, só um degradê curto no pé. */
+.perfil-vitrine-quadro{position:relative}
+.perfil-vitrine-quadro:not([data-borda=nenhuma]){margin:16px 16px 0}
+.perfil-vitrine-quadro:not([data-borda=nenhuma]) .perfil-vitrine-capa{border-radius:3px}
+.perfil-vitrine .perfil-vitrine-capa>img{opacity:1}
+.perfil-vitrine .perfil-vitrine-capa::after{background:linear-gradient(180deg,transparent 58%,color-mix(in srgb,var(--bg) 88%,transparent))}
+.perfil-vitrine-quadro:not([data-borda=nenhuma]) .perfil-vitrine-capa::after{background:linear-gradient(180deg,transparent 70%,color-mix(in srgb,var(--bg) 45%,transparent))}
+.perfil-vitrine .perfil-vitrine-corpo{z-index:2}.perfil-vitrine:has(.borda-capa) .perfil-vitrine-faixa{inset:28px 30px auto}
+@media(max-width:600px){.perfil-vitrine .perfil-vitrine-capa{height:clamp(120px,34vw,150px)}.perfil-vitrine-quadro:not([data-borda=nenhuma]){margin:13px 13px 0}.perfil-vitrine .borda-capa{--b-canto:38px!important}.perfil-vitrine:has(.borda-capa) .perfil-vitrine-faixa{inset:22px 24px auto}}
+@media(max-width:600px){.perfil-vitrine .perfil-vitrine-detalhes{padding:0 6px}}

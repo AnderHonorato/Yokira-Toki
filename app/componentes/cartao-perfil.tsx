@@ -33,10 +33,12 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
  const {referencia:movimentoRef,ativo:movimentoAtivo}=useMovimentoVisivel<HTMLDivElement>(aberto);
  const [posicao, setPosicao] = useState({left:8,top:8}), id = useId();
  const gatilho = useRef<HTMLButtonElement>(null), cartao = useRef<HTMLDivElement>(null), timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+ // Aberto pelo toque, o cartão só sai ao tocar fora, fechar ou levar o foco embora: a página se mexer embaixo do dedo não conta.
+ const fixo = useRef(false);
  const vivo = useRef(true), pedido = useRef(0);
  const cancelar = () => { if (timer.current) clearTimeout(timer.current); };
  const abrir = () => { cancelar(); if(!aberto){setPerfil(null);setErro('');}setAberto(true); };
- const fecharDepois = () => { cancelar(); timer.current = setTimeout(() => setAberto(false), 200); };
+ const fecharDepois = () => { cancelar(); if (fixo.current) return; timer.current = setTimeout(() => setAberto(false), 200); };
  const carregar = useCallback(async () => {
   const atual = ++pedido.current;
   try { const r = await requisicaoSocial<{perfil:Cartao}>({acao:'cartao-perfil',usuarioId:pessoa.id}); if (vivo.current && atual === pedido.current) {setPerfil(r.perfil);setErro('');}
@@ -44,7 +46,7 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
   catch(e) { if (vivo.current && atual === pedido.current) {setPerfil(null);setErro(e instanceof Error ? e.message : 'Não foi possível abrir o cartão.');} }
  }, [pessoa.id]);
  useEffect(() => { vivo.current = true; return () => {vivo.current=false;cancelar();}; }, []);
- useEffect(() => { if (aberto) queueMicrotask(() => {if(vivo.current)void carregar();}); }, [aberto, carregar]);
+ useEffect(() => { if (!aberto) fixo.current=false; else queueMicrotask(() => {if(vivo.current)void carregar();}); }, [aberto, carregar]);
  const posicionar = useCallback(() => {
   const rect = gatilho.current?.getBoundingClientRect(); if (!rect) return;
   const largura = Math.min(340, window.innerWidth - 16), altura = cartao.current?.offsetHeight || 400;
@@ -61,15 +63,15 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
  }, [aberto,posicionar]);
  const atual = perfil || pessoa,visual=visualDoPerfil(perfil||{});
  const capa=perfil?.acessivel?(visual.capa==='pessoal'?perfil.banner:recompensaPerfil('capa',visual.capa)?.imagem):'';
- const vincularCartao=(el:HTMLDivElement|null)=>{cartao.current=el;movimentoRef.current=el;};
+ const vincularCartao=(el:HTMLDivElement|null)=>{cartao.current=el;movimentoRef.current=el;if(el?.showPopover&&!el.matches(':popover-open'))el.showPopover();};
  return <span className="cartao-perfil-ancora" onMouseEnter={abrir} onMouseLeave={fecharDepois}>
   <button type="button" ref={gatilho} className="cartao-perfil-gatilho" aria-label={`Ver perfil de ${pessoa.nome}`} aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? id : undefined}
-   onFocus={abrir} onBlur={e => {if (!cartao.current?.contains(e.relatedTarget as Node)) fecharDepois();}} onClick={abrir}
+   onFocus={abrir} onBlur={e => {if (e.relatedTarget && !cartao.current?.contains(e.relatedTarget as Node)) {fixo.current=false;fecharDepois();}}} onClick={() => {fixo.current=true;abrir();}}
    onKeyDown={e => {if(e.key==='Escape'){e.stopPropagation();cancelar();setAberto(false);}if(aberto && (e.key==='ArrowDown' || (e.key==='Tab' && !e.shiftKey))){e.preventDefault();cartao.current?.querySelector<HTMLButtonElement>('button')?.focus();}}}>
    {children || <><AvatarComunidade nome={pessoa.nome} avatar={pessoa.avatar} pequeno/><span>{pessoa.nome}</span></>}
   </button>
-  {aberto && createPortal(<div id={id} ref={vincularCartao} data-moldura={visual.moldura} data-aura={visual.aura} data-animado={movimentoAtivo} role="dialog" aria-label={`Perfil de ${pessoa.nome}`} className="cartao-perfil social-painel" style={{...posicao,...coresTema(visual.tema)}}
-   onMouseEnter={cancelar} onMouseLeave={fecharDepois} onFocus={cancelar} onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget !== gatilho.current) fecharDepois();}}
+  {aberto && createPortal(<div id={id} ref={vincularCartao} popover="manual" data-moldura={visual.moldura} data-aura={visual.aura} data-animado={movimentoAtivo} role="dialog" aria-label={`Perfil de ${pessoa.nome}`} className="cartao-perfil social-painel" style={{...posicao,...coresTema(visual.tema)}}
+   onMouseEnter={cancelar} onMouseLeave={fecharDepois} onFocus={cancelar} onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && e.relatedTarget !== gatilho.current) {fixo.current=false;fecharDepois();}}}
    onKeyDown={e => {if(e.key==='Escape'){e.stopPropagation();gatilho.current?.focus();cancelar();setAberto(false);}if(e.key==='Tab' && e.shiftKey && e.target===cartao.current?.querySelector('button')){e.preventDefault();gatilho.current?.focus();}}}>
    <div className="cartao-perfil-capa" aria-hidden="true">{capa&&<img src={capa} alt=""/>}<span/></div>
    <button type="button" className="cartao-perfil-fechar" aria-label="Fechar cartão de perfil" onClick={() => {gatilho.current?.focus();cancelar();setAberto(false);}}>Fechar</button>

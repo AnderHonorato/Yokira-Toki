@@ -3,6 +3,7 @@ import {useState,type CSSProperties,type ReactNode} from 'react';
 import {LockKeyhole,ShieldCheck} from 'lucide-react';
 import type {PerfilSocial} from '@/lib/social';
 import {AnelNivel} from './moldura-perfil';
+import {BordaCapa} from './borda-capa';
 import {abrirEmblema} from '@/lib/emblemas';
 import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
 import {AvatarComunidade,AtividadeComunidade} from './cartao-perfil';
@@ -20,11 +21,11 @@ export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:
  const estilo=coresTema(visual.tema)||{'--perfil-cor':faixa.cor,'--perfil-apoio':faixa.apoio} as CSSProperties;
  return <section ref={referencia} className="perfil-vitrine" aria-label={previa?'Prévia do perfil':`Perfil de ${perfil.nome}`} style={estilo}
   data-capa={visual.capa} data-tema={visual.tema} data-aura={visual.aura} data-animado={ativo}>
-  <div className="perfil-vitrine-capa" aria-hidden="true">
+  <div className="perfil-vitrine-quadro" data-borda={visual.borda} aria-hidden="true"><div className="perfil-vitrine-capa" data-imagem={!!imagem&&falhou!==imagem}>
    {imagem&&falhou!==imagem&&<img src={imagem} alt="" decoding="async" onError={()=>setFalhou(imagem)}/>}
-   <span className="perfil-vitrine-grade"/><span className="perfil-vitrine-aurora"/>
+   {!(imagem&&falhou!==imagem)&&<><span className="perfil-vitrine-grade"/><span className="perfil-vitrine-aurora"/></>}
    <span className="perfil-vitrine-particulas">{Array.from({length:12},(_,i)=><i key={i} style={{'--x':`${(i*31+8)%100}%`,'--y':`${(i*17+13)%85}%`,'--atraso':`${i*-.8}s`,'--duracao':`${5+i%4}s`} as CSSProperties}/>)}</span>
-  </div>
+  </div><BordaCapa id={visual.borda}/></div>
   <div className="perfil-vitrine-faixa">{previa&&<span>Prévia</span>}<span>{perfil.publico?<ShieldCheck size={13} aria-hidden="true"/>:<LockKeyhole size={13} aria-hidden="true"/>}{perfil.publico?'Público':'Privado'}</span></div>
   <div className="perfil-vitrine-corpo">
    <div className="perfil-vitrine-identidade">
