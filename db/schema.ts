@@ -10,3 +10,5 @@ export * from './esquema-notificacoes-sociais';
 export * from './esquema-novidades';
 export * from './esquema-comunidade';
 export * from './esquema-seguranca';
+export * from './esquema-administracao';
+export * from './esquema-eventos';

@@ -1,0 +1,20 @@
+.manutencao{position:relative;isolation:isolate;display:grid;place-items:center;min-height:100dvh;padding:32px 18px;overflow:hidden;background:radial-gradient(70% 60% at 50% 100%,color-mix(in srgb,var(--accent) 34%,transparent),transparent 72%),radial-gradient(50% 45% at 82% 8%,color-mix(in srgb,#a45cff 24%,transparent),transparent 70%),var(--bg)}
+.manutencao>section{display:grid;justify-items:center;gap:14px;width:min(620px,100%);text-align:center}
+.manutencao-nome{font:800 15px var(--sans);letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;color:var(--dim)}
+.manutencao h1,.manutencao h3{font:400 clamp(28px,4.4vw,50px)/1.2 var(--serif);letter-spacing:-.02em;color:var(--text);overflow-wrap:anywhere;text-wrap:balance}
+.manutencao-fio{width:min(230px,60%);height:4px;margin:14px 0;overflow:hidden;border-radius:9px;background:color-mix(in srgb,var(--text) 12%,transparent)}
+.manutencao-fio i{display:block;width:38%;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent),#a45cff)}
+.manutencao-entrar{min-height:44px;padding:0 20px;border-radius:12px;color:var(--dim);font-size:14px}
+.manutencao-entrar:hover{color:var(--text)}
+.manutencao .conta-acesso{width:min(420px,100%);text-align:left}
+.manutencao-ceu{position:absolute;inset:0;z-index:-1}
+.manutencao-ceu i{position:absolute;left:var(--x);top:-30px;width:var(--t);height:var(--t);border-radius:80% 0 80% 0;background:linear-gradient(135deg,#ffc3dc,#ff8fbd);opacity:0}
+.manutencao[data-previa=true]{min-height:340px;border:1px solid var(--border);border-radius:20px}.manutencao[data-previa=true] h3{font-size:24px}
+@media(prefers-reduced-motion:no-preference){
+ .manutencao-fio i{animation:manut-vai 2.4s ease-in-out infinite alternate}
+ .manutencao-ceu i{animation:manut-cai var(--d) linear var(--a) infinite}
+ .manutencao>section>*{animation:manut-entra .8s cubic-bezier(.2,.7,.2,1) backwards}.manutencao>section>:nth-child(2){animation-delay:.1s}.manutencao>section>:nth-child(3){animation-delay:.2s}
+}
+@keyframes manut-vai{to{translate:164% 0}}
+@keyframes manut-cai{10%{opacity:.75}90%{opacity:.5}to{opacity:0;translate:70px 105dvh;rotate:420deg}}
+@keyframes manut-entra{from{opacity:0;translate:0 22px}}

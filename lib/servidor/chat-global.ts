@@ -63,7 +63,7 @@ export async function listarChatGlobal(db:Db,usuario:Usuario|null,aoApagar?:(cha
  const catalogo=linhas.some(c=>c.salaId)?(await obterAcervo(db)).catalogo:[];
  const mensagens:MensagemChat[]=linhas.reverse().map(c=>{
   const titulo=catalogo.find(t=>t.id===c.tituloId);
-  return {id:c.id,corpo:c.corpo,criadoEm:c.criadoEm,autor:{id:c.autorId,nome:nomeSeguro(c.nome),handle:c.handle,nivel:c.nivel,relacao:c.relacao,avatar:c.avatar,moldura:c.moldura||'essencial',progresso:Number(c.progresso),...(['moderador','administrador'].includes(c.papel)?{papel:c.papel}:{})},
+  return {id:c.id,corpo:c.corpo,criadoEm:c.criadoEm,autor:{id:c.autorId,nome:nomeSeguro(c.nome),handle:c.handle,nivel:c.nivel,relacao:c.relacao,avatar:c.avatar,moldura:c.moldura||'essencial',progresso:Number(c.progresso),...(usuario&&podeModerar(usuario)&&['moderador','administrador'].includes(c.papel)?{papel:c.papel}:{})},
    imagem:c.imagemId?`/api/comunidade/imagens/${c.imagemId}`:null,
    sala:c.salaId?{id:c.salaId,titulo:titulo?.nome||'Título indisponível',participantes:c.participantes,capacidade:c.modo==='dupla'?2:12,trancada:!!c.trancada,encerrada:!!c.encerrada||!titulo||!c.disponivel,participante:!!c.participante}:null};
  });

@@ -125,7 +125,7 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
     const bloqueado = carregando || enviando || envios.ocupado;
     const tituloSalvo = tipo === 'titulo' && !criando ? acervo?.catalogo.find(item => item.id === alvoId) : undefined;
     return <section className="editor-acervo">
-        <header className="editor-acervo-cabecalho"><span>YOKIRA / ADMINISTRAÇÃO</span><h1>Editar acervo</h1><p>Crie séries e filmes ou atualize títulos, imagens e textos editoriais. Toda alteração exige um motivo e fica registrada.</p><Link href="/?p=admin">Abrir painel de moderação</Link></header>
+        <header className="editor-acervo-cabecalho"><span>ACERVO</span><h1>Editar acervo</h1><p>Crie séries e filmes ou atualize títulos, imagens e textos editoriais. Toda alteração exige um motivo e fica registrada.</p><Link href="/?p=admin&s=catalogo">Voltar à administração</Link></header>
         <div className="editor-acervo-acoes editor-acervo-novo"><button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => novo('Série')}>Nova série</button><button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => novo('Filme')}>Novo filme</button></div>
         <div className="editor-acervo-selecao">
             <label htmlFor="acervo-tipo">Conteúdo<select id="acervo-tipo" value={tipo} disabled={bloqueado} onChange={evento => selecionar(evento.target.value as typeof tipo)}><option value="titulo">Títulos do catálogo</option><option value="editorial">Editoriais</option></select></label>

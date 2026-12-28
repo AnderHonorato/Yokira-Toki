@@ -10,12 +10,12 @@ export const publicacoes = sqliteTable('publicacoes', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     tipo: text('tipo').notNull(), titulo: text('titulo').notNull(), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('publicacoes_criado').on(t.criadoEm)]);
+}, t => [index('publicacoes_criado').on(t.criadoEm), index('publicacoes_autor').on(t.autorId, t.criadoEm)]);
 export const respostas = sqliteTable('respostas', {
     id: text('id').primaryKey(), publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     autorId: text('autor_id').notNull().references(() => usuarios.id), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('respostas_publicacao').on(t.publicacaoId)]);
+}, t => [index('respostas_publicacao').on(t.publicacaoId), index('respostas_criado').on(t.criadoEm), index('respostas_autor').on(t.autorId, t.criadoEm)]);
 export const opcoes = sqliteTable('opcoes', {
     publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id), tituloId: text('titulo_id').notNull(),
 }, t => [primaryKey({ columns: [t.publicacaoId, t.tituloId] })]);
@@ -27,7 +27,7 @@ export const lista = sqliteTable('lista', {
     situacao: text('situacao', { enum: situacoesColecao }).notNull().default('planejado'),
     episodiosVistos: integer('episodios_vistos').notNull().default(0), nota: integer('nota'),
     atualizadoEm: integer('atualizado_em').notNull().default(0),
-}, t => [primaryKey({ columns: [t.usuarioId, t.tituloId] }),
+}, t => [primaryKey({ columns: [t.usuarioId, t.tituloId] }), index('lista_titulo').on(t.tituloId, t.usuarioId),
     check('lista_situacao_valida', sql`${t.situacao} in ('planejado','assistindo','concluido','pausado','abandonado')`),
     check('lista_episodios_validos', sql`${t.episodiosVistos} >= 0 and ${t.episodiosVistos} <= 100000`),
     check('lista_nota_valida', sql`${t.nota} is null or (${t.nota} >= 1 and ${t.nota} <= 10)`),
@@ -52,7 +52,7 @@ export const registros = sqliteTable('registros_moderacao', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
     acao: text('acao').notNull(), alvoTipo: text('alvo_tipo').notNull(), alvoId: text('alvo_id').notNull(),
     motivo: text('motivo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('registros_criado').on(t.criadoEm)]);
+}, t => [index('registros_criado').on(t.criadoEm), index('registros_alvo').on(t.alvoId, t.criadoEm)]);
 export const disponibilidadeCatalogo = sqliteTable('catalogo_disponibilidade', {
     tituloId: text('titulo_id').primaryKey(), oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
 });

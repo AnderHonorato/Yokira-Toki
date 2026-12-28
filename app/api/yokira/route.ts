@@ -13,9 +13,11 @@ import { listarNotificacoes, verNotificacoes } from '../../../lib/servidor/notif
 import { obterTemporadasAdmin, obterEpisodiosPublicos, salvarTemporada, salvarEpisodio } from '../../../lib/servidor/temporadas';
 import { salvarProgressoEpisodio, obterProgressoEpisodio } from '../../../lib/servidor/progresso-episodios';
 import { exigirAtivo } from '../../../lib/servidor/permissoes';
+import { acaoDaEquipe, escritasAbertas, escritasEquipe, exigirEquipe, exigirEscrita, leiturasAbertas, leiturasEquipe } from '../../../lib/servidor/acesso-equipe';
 import { obterAparencia, salvarAparencia } from '../../../lib/servidor/aparencia';
 import { areaDaAcao, codigoErro, erroCompleto } from '../../../lib/erros';
 import { novoCaptcha, turnstileLigado } from '../../../lib/servidor/captcha';
+import { conferirLeitura, conferirSite } from '../../../lib/servidor/site';
 import { excluirConta } from '../../../lib/servidor/excluir-conta';
 import { listarFalhasSite, registrarFalhaSite } from '../../../lib/servidor/falhas-site';
 import { corpoJson, ErroApi, identificador } from '../../../lib/servidor/validacao';
@@ -46,6 +48,13 @@ function falha(erro: unknown, acao = '') {
 export async function GET(request: Request) {
     try {
         const url = new URL(request.url), acao = url.searchParams.get('acao') || 'estado';
+        if (acaoDaEquipe(acao)) {
+            const { db, usuario } = await contexto(request);
+            exigirEquipe(usuario, acao);
+            if (acao in leiturasEquipe) return resposta(await leiturasEquipe[acao](db, usuario, url.searchParams));
+        }
+        await conferirLeitura(getDb(), () => usuarioOpcional(request), acao);
+        if (acao in leiturasAbertas) return resposta(await leiturasAbertas[acao](getDb(), await usuarioOpcional(request), url.searchParams));
         if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }));
         if (acao === 'cartao-perfil') return resposta(await obterCartaoPerfil(getDb(), url.searchParams.get('usuarioId'), await usuarioOpcional(request)));
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
@@ -121,6 +130,10 @@ export async function POST(request: Request) {
         acao = String(payload.acao || '');
         if (acao === 'registrar-falha') return resposta(await registrarFalhaSite(getDb(), payload));
         const { db, usuario } = await contexto(request);
+        exigirEscrita(usuario, acao);
+        await conferirSite(db, usuario, acao, payload);
+        const escrita = escritasEquipe[acao] || escritasAbertas[acao];
+        if (escrita) return resposta(await escrita(db, usuario, payload));
         if (typeof payload.acao === 'string' && Object.hasOwn(escritas, payload.acao)) return resposta(await escritas[payload.acao](db, usuario, payload));
         if (payload.acao === 'excluir-conta') return resposta(await excluirConta(db, usuario, payload, env.BUCKET as R2Bucket | undefined));
         if (payload.acao === 'chat-digitando') return resposta(await sinalizarDigitacao(db, usuario, payload));

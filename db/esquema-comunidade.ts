@@ -17,10 +17,10 @@ export const episodioVistos = sqliteTable('episodio_vistos', {
 export const comentariosEpisodio = sqliteTable('comentarios_episodio', {
  id: text('id').primaryKey().notNull(), episodioId: episodio(), autorId: pessoa('autor_id'), corpo: text('corpo').notNull(),
  spoiler: integer('spoiler').notNull().default(0), segundo: integer('segundo'), criadoEm: integer('criado_em').notNull(),
-}, t => [index('comentarios_episodio_ordem').on(t.episodioId, t.criadoEm), index('comentarios_episodio_autor').on(t.autorId, t.criadoEm)]);
+}, t => [index('comentarios_episodio_ordem').on(t.episodioId, t.criadoEm), index('comentarios_episodio_autor').on(t.autorId, t.criadoEm), index('comentarios_episodio_criado').on(t.criadoEm)]);
 export const favoritos = sqliteTable('favoritos', {
  usuarioId: pessoa('usuario_id'), tituloId: text('titulo_id').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [primaryKey({ columns: [t.usuarioId, t.tituloId] })]);
+}, t => [primaryKey({ columns: [t.usuarioId, t.tituloId] }), index('favoritos_titulo').on(t.tituloId, t.usuarioId)]);
 export const playlists = sqliteTable('playlists', {
  id: text('id').primaryKey().notNull(), donoId: pessoa('dono_id'), nome: text('nome').notNull(), grupo: integer('grupo').notNull().default(0),
  criadoEm: integer('criado_em').notNull(), atualizadoEm: integer('atualizado_em').notNull(),
@@ -34,7 +34,7 @@ export const playlistItens = sqliteTable('playlist_itens', {
 }, t => [primaryKey({ columns: [t.playlistId, t.tituloId] })]);
 export const recados = sqliteTable('recados', {
  id: text('id').primaryKey().notNull(), alvoId: pessoa('alvo_id'), autorId: pessoa('autor_id'), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('recados_alvo').on(t.alvoId, t.criadoEm), index('recados_autor').on(t.autorId, t.criadoEm)]);
+}, t => [index('recados_alvo').on(t.alvoId, t.criadoEm), index('recados_autor').on(t.autorId, t.criadoEm), index('recados_criado').on(t.criadoEm)]);
 export const reacoesPerfil = sqliteTable('reacoes_perfil', {
  alvoId: pessoa('alvo_id'), autorId: pessoa('autor_id'), tipo: text('tipo').notNull(), criadoEm: integer('criado_em').notNull(),
 }, t => [primaryKey({ columns: [t.alvoId, t.autorId] }), check('reacao_tipo', sql`${t.tipo} IN ('estilo','fera','gosto','lenda')`)]);
@@ -51,7 +51,7 @@ export const clubeMembros = sqliteTable('clube_membros', {
 }, t => [primaryKey({ columns: [t.tituloId, t.usuarioId] }), index('clube_membros_usuario').on(t.usuarioId)]);
 export const clubeMensagens = sqliteTable('clube_mensagens', {
  id: text('id').primaryKey().notNull(), tituloId: text('titulo_id').notNull(), autorId: pessoa('autor_id'), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('clube_mensagens_ordem').on(t.tituloId, t.criadoEm), index('clube_mensagens_autor').on(t.autorId, t.criadoEm)]);
+}, t => [index('clube_mensagens_ordem').on(t.tituloId, t.criadoEm), index('clube_mensagens_autor').on(t.autorId, t.criadoEm), index('clube_mensagens_criado').on(t.criadoEm)]);
 export const bolaoPalpites = sqliteTable('bolao_palpites', {
  temporada: text('temporada').notNull(), usuarioId: pessoa('usuario_id'), tituloId: text('titulo_id').notNull(), criadoEm: integer('criado_em').notNull(),
 }, t => [primaryKey({ columns: [t.temporada, t.usuarioId] })]);

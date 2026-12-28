@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import { loteAtomico, podeModerar, type Db, type Usuario } from './permissoes';
+import { autorPermitido, loteAtomico, podeModerar, type Db, type Usuario } from './permissoes';
 import { garantirPerfil, limitarSocial } from './social-base';
 import { ErroApi, identificador, texto } from './validacao';
 import { obterAcervo } from './catalogo-administrativo';
@@ -42,7 +42,7 @@ export function avisar(para: string | SQL, evento: string, titulo: string, descr
 export async function apagar(db: Db, usuario: Usuario, tabela: 'recados' | 'clube_mensagens' | 'comentarios_episodio', valor: unknown) {
  const id = identificador(valor), t = sql.raw(tabela), moderador = podeModerar(usuario) ? 1 : 0;
  const [r] = await loteAtomico(db, [
-  sql`delete from ${t} where id=${id} and (autor_id=${usuario.id} or ${moderador}=1 ${tabela === 'recados' ? sql`or alvo_id=${usuario.id}` : sql``}) returning autor_id autorId`,
+  sql`delete from ${t} where id=${id} and (autor_id=${usuario.id} or (${moderador}=1 and autor_id in (${autorPermitido(usuario.id)})) ${tabela === 'recados' ? sql`or alvo_id=${usuario.id}` : sql``}) returning autor_id autorId`,
  ]);
  const [linha] = (r.results || []) as { autorId: string }[];
  if (!linha) throw new ErroApi('Isso já não está disponível.', 404);

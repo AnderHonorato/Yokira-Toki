@@ -32,6 +32,8 @@ export function equipeAtiva(usuarioId: string, apenasAdmin = false): SQL {
     return sql`exists (select 1 from usuarios agente where agente.id=${usuarioId} and agente.suspenso=0
         and (agente.papel='administrador' or (${!apenasAdmin ? 1 : 0}=1 and agente.papel='moderador')))`;
 }
+/** Moderador não mexe no que administrador ou outro moderador escreveu; o que é seu, pode. */
+export const autorPermitido = (agente: string) => sql`select id from usuarios where (${equipeAtiva(agente)} and (id=${agente} or papel in ('membro','editor'))) or ${equipeAtiva(agente, true)}`;
 /** Somente identidade injetada pelo dispatch e configuração privada do Worker. */
 export async function promoverAdministradorConfigurado(db: Db, usuario: Usuario, cabecalhos: Headers): Promise<Usuario> {
     const configuracao = (env as unknown as { YOKIRA_ADMIN_EMAILS?: string }).YOKIRA_ADMIN_EMAILS || '';

@@ -19,9 +19,12 @@ export async function excluirConta(db: Db, usuario: Usuario, p: Record<string, u
   sql`delete from publicacoes where autor_id=${id}`,
   sql`delete from sala_mensagens where autor_id=${id}`, sql`delete from sala_membros where usuario_id=${id}`, sql`delete from salas where dono_id=${id}`,
   sql`delete from jogos where usuario_id=${id}`, sql`delete from lista where usuario_id=${id}`, sql`delete from progresso where usuario_id=${id}`,
-  sql`delete from limites where usuario_id=${id}`, sql`delete from registros_moderacao where autor_id=${id}`,
+  sql`delete from limites where usuario_id=${id}`, sql`delete from registros_moderacao where alvo_id=${id} and acao='apagar-mensagem'`,
+  // O histórico da equipe não some com a conta: fica sem nome, guardado com um administrador.
+  sql`update registros_moderacao set motivo=substr('Feito por alguém que excluiu a conta. '||motivo,1,500),autor_id=(select id from usuarios where papel='administrador' and suspenso=0 limit 1) where autor_id=${id}`,
   // Arquivos do acervo enviados por quem já foi da equipe continuam no site, com outro responsável.
   sql`update midia set dono_id=(select id from usuarios where papel='administrador' and suspenso=0 limit 1) where dono_id=${id}`,
+  sql`update pedidos_anime set autor_id=null where autor_id=${id}`,
   sql`delete from usuarios where id=${id}`,
   sql`delete from auth_usuarios where 'conta:'||id=${id}`,
  ]);

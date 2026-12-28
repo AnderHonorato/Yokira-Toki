@@ -1,0 +1,15 @@
+.administracao .ei{display:grid;gap:10px;min-width:0}
+.administracao .ei-atual{display:flex;align-items:center;gap:12px}
+.administracao .ei-atual>:is(img,span){flex:none;width:84px;height:54px;border-radius:10px;object-fit:cover;background:var(--border)}
+.administracao .ei-atual>span{display:grid;place-items:center;color:var(--muted)}
+.administracao .ei-atual .button{border-radius:12px}
+.administracao .ei-tirar{display:grid;place-items:center;width:44px;height:44px;color:var(--muted)}
+.administracao .ei-painel{padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--bg);animation:admin-entrar .25s ease}
+.administracao label.ei-busca{position:relative;display:block}.administracao .ei-busca svg{position:absolute;left:13px;top:14px;color:var(--muted)}.administracao .ei-busca input{padding-left:38px;border-radius:12px}
+.administracao .ei-painel ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:290px;margin:10px 0 0;padding:3px;overflow-y:auto;list-style:none}
+.administracao .ei-painel li button{display:grid;gap:5px;width:100%;padding:4px;border:1px solid transparent;border-radius:11px;color:var(--dim);font-size:12px;text-align:left}
+.administracao .ei-painel li button:is(:hover,[aria-pressed=true]){border-color:var(--accent);color:var(--text)}
+.administracao .ei-painel li img{width:100%;height:66px;border-radius:8px;object-fit:cover}
+.administracao .ei-painel li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.administracao .ei-painel>p{padding:20px;color:var(--muted);text-align:center}
+@media(prefers-reduced-motion:reduce){.administracao .ei-painel{animation:none}}

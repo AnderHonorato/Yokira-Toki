@@ -23,7 +23,7 @@ export const textoErro = (area: Area, motivo: Motivo) => FRASES[motivo](AREAS[ar
 export const erroCompleto = (area: Area, motivo: Motivo) => `${textoErro(area, motivo)} (${codigoErro(area, motivo)})`;
 /** Descobre de onde veio pelo nome da ação pedida ao servidor. */
 const POR_ACAO: [RegExp, Area][] = [
- [/chat|digitando/, 'chat'], [/tier/, 'tier'], [/imagem/, 'imagem'], [/sala/, 'salas'], [/clube/, 'clubes'], [/amiza|bloque/, 'amizades'], [/conquista|marco|emblema/, 'emblemas'],
+ [/pedido|pedir|semana|mata-/, 'descobrir'], [/parecidos/, 'anime'], [/chat|digitando/, 'chat'], [/tier/, 'tier'], [/imagem/, 'imagem'], [/sala/, 'salas'], [/clube/, 'clubes'], [/amiza|bloque/, 'amizades'], [/conquista|marco|emblema/, 'emblemas'],
  [/recado|mural|reac/, 'mural'], [/perfil|handle|cartao/, 'perfil'], [/playlist|colec|favorit/, 'colecoes'], [/miss|bolao|hoje|retro/, 'descobrir'], [/notifica|aviso/, 'avisos'],
  [/episodio|video|calor/, 'player'], [/lista/, 'listas'], [/acervo|estado|publico/, 'acervo'], [/admin|moder|banner|aparencia/, 'admin'], [/jogo|partida/, 'jogos'], [/publica|resposta|voto|denun/, 'comunidade'],
 ];

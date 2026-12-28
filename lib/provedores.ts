@@ -13,6 +13,7 @@ export type ProvedorId = typeof PROVEDORES[number]['id'];
 export const ehProvedor = (id: unknown): id is ProvedorId => PROVEDORES.some(p => p.id === id);
 const ERROS: Record<string, string> = {
  account_not_linked: 'Esse e-mail já tem uma conta. Entre com o método usado no cadastro.',
+ signup_disabled: 'Novos cadastros estão fechados no momento.',
  access_denied: 'O acesso foi cancelado.',
  email_not_found: 'Essa conta não informou um e-mail.',
 };

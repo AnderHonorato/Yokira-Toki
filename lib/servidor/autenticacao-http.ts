@@ -3,6 +3,8 @@ import { ehProvedor, retornoSeguro } from '../provedores';
 import { lerEntrada, limitarAutenticacao, validarCredenciais } from './autenticacao-entrada';
 import { conferirCaptcha } from './captcha';
 import { ErroApi } from './validacao';
+import { getDb } from '../../db';
+import { cadastroAberto, conferirCadastro } from './site';
 
 const mensagens: Record<string, string> = {
     USER_ALREADY_EXISTS: 'Este e-mail já está cadastrado. Entre com sua senha.',
@@ -25,7 +27,7 @@ async function atenderSocial(request: Request, caminho: string, origem: string):
         // Só a Apple devolve por formulário; os demais voltam por GET.
         if (!ativos.includes(provedor) || (request.method !== 'GET' && !(request.method === 'POST' && provedor === 'apple')))
             throw new ErroApi('Recurso de autenticação não encontrado.', 404);
-        const retorno = await obterAutenticacao().handler(request), headers = new Headers(retorno.headers);
+        const retorno = await obterAutenticacao(!await cadastroAberto(getDb())).handler(request), headers = new Headers(retorno.headers);
         headers.set('Cache-Control', 'private, no-store'); headers.set('Referrer-Policy', 'no-referrer');
         return new Response(retorno.body, { status: retorno.status, headers });
     }
@@ -57,6 +59,7 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
             if (request.headers.get('origin') !== origem || request.headers.get('sec-fetch-site') === 'cross-site')
                 throw new ErroApi('Origem não permitida.', 403);
             const entrada = await lerEntrada(request);
+            if (caminho.includes('/sign-up/')) await conferirCadastro(getDb());
             if (!caminho.endsWith('/sign-out')) await conferirCaptcha((entrada as Record<string, unknown> | null)?.captcha, request.headers.get('cf-connecting-ip') || undefined);
             const dados = caminho.endsWith('/sign-out') ? {} : validarCredenciais(entrada, caminho.includes('/sign-up/'));
             await limitarAutenticacao(request, 'email' in dados && typeof dados.email === 'string' ? dados.email : undefined);

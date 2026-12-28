@@ -1,7 +1,7 @@
 'use client';
 import { confirmar } from '@/lib/confirmar';
 import {useCallback,useEffect,useState} from 'react';
-import {Bookmark,Eye,ListOrdered,LogOut,Palette,ShieldCheck,Trophy,Tv,Users,MessageCircleHeart,Layers} from 'lucide-react';
+import {Bookmark,Eye,ListOrdered,LogOut,Palette,Trophy,Tv,Users,MessageCircleHeart,Layers} from 'lucide-react';
 import type {PerfilSocial as Perfil} from '@/lib/social';
 import PerfilVitrine from './perfil-vitrine';
 import type {HallConquistas as PainelConquistas} from '@/lib/conquistas';
@@ -26,7 +26,7 @@ function PerfilAutenticado({usuario,catalogo,navegar,recarregar,notificar}:Props
  const receberPerfil=useCallback((p:Perfil)=>{setPerfil(p);setPrevia(p);},[]);
  const perfilExibido=aba==='personalizar'?(previa||perfil):perfil;
  const emPrevia=aba==='personalizar'&&JSON.stringify(previa)!==JSON.stringify(perfil);
- const id=String(usuario.id),papel=String(usuario.papel||'membro');
+ const id=String(usuario.id);
  useEffect(()=>{
   const controle=new AbortController();
   void fetch('/api/yokira?acao=conquistas',{signal:controle.signal,cache:'no-store'}).then(async r=>{const dados=await r.json() as PainelConquistas&{erro?:string};if(!r.ok)throw new Error(dados.erro||'Não foi possível carregar as conquistas.');setPainel(dados);setErro('');}).catch(e=>{if(!controle.signal.aborted)setErro(e instanceof Error?e.message:'Não foi possível carregar as conquistas.');});
@@ -59,7 +59,6 @@ function PerfilAutenticado({usuario,catalogo,navegar,recarregar,notificar}:Props
    <button type="button" aria-pressed={aba==='personalizar'} onClick={()=>setAba('personalizar')}><Palette size={18}/><span>Personalizar</span></button>
    <i aria-hidden="true"/>
    {ATALHOS.map(([pagina,nome,Icone])=><button key={pagina} type="button" className="perfil-atalho" onClick={()=>navegar(pagina)}><Icone size={18}/><span>{nome}</span></button>)}
-   {['moderador','administrador'].includes(papel)&&<button type="button" onClick={()=>navegar('admin')}><ShieldCheck size={18}/><span>Admin</span></button>}
   </nav>
   <div className="perfil-secao" hidden={!!perfil&&aba!=='personalizar'}><Modulo area="perfil" compacto><PerfilSocial usuarioId={id} aoSalvar={recarregar} navegar={navegar} aoPerfil={receberPerfil} aoPrevia={setPrevia}/></Modulo></div>
   {aba==='tier'&&perfil&&<div className="perfil-secao"><Modulo area="tier" compacto><TiersPerfil handle={perfil.handle} proprio catalogo={catalogo} navegar={navegar}/></Modulo></div>}

@@ -183,6 +183,13 @@
       "when": 1798477383446,
       "tag": "0025_gorgeous_black_panther",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1798490018413,
+      "tag": "0026_known_mauler",
+      "breakpoints": true
     }
   ]
 }

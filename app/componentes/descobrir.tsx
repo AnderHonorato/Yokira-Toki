@@ -1,22 +1,29 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, CalendarHeart, Check, Clock, Dices, Download, Gift, Share2, Sparkles, Target, Trophy } from 'lucide-react';
+import { ArrowRight, CalendarHeart, Check, Clock, Crown, Dices, Download, Gift, MessageSquarePlus, Share2, Sparkles, Swords, Target, Trophy } from 'lucide-react';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import { exigirConta, mensagemErro } from '@/lib/favoritos';
 import { Gema } from './gema';
 import type { Corte } from '@/lib/lapidacao';
 import type { Titulo } from './catalogo';
 import { desenharRetrospectiva, type DadosRetro } from './retrospectiva-cartao';
+import AnimeDaSemana from './anime-da-semana';
+import MataMata from './mata-mata';
+import { Pedidos } from './pedir-anime';
 import './descobrir.css';
 
 type Navegar = (p: string, v?: Record<string, string>) => void;
 type Props = { catalogo: Titulo[]; aba?: string; logado: boolean; navegar: Navegar; notificar: (t: string) => void; recarregar: () => Promise<void> };
-const ABAS = [['hoje', 'Hoje', Dices], ['missoes', 'Missões', Target], ['bolao', 'Bolão', Trophy], ['retrospectiva', 'Meu ano', CalendarHeart]] as const;
+const ABAS = [['hoje', 'Hoje', Dices], ['semana', 'Da semana', Crown], ['mata', 'Mata-mata', Swords], ['missoes', 'Missões', Target], ['bolao', 'Bolão', Trophy], ['pedidos', 'Pedidos', MessageSquarePlus], ['retrospectiva', 'Meu ano', CalendarHeart]] as const;
 export default function Descobrir(props: Props) {
  const aba = ABAS.find(a => a[0] === props.aba)?.[0] || 'hoje';
+ const abas = useRef<HTMLElement>(null);
+ // Com muitas abas no celular, a escolhida precisa estar à vista.
+ useEffect(() => { const n = abas.current, b = n?.querySelector<HTMLElement>('[aria-pressed=true]'); if (n && b) n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }, [aba]);
  return <section className="descobrir"><header className="page-heading"><h1>Para você</h1></header>
-  <nav className="abas-gema" aria-label="Para você">{ABAS.map(([id, nome, I]) => <button key={id} type="button" aria-pressed={aba === id} onClick={() => props.navegar('descobrir', { aba: id })}><I size={17}/>{nome}</button>)}</nav>
-  {aba === 'hoje' ? <Hoje {...props}/> : !props.logado && aba !== 'bolao' ? <div className="empty-state"><p>Entre para ver {aba === 'missoes' ? 'suas missões' : 'o seu ano'}.</p><button className="button button-primary" onClick={() => props.navegar('perfil')}>Entrar</button></div>
+  <nav ref={abas} className="abas-gema" aria-label="Para você">{ABAS.map(([id, nome, I]) => <button key={id} type="button" aria-pressed={aba === id} onClick={() => props.navegar('descobrir', { aba: id })}><I size={17}/>{nome}</button>)}</nav>
+  {aba === 'hoje' ? <Hoje {...props}/> : aba === 'semana' ? <AnimeDaSemana catalogo={props.catalogo} navegar={props.navegar}/> : aba === 'mata' ? <MataMata catalogo={props.catalogo} navegar={props.navegar}/> : aba === 'pedidos' ? <Pedidos catalogo={props.catalogo} navegar={props.navegar}/>
+   : !props.logado && aba !== 'bolao' ? <div className="empty-state"><p>Entre para ver {aba === 'missoes' ? 'suas missões' : 'o seu ano'}.</p><button className="button button-primary" onClick={() => props.navegar('perfil')}>Entrar</button></div>
    : aba === 'missoes' ? <Missoes {...props}/> : aba === 'bolao' ? <Bolao {...props}/> : <Retrospectiva {...props}/>}</section>;
 }
 const HUMORES: { id: string; nome: string; generos: string[]; corte: Corte; cor: string }[] = [

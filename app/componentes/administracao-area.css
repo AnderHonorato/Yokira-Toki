@@ -1,0 +1,24 @@
+/* A administração é um lugar à parte: menu fixo ao lado no computador, faixa de atalhos no celular. */
+.administracao-area{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:28px;padding-top:20px}
+.administracao-area>.administracao-cabecalho{grid-column:1;grid-row:1}
+.administracao-area>.administracao-cabecalho h1{font-size:22px}
+.administracao-area>.admin-abas{grid-column:1;grid-row:2/4;align-self:start;position:sticky;top:84px;flex-direction:column;overflow:visible;margin:0;border-radius:18px;background:radial-gradient(120% 40% at 0 0,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%),var(--surface)}
+.administracao-area>.admin-abas button{position:relative;flex:none;justify-content:flex-start;width:100%;padding:9px 12px}
+.administracao-area>.admin-abas button em{margin-left:auto}
+.administracao-area>.admin-abas button::before{content:'';position:absolute;left:0;top:25%;width:3px;height:50%;border-radius:9px;background:var(--accent);scale:1 0;transition:scale .35s cubic-bezier(.2,.9,.25,1.3)}
+.administracao-area>.admin-abas button[aria-current]::before{scale:1}
+.administracao-area>.segmentos{grid-column:2;grid-row:1;align-self:center;margin:0 0 12px}
+.administracao-area>.admin-cena{grid-column:2;grid-row:2/4;min-width:0}
+.administracao-area:not(:has(>.segmentos))>.admin-cena{grid-row:1/4}
+@media(max-width:980px){
+ .administracao-area{display:block;padding-top:10px}
+ .administracao-area>.admin-abas{position:sticky;top:0;z-index:30;flex-direction:row;overflow-x:auto;margin:0 0 12px;backdrop-filter:blur(14px)}
+ .administracao-area>.admin-abas button{width:auto;padding:8px 13px;white-space:nowrap}
+ .administracao-area>.admin-abas button::before{display:none}
+}
+
+
+/* O botão do chat não cobre os controles da equipe. */
+body:has(.administracao-area) .chat-abrir{display:none}
+.administracao-area>.admin-abas{position:relative}
+@media(min-width:981px){.administracao-area>.admin-abas{position:sticky}}

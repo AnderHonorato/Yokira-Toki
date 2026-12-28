@@ -11,14 +11,15 @@ export function origemNotificacao(destino: unknown): { pagina: string; params: R
     if (url.origin !== 'https://yokira.invalid' || url.pathname !== '/' || url.hash) return padrao;
     const pagina = url.searchParams.get('p') || '';
     const permitidos: Record<string, string[]> = { perfil: [], forum: ['post'], jogos: ['modo'], listas: ['editar', 'post'], amizades: ['aba'], salas: [], sala: ['salaId'], player: ['id', 'episodio'],
-        colecoes: ['lista'], 'perfil-publico': ['handle'], descobrir: ['aba'], clubes: ['id'] };
+        colecoes: ['lista'], 'perfil-publico': ['handle'], descobrir: ['aba'], clubes: ['id'], titulo: ['id'],
+        inicio: [], catalogo: [], agenda: [], comunidade: [], chat: [], tier: ['id'], top100: [], editorial: [] };
     if (!Object.hasOwn(permitidos, pagina)) return padrao;
     const params: Record<string, string> = {};
     for (const [nome, valor] of url.searchParams) {
         if (nome === 'p') continue;
         if (!permitidos[pagina].includes(nome) || !/^[a-zA-Z0-9_-]{1,160}$/.test(valor)) return padrao;
         if (nome === 'modo' && !['adivinhe', 'gacha', 'duelo', 'tier', 'quiz', 'torneio'].includes(valor)) return padrao;
-        if (nome === 'aba' && pagina === 'descobrir' && !['hoje', 'missoes', 'bolao', 'retrospectiva'].includes(valor)) return padrao;
+        if (nome === 'aba' && pagina === 'descobrir' && !['hoje', 'semana', 'mata', 'missoes', 'bolao', 'pedidos', 'retrospectiva'].includes(valor)) return padrao;
         if (nome === 'aba' && pagina === 'amizades' && !['amigos','recebidas','enviadas','bloqueados'].includes(valor)) return padrao;
         params[nome] = valor;
     }

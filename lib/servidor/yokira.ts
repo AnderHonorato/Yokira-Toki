@@ -7,7 +7,7 @@ import { obterAcervo } from './catalogo-administrativo';
 import { dadosPublicos, type DadosJogo } from './jogos-publicos';
 import { ErroApi, identificador, inteiro, nomeInicial, texto } from './validacao';
 import { exigirAtivo, loteAtomico, promoverAdministradorConfigurado } from './permissoes';
-import { denunciar, moderar, titulosOcultos, exigirTituloDisponivel } from './moderacao';
+import { denunciar, encerrarSuspensoes, moderar, titulosOcultos, exigirTituloDisponivel } from './moderacao';
 import { registrarNivelAlcancado } from './notificacoes';
 import { obterSessaoConta } from './autenticacao';
 type Db = ReturnType<typeof getDb>;
@@ -29,6 +29,8 @@ export async function contexto(request: Request) {
     const db = getDb();
     await db.insert(s.usuarios).values({ id, nome: conta?.nome || nomeInicial(request.headers), criadoEm: Date.now() }).onConflictDoNothing();
     const [usuario] = await db.select().from(s.usuarios).where(eq(s.usuarios.id, id)).limit(1);
+    // Só quem está suspenso paga esta consulta; vencido o prazo, a conta volta sozinha.
+    if (usuario.suspenso && await encerrarSuspensoes(db, id)) usuario.suspenso = false;
     return { db, usuario: chatgptId ? await promoverAdministradorConfigurado(db, usuario, request.headers) : usuario };
 }
 async function limitar(db: Db, usuarioId: string, janela: string, max: number) {

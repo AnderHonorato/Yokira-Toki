@@ -22,21 +22,23 @@ export function provedoresAtivos(): ProvedorId[] {
     const v = env as unknown as Record<string, string | undefined>;
     return PROVEDORES.filter(p => v[`${p.prefixo}_CLIENT_ID`]?.trim() && v[`${p.prefixo}_CLIENT_SECRET`]?.trim()).map(p => p.id);
 }
-function redesSociais() {
+function redesSociais(cadastroFechado: boolean) {
     const v = env as unknown as Record<string, string | undefined>, ativos = provedoresAtivos();
     return Object.fromEntries(PROVEDORES.filter(p => ativos.includes(p.id)).map(p => [p.id, {
         clientId: v[`${p.prefixo}_CLIENT_ID`]!.trim(), clientSecret: v[`${p.prefixo}_CLIENT_SECRET`]!.trim(),
+        // Quem já tem conta continua entrando.
+        ...(cadastroFechado ? { disableSignUp: true } : {}),
     }]));
 }
 /** Configuração tardia mantém o catálogo independente dos secrets de contas. */
-export function obterAutenticacao() {
+export function obterAutenticacao(cadastroFechado = false) {
     const { secret, origem } = configuracaoAutenticacao();
     return betterAuth({
         appName: 'Yokira', baseURL: origem, basePath: '/api/auth', secret,
         database: drizzleAdapter(getDb(), { provider: 'sqlite', schema: esquema, transaction: false }),
         trustedOrigins: [origem],
         emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 128, requireEmailVerification: false, autoSignIn: true },
-        socialProviders: redesSociais(),
+        socialProviders: redesSociais(cadastroFechado),
         // Sem vínculo automático: um e-mail não verificado não pode tomar a conta de outra pessoa.
         account: { accountLinking: { enabled: false }, encryptOAuthTokens: true },
         onAPIError: { errorURL: `${origem}/?p=perfil` },

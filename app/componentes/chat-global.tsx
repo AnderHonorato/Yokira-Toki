@@ -1,9 +1,8 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import type { AnuncioChat, MensagemChat } from '../../lib/chat';
 import { Settings2, Timer } from 'lucide-react';
 import { DURACOES_CHAT, type PainelChat } from '../../lib/chat';
-import ChatRegras from './chat-regras';
 import { confirmar } from '@/lib/confirmar';
 import { Icone } from './icones';
 import { useChatGlobal } from './chat-global-dados';
@@ -11,6 +10,8 @@ import ChatGlobalEditor from './chat-global-editor';
 import ChatGlobalMensagem, { type ComandoChat } from './chat-global-mensagem';
 import ChatGlobalAnuncio from './chat-global-anuncio';
 import './chat-global.css';
+/** Só a equipe baixa a tela de moderação. */
+const ChatRegras = lazy(() => import('./chat-regras'));
 
 type Navegar = (pagina: string, params?: Record<string, string>) => void;
 type Props = { usuario: Record<string, unknown> | null; navegar: Navegar; notificar?: (mensagem: string) => void };
@@ -30,7 +31,7 @@ export default function ChatGlobal({ usuario, navegar, notificar, pagina = false
    <div><h2>Chat global</h2><p>{hoje ? <><i aria-hidden="true"/>{hoje === 1 ? '1 pessoa hoje' : `${hoje} pessoas hoje`}</> : 'Converse com todo mundo'}</p></div>
    {equipe && <button type="button" aria-label="Moderar o chat" aria-pressed={ajustes} onClick={() => setAjustes(v => !v)}><Settings2 size={19}/></button>}
    {!pagina && <button type="button" aria-label="Fechar chat" onClick={fechar}><Icone nome="fechar" tamanho={18}/></button>}</header>
-  {ajustes && equipe ? <ChatRegras administrador={usuario?.papel === 'administrador'} notificar={notificar} aoSair={() => { setAjustes(false); chat.atualizar(); }}/>
+  {ajustes && equipe ? <Suspense fallback={null}><ChatRegras administrador={usuario?.papel === 'administrador'} notificar={notificar} aoSair={() => { setAjustes(false); chat.atualizar(); }}/></Suspense>
    : <ChatGlobalConteudo key={identidade} regras={regras} equipe={!!equipe} notificar={notificar} aberto={aberto} mensagens={chat.mensagens} carregando={chat.carregando} erro={chat.erro} atualizar={chat.atualizar} executar={chat.executar} anuncios={chat.anuncios} digitando={chat.digitando} digitar={chat.digitar} usuarioId={usuarioId} ativo={ativo} navegar={navegarDoChat}/>}
  </>;
  if (pagina) return <section className="chat-pagina chat-corpo" aria-label="Chat global">{conteudo}</section>;

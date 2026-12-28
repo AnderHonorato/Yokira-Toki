@@ -1,22 +1,24 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ArrowDown, ArrowUp, ChevronLeft, Globe, Lock, Pencil, Plus, Search, Star, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronLeft, Globe, Lock, Pencil, Plus, Search, Star, Trash2, Undo2, Users, X } from 'lucide-react';
 import { confirmar } from '@/lib/confirmar';
 import { mensagemErro } from '@/lib/favoritos';
 import { requisicaoSocial } from '@/lib/social-cliente';
+import { diferencaTier } from '@/lib/eventos-comunidade';
 import { CORES_TIER, FAIXAS_PADRAO, LIMITES_TIER, type FaixaTier, type TierList } from '@/lib/tier';
 import { semAcento, type Titulo } from './catalogo';
+import { LegendaDiferenca, SeloDiferenca, TierComunidade, textoDiferenca, useMediaTier, type Medias } from './media-tier';
 import './tier-lists.css';
 
 type Navegar = (pagina: string, params?: Record<string, string>) => void;
 const cor = (c: string) => ({ '--f-cor': c }) as CSSProperties;
 /** Quadro só de leitura, usado no perfil e na página da lista. */
-export function QuadroTier({ faixas, catalogo, abrir, limite }: { faixas: FaixaTier[]; catalogo: Titulo[]; abrir?: (id: string) => void; limite?: number }) {
- return <div className="tier-quadro">{faixas.map((f, i) => { const itens = f.itens.flatMap(id => catalogo.find(t => t.id === id) || []), vistos = limite ? itens.slice(0, limite) : itens; return <div className="tier-faixa" key={i} style={cor(f.cor)}><b>{f.nome}</b><div>{vistos.map((t, j) => <button type="button" key={t.id} title={t.nome} aria-label={t.nome} style={{ '--j': i * 3 + j } as CSSProperties} disabled={!abrir} onClick={() => abrir?.(t.id)}><img src={t.poster} alt="" loading="lazy"/></button>)}{itens.length > vistos.length && <span>+{itens.length - vistos.length}</span>}</div></div>; })}</div>;
+export function QuadroTier({ faixas, catalogo, abrir, limite, medias }: { faixas: FaixaTier[]; catalogo: Titulo[]; abrir?: (id: string) => void; limite?: number; medias?: Medias }) {
+ return <div className="tier-quadro">{faixas.map((f, i) => { const itens = f.itens.flatMap(id => catalogo.find(t => t.id === id) || []), vistos = limite ? itens.slice(0, limite) : itens; return <div className="tier-faixa" key={i} style={cor(f.cor)}><b>{f.nome}</b><div>{vistos.map((t, j) => { const d = diferencaTier(i, faixas.length, medias?.get(t.id)); return <button type="button" key={t.id} title={t.nome + textoDiferenca(d)} aria-label={t.nome + textoDiferenca(d)} style={{ '--j': i * 3 + j } as CSSProperties} disabled={!abrir} onClick={() => abrir?.(t.id)}><img src={t.poster} alt="" loading="lazy"/>{d && <SeloDiferenca d={d}/>}</button>; })}{itens.length > vistos.length && <span>+{itens.length - vistos.length}</span>}</div></div>; })}</div>;
 }
 /** Listas de alguém no perfil: uma aberta por vez, para não esticar a página. */
 export function TiersPerfil({ handle, proprio, catalogo, navegar }: { handle: string; proprio: boolean; catalogo: Titulo[]; navegar: Navegar }) {
- const [listas, setListas] = useState<TierList[] | null>(null), [erro, setErro] = useState(''), [atual, setAtual] = useState('');
+ const [listas, setListas] = useState<TierList[] | null>(null), [erro, setErro] = useState(''), [atual, setAtual] = useState(''), medias = useMediaTier();
  useEffect(() => { const c = new AbortController(); void requisicaoSocial<{ listas: TierList[] }>({ acao: 'tierlists', handle }, undefined, c.signal).then(r => setListas(r.listas)).catch(e => { if (!c.signal.aborted) setErro(mensagemErro(e)); }); return () => c.abort(); }, [handle]);
  if (erro) return <p role="alert" className="tier-vazio">{erro}</p>;
  if (!listas) return <p role="status" className="tier-vazio">Carregando…</p>;
@@ -24,14 +26,20 @@ export function TiersPerfil({ handle, proprio, catalogo, navegar }: { handle: st
  if (!lista) return <div className="tier-vazio"><p>{proprio ? 'Monte sua primeira tier list e mostre aqui.' : 'Nenhuma tier list pública ainda.'}</p>{proprio && <button type="button" className="button button-primary" onClick={() => navegar('tier', { id: 'nova' })}><Plus size={18}/>Criar tier list</button>}</div>;
  return <div className="tier-perfil"><div className="tier-perfil-topo">{listas.length > 1 ? <div className="segmentos">{listas.map(l => <button type="button" key={l.id} aria-pressed={l === lista} onClick={() => setAtual(l.id)}>{l.nome}</button>)}</div> : <h2>{lista.nome}</h2>}
    {proprio && <><button type="button" className="button button-subtle" onClick={() => navegar('tier', { id: lista.id })}><Pencil size={16}/>Editar</button><button type="button" className="button button-subtle" onClick={() => navegar('tier')}>Todas</button></>}</div>
-  <QuadroTier key={lista.id} faixas={lista.faixas} catalogo={catalogo} abrir={id => navegar('titulo', { id })}/></div>;
+  <QuadroTier key={lista.id} faixas={lista.faixas} catalogo={catalogo} abrir={id => navegar('titulo', { id })} medias={medias}/><LegendaDiferenca faixas={lista.faixas} medias={medias}/></div>;
 }
 export default function TierLists({ id, catalogo, logado, navegar, notificar }: { id: string; catalogo: Titulo[]; logado: boolean; navegar: Navegar; notificar: (m: string) => void }) {
- if (!logado) return <section className="tier-pagina"><header className="page-heading"><h1>Tier list</h1></header><div className="tier-vazio"><p>Entre para criar o seu ranking e mostrar no perfil.</p><button type="button" className="button button-primary" onClick={() => navegar('perfil', { voltar: 'tier' })}>Entrar</button></div></section>;
+ if (id === 'comunidade') return <DaComunidade {...{ catalogo, navegar }}/>;
+ if (!logado) return <section className="tier-pagina"><header className="page-heading"><h1>Tier list</h1></header><div className="tier-vazio"><p>Entre para criar o seu ranking e mostrar no perfil.</p><button type="button" className="button button-primary" onClick={() => navegar('perfil', { voltar: 'tier' })}>Entrar</button><BotaoComunidade navegar={navegar}/></div></section>;
  return id ? <Abrir key={id} id={id} {...{ catalogo, navegar, notificar }}/> : <Minhas {...{ catalogo, navegar, notificar }}/>;
 }
+const BotaoComunidade = ({ navegar }: { navegar: Navegar }) => <button type="button" className="tier-da-comunidade" onClick={() => navegar('tier', { id: 'comunidade' })}><Users size={18} aria-hidden="true"/>Tier list da comunidade</button>;
+function DaComunidade({ catalogo, navegar }: { catalogo: Titulo[]; navegar: Navegar }) {
+ return <section className="tier-pagina"><header className="tier-topo"><button type="button" className="tier-redondo" aria-label="Voltar" onClick={() => navegar('tier')}><ChevronLeft size={21}/></button><h1>Tier list da comunidade</h1></header>
+  <TierComunidade>{faixas => <QuadroTier faixas={faixas} catalogo={catalogo} abrir={id => navegar('titulo', { id })}/>}</TierComunidade></section>;
+}
 function Minhas({ catalogo, navegar, notificar }: { catalogo: Titulo[]; navegar: Navegar; notificar: (m: string) => void }) {
- const [listas, setListas] = useState<TierList[] | null>(null), [erro, setErro] = useState('');
+ const [listas, setListas] = useState<TierList[] | null>(null), [erro, setErro] = useState(''), medias = useMediaTier();
  const carregar = useCallback(() => requisicaoSocial<{ listas: TierList[] }>({ acao: 'tierlists' }).then(r => { setListas(r.listas); setErro(''); }).catch(e => setErro(mensagemErro(e))), []);
  useEffect(() => { void carregar(); }, [carregar]);
  async function excluir(l: TierList) {
@@ -39,10 +47,11 @@ function Minhas({ catalogo, navegar, notificar }: { catalogo: Titulo[]; navegar:
   try { await requisicaoSocial(null, { acao: 'tierlist', op: 'excluir', id: l.id }); setListas(v => v && v.filter(x => x.id !== l.id)); notificar('Tier list excluída.'); } catch (e) { notificar(mensagemErro(e)); }
  }
  return <section className="tier-pagina"><header className="tier-topo"><h1>Minhas tier lists</h1><button type="button" className="button button-primary" onClick={() => navegar('tier', { id: 'nova' })}><Plus size={18}/>Nova</button></header>
+  <BotaoComunidade navegar={navegar}/>
   {erro && <p role="alert" className="tier-vazio">{erro}</p>}
   {listas && !listas.length && <p className="tier-vazio">Nada por aqui ainda. Que tal ranquear os seus favoritos?</p>}
   <div className="tier-minhas">{listas?.map(l => <article key={l.id}><header><h2>{l.destaque && <Star size={16} aria-label="No topo do perfil"/>}{l.nome}</h2>{l.publica ? <Globe size={16} aria-label="Pública"/> : <Lock size={16} aria-label="Só você vê"/>}
-    <button type="button" aria-label={`Editar ${l.nome}`} onClick={() => navegar('tier', { id: l.id })}><Pencil size={17}/></button><button type="button" aria-label={`Excluir ${l.nome}`} onClick={() => void excluir(l)}><Trash2 size={17}/></button></header><QuadroTier faixas={l.faixas} catalogo={catalogo} limite={6}/></article>)}</div></section>;
+    <button type="button" aria-label={`Editar ${l.nome}`} onClick={() => navegar('tier', { id: l.id })}><Pencil size={17}/></button><button type="button" aria-label={`Excluir ${l.nome}`} onClick={() => void excluir(l)}><Trash2 size={17}/></button></header><QuadroTier faixas={l.faixas} catalogo={catalogo} limite={6} medias={medias}/></article>)}</div></section>;
 }
 function Abrir({ id, catalogo, navegar, notificar }: { id: string; catalogo: Titulo[]; navegar: Navegar; notificar: (m: string) => void }) {
  const [lista, setLista] = useState<TierList | null>(id === 'nova' ? { id: '', nome: 'Meus favoritos', faixas: FAIXAS_PADRAO, publica: true, destaque: false, atualizadoEm: 0 } : null), [erro, setErro] = useState('');
