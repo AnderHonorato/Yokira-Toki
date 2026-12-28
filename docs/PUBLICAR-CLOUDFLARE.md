@@ -1,6 +1,7 @@
 # Publicar o site completo na Cloudflare
 
 Precisa de Node 22.13+, pnpm e uma conta Cloudflare (o R2 pede o R2 ativado na conta).
+Sem o R2 ativado, defina `$env:SEM_R2="1"` (o envio de imagens fica desligado).
 Rode no PowerShell, dentro da pasta do projeto:
 
 ```powershell

@@ -17,7 +17,7 @@ rodar('scripts/run-framework.mjs', 'build');
 const config = JSON.parse(readFileSync(caminho, 'utf8'));
 config.name = config.topLevelName = 'yokira';
 config.d1_databases = [{ binding: 'DB', database_name: 'yokira', database_id: id, migrations_dir: '../../drizzle' }];
-config.r2_buckets = [{ binding: 'BUCKET', bucket_name: 'yokira-midia' }];
+config.r2_buckets = process.env.SEM_R2 ? [] : [{ binding: 'BUCKET', bucket_name: 'yokira-midia' }];
 config.vars = { ...config.vars, HOSPEDAGEM_PROPRIA: '1' };
 writeFileSync(caminho, JSON.stringify(config));
 
