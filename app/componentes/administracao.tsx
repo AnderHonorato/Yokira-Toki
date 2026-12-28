@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import EvolucaoAdmin from './evolucao-admin';
 import AparenciaAdmin from './aparencia-admin';
 import BannersAdmin from './banners-admin';
 import ModeracaoSalas from './moderacao-salas';
@@ -13,7 +14,7 @@ type Conteudo = {id:string;titulo?:string;corpo:string;tipo?:string;publicacaoId
 type Denuncia = {alvoTitulo?:string|null;alvoCorpo?:string|null;alvoOculto?:boolean;id:string;autorId:string;alvoTipo:string;alvoId:string;motivo:string;resolvida:boolean;criadoEm:number};
 type Registro = {id:string;autorId:string;acao:string;alvoTipo:string;alvoId:string;motivo:string;criadoEm:number};
 type Dados = {usuarios:Usuario[];publicacoes:Conteudo[];respostas:Conteudo[];denuncias:Denuncia[];registros:Registro[];catalogo:{id:string;nome:string;oculto:boolean}[]};
-type Props = {usuario:{id?:string;papel?:string;suspenso?:boolean}|null;notificar:(mensagem:string)=>void;recarregar:()=>void|Promise<void>};
+type Props = {usuario:{id?:string;papel?:string;suspenso?:boolean;xp?:number}|null;notificar:(mensagem:string)=>void;recarregar:()=>void|Promise<void>};
 type Acao = {rotulo:string;detalhe:string;dados:Record<string,string|boolean>;campos?:('nome'|'titulo'|'corpo')[]};
 const rotulos = {nome:'Nome de exibição',titulo:'Título',corpo:'Texto'};
 const minimo = (campo:string,acao:Acao)=>campo==='nome'?2:campo==='corpo'&&acao.dados.alvoTipo==='resposta'?1:3;
@@ -70,6 +71,7 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
  if(!permitido)return <section className="administracao administracao-vazia"><h1>Acesso restrito</h1><p>{usuario.suspenso?'Sua conta está suspensa.':'Este painel está disponível para moderadores e administradores.'}</p><Link className="button button-subtle" href="/?p=perfil">Voltar ao perfil</Link></section>;
  return <section className="administracao">
   <header className="administracao-cabecalho"><span className="administracao-sobrelinha">YOKIRA / COMUNIDADE</span><h1>Administração</h1><p>Cuide das pessoas e das conversas. Cada alteração fica registrada com seu motivo.</p><span className="administracao-selo">{administrador?'Administrador':'Moderador'}</span>{administrador&&<Link className="administracao-link-editor" href="/?p=acervo-admin">Editar catálogo e editoriais</Link>}</header>
+  {administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
   <nav className="administracao-abas" aria-label="Seções da administração">{[['usuarios','Usuários'],['conteudo','Conteúdo'],['salas','Salas'],['chat-global','Chat global'],['catalogo','Catálogo'],['denuncias','Denúncias'],['registros','Auditoria'],...(administrador?[['aparencia','Aparência'],['banners','Banners']]:[])].map(([id,rotulo])=><button key={id} aria-current={aba===id?'page':undefined} disabled={enviando} onClick={()=>{setAba(id);setPendente(null);}}>{rotulo}{id==='denuncias'&&dados&&<span>{dados.denuncias.filter(d=>!d.resolvida).length}</span>}</button>)}</nav>
   {aba==='aparencia'&&administrador&&<AparenciaAdmin notificar={notificar} recarregar={recarregar}/>}
   {aba==='banners'&&administrador&&<BannersAdmin notificar={notificar}/>}

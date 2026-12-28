@@ -96,6 +96,13 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
     };
     await limitar(db, usuario.id, `minuto:${Math.floor(agora / 60000)}`, 60);
     if (acao === 'denunciar') return denunciar(db, usuario, p);
+    if (acao === 'simular-evolucao') {
+        if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem simular a evolução.', 403);
+        const xp = Number(p.xp);
+        if (!Number.isInteger(xp) || xp < 0 || xp > 20000) throw new ErroApi('XP inválido.');
+        await db.update(s.usuarios).set({ xp }).where(eq(s.usuarios.id, usuario.id));
+        return { ok: true, xp };
+    }
     if (['suspender-usuario', 'alterar-papel', 'moderar-conteudo', 'resolver-denuncia', 'moderar-catalogo', 'editar-usuario', 'editar-conteudo'].includes(acao)) return moderar(db, usuario, p);
     if (acao === 'lista') {
         const tituloId = titulo(p.tituloId);
