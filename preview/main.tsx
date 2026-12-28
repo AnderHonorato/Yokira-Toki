@@ -104,6 +104,6 @@ if (!raiz) throw new Error('A raiz da prévia do Yokira não foi encontrada.');
 
 createRoot(raiz).render(
   <React.StrictMode>
-    <Portal parametrosIniciais={window.location.search.replace(/^\?/, '')} acervoInicial={{catalogo,editoriais}} />
+    <Portal parametrosIniciais={window.location.search.replace(/^\?/, '')} acervoInicial={{catalogo,editoriais}} testarBloqueador />
   </React.StrictMode>
 );
