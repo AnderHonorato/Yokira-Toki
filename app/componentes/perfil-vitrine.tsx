@@ -4,6 +4,7 @@ import {LockKeyhole,ShieldCheck} from 'lucide-react';
 import type {PerfilSocial} from '@/lib/social';
 import {AnelNivel} from './moldura-perfil';
 import {BordaCapa} from './borda-capa';
+import {SeloApoiador} from './selo-apoiador';
 import {abrirEmblema} from '@/lib/emblemas';
 import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
 import {AvatarComunidade,AtividadeComunidade} from './cartao-perfil';
@@ -30,7 +31,7 @@ export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:
   <div className="perfil-vitrine-corpo">
    <div className="perfil-vitrine-identidade">
     <div className="perfil-vitrine-anel"><AnelNivel moldura={visual.moldura} nivel={nivel} progresso={xp%100} tamanho={112} balao animado={ativo}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/></AnelNivel></div>
-    <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1>{perfil.nome}</h1>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}</div>
+    <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1>{perfil.nome}{perfil.apoiador&&<SeloApoiador tamanho={26}/>}</h1>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}</div>
     <button type="button" className="perfil-vitrine-nivel" aria-label={`Ver emblema do nível ${nivel}`} onClick={()=>abrirEmblema({tipo:'nivel',nivel,dono:proprio||perfil.relacao==='proprio'})}><EmblemaNivel nivel={nivel} tamanho={92}/><strong><NomeNivel nivel={nivel}/></strong></button>
     {acoes&&<div className="perfil-vitrine-acoes">{acoes}</div>}
    </div>

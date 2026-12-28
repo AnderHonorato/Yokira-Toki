@@ -17,3 +17,7 @@ export function temporadaAberta(agora: number): Temporada & { fechaEm: number } 
  const alvo = agora < atual.inicio + prazo ? atual : temporadaDe(atual.fim + DIA);
  return { ...alvo, fechaEm: alvo.inicio + prazo };
 }
+
+const ESTACOES: Record<string, string> = { T1: 'inverno', T2: 'primavera', T3: 'verao', T4: 'outono' };
+/** A estação dá nome à borda exclusiva do desafio: AAAA-T1 é o inverno. */
+export const estacaoDe = (chave: string) => ESTACOES[chave.slice(-2)] || 'outono';

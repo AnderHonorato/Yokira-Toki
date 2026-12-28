@@ -8,8 +8,10 @@ import * as conversas from './conversas';
 import * as pessoas from './pessoas';
 import * as eventos from './eventos-comunidade';
 import * as limpeza from './acervo-limpeza';
+import * as horarios from './horarios';
+import * as apoiadores from './apoiadores';
 
-const modulos = [site, comunicados, conversas, pessoas, eventos, limpeza];
+const modulos = [site, comunicados, conversas, pessoas, eventos, limpeza, horarios, apoiadores];
 const juntar = <T>(listas: Record<string, T>[]) => Object.assign(Object.create(null), ...listas) as Record<string, T>;
 export const leiturasEquipe = juntar<Leitura>(modulos.map(m => m.leiturasEquipe));
 export const escritasEquipe = juntar<Escrita>(modulos.map(m => m.escritasEquipe));

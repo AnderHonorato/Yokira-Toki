@@ -4,7 +4,7 @@ export type TipoRecompensaPerfil = 'capa' | 'borda' | 'moldura' | 'aura' | 'tema
 export type VisualPerfil = { capa: string; moldura: string; aura: string; tema?: string; borda?: string };
 export type RecompensaPerfil = {
  id: string; tipo: TipoRecompensaPerfil; nome: string; descricao: string;
- raridade: RaridadeConquista; conquista?: string; nivel?: number; imagem?: string; cores?: [string, string];
+ raridade: RaridadeConquista; conquista?: string; nivel?: number; temporada?: 'T1' | 'T2' | 'T3' | 'T4'; apoiador?: boolean; imagem?: string; cores?: [string, string];
 };
 export type ItemInventarioPerfil = RecompensaPerfil & { liberada: boolean };
 export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa', tema: 'nivel', borda: 'nenhuma' };
@@ -26,6 +26,11 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'imperial',tipo:'borda',nome:'Coroa imperial',descricao:'Desbloqueie Presença lendária.',raridade:'lendaria',conquista:'presenca-lendaria'},
  {id:'cosmos',tipo:'borda',nome:'Estrela cadente',descricao:'Alcance o nível 80.',raridade:'lendaria',nivel:80},
  {id:'infinita',tipo:'borda',nome:'Asas do infinito',descricao:'Alcance o nível 150.',raridade:'mitica',nivel:150},
+ {id:'inverno',tipo:'borda',nome:'Cristais de inverno',descricao:'Desafio da temporada de inverno.',raridade:'epica',temporada:'T1'},
+ {id:'primavera',tipo:'borda',nome:'Jardim da primavera',descricao:'Desafio da temporada de primavera.',raridade:'epica',temporada:'T2'},
+ {id:'verao',tipo:'borda',nome:'Sol de verão',descricao:'Desafio da temporada de verão.',raridade:'epica',temporada:'T3'},
+ {id:'outono',tipo:'borda',nome:'Folhas de outono',descricao:'Desafio da temporada de outono.',raridade:'epica',temporada:'T4'},
+ {id:'apoiador',tipo:'borda',nome:'Coração alado',descricao:'Para quem apoia o site.',raridade:'lendaria',apoiador:true},
  {id:'essencial',tipo:'moldura',nome:'Essencial',descricao:'Acabamento original do perfil.',raridade:'comum'},
  {id:'cristal',tipo:'moldura',nome:'Cristal',descricao:'Alcance o nível 5.',raridade:'comum',nivel:5},
  {id:'ametista',tipo:'moldura',nome:'Ametista',descricao:'Alcance o nível 10.',raridade:'rara',nivel:10},
@@ -36,6 +41,7 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'eterna',tipo:'moldura',nome:'Eterna',descricao:'Alcance o nível 50.',raridade:'lendaria',nivel:50},
  {id:'jade',tipo:'moldura',nome:'Jade celeste',descricao:'Alcance o nível 75.',raridade:'lendaria',nivel:75},
  {id:'infinita',tipo:'moldura',nome:'Infinita',descricao:'Alcance o nível 150.',raridade:'mitica',nivel:150},
+ {id:'apoiador',tipo:'moldura',nome:'Coração alado',descricao:'Para quem apoia o site.',raridade:'lendaria',apoiador:true},
  {id:'nivel',tipo:'tema',nome:'Do seu nível',descricao:'As cores acompanham sua evolução.',raridade:'comum'},
  {id:'sakura',tipo:'tema',nome:'Sakura',descricao:'Alcance o nível 3.',raridade:'comum',nivel:3,cores:['#ff8fb8','#ffd0e2']},
  {id:'oceano',tipo:'tema',nome:'Oceano',descricao:'Alcance o nível 8.',raridade:'comum',nivel:8,cores:['#3fc4e8','#3b6cff']},
@@ -44,6 +50,7 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'rubi',tipo:'tema',nome:'Rubi',descricao:'Alcance o nível 40.',raridade:'epica',nivel:40,cores:['#ff4d6a','#ffb35c']},
  {id:'ouro',tipo:'tema',nome:'Ouro real',descricao:'Alcance o nível 60.',raridade:'epica',nivel:60,cores:['#ffcf5c','#fff0b0']},
  {id:'cosmos',tipo:'tema',nome:'Cosmos',descricao:'Alcance o nível 100.',raridade:'lendaria',nivel:100,cores:['#a98bff','#5ce0ff']},
+ {id:'apoiador',tipo:'tema',nome:'Coral',descricao:'Para quem apoia o site.',raridade:'lendaria',apoiador:true,cores:['#ff8fc0','#ff9a4d']},
  {id:'brisa',tipo:'aura',nome:'Brisa',descricao:'Movimento discreto de luz.',raridade:'comum'},
  {id:'orbitas',tipo:'aura',nome:'Órbitas',descricao:'Desbloqueie Primeiro desafio.',raridade:'rara',conquista:'primeiro-jogo'},
  {id:'constelacao',tipo:'aura',nome:'Constelação',descricao:'Desbloqueie A casa é sua.',raridade:'epica',conquista:'anfitriao'},

@@ -19,7 +19,7 @@ export function origemNotificacao(destino: unknown): { pagina: string; params: R
         if (nome === 'p') continue;
         if (!permitidos[pagina].includes(nome) || !/^[a-zA-Z0-9_-]{1,160}$/.test(valor)) return padrao;
         if (nome === 'modo' && !['adivinhe', 'gacha', 'duelo', 'tier', 'quiz', 'torneio'].includes(valor)) return padrao;
-        if (nome === 'aba' && pagina === 'descobrir' && !['hoje', 'semana', 'mata', 'missoes', 'bolao', 'pedidos', 'retrospectiva'].includes(valor)) return padrao;
+        if (nome === 'aba' && pagina === 'descobrir' && !['hoje', 'semana', 'mata', 'missoes', 'temporada', 'bolao', 'pedidos', 'retrospectiva'].includes(valor)) return padrao;
         if (nome === 'aba' && pagina === 'amizades' && !['amigos','recebidas','enviadas','bloqueados'].includes(valor)) return padrao;
         params[nome] = valor;
     }

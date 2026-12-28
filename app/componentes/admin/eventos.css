@@ -20,3 +20,4 @@
 @media(max-width:1240px){.ev-duas{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.ev .geral-bloco{padding:13px}.ev-linha{flex-wrap:wrap}.ev-acoes{width:100%;flex-wrap:nowrap}.ev-acoes .button{flex:1;min-width:0;padding-inline:10px}.ev-acoes .ev-icone{flex:none}.administracao .ev-busca{max-width:none}.ev-grade{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));max-height:380px}}
 @media(prefers-reduced-motion:reduce){.ev *{animation:none!important;transition:none!important}}
+.ev-horario{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}.ev-horario .ev-salvar{grid-column:1/-1;margin:0}@media(max-width:640px){.ev-horario{grid-template-columns:1fr 1fr}.ev-horario label:first-child{grid-column:1/-1}}

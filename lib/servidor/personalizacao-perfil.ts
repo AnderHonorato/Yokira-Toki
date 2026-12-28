@@ -3,6 +3,7 @@ import {recompensasPerfil,recompensaPerfil,visualPerfilPadrao,type VisualPerfil,
 import {ErroApi} from './validacao';
 import {ativoSocial} from './social-base';
 import type {Db} from './permissoes';
+import {apoioAtivo} from './apoiadores';
 
 const tipos=['capa','moldura','aura','tema','borda'] as const;
 export function validarVisualPerfil(valor:unknown):VisualPerfil{
@@ -19,6 +20,8 @@ const imagemPessoal=(id:string,banner:SQL)=>sql`exists(select 1 from chat_imagen
 function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
  if(item.id==='pessoal'&&item.tipo==='capa')return imagemPessoal(id,banner);
  if(item.conquista)return sql`exists(select 1 from conquistas_usuario where usuario_id=${id} and badge_id=${item.conquista})`;
+ if(item.temporada)return sql`exists(select 1 from desafios_temporada where usuario_id=${id} and etapa='_borda' and substr(temporada,-2)=${item.temporada})`;
+ if(item.apoiador)return apoioAtivo(id);
  if(item.nivel)return sql`exists(select 1 from usuarios where id=${id} and cast(max(0,xp)/100 as integer)+1>=${item.nivel})`;
  return sql`1=1`;
 }
@@ -26,17 +29,19 @@ function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
 export function podeEquiparVisual(id:string,visual:VisualPerfil,banner:SQL):SQL{
  return sql`${ativoSocial(id)} and ${sql.join(tipos.map(tipo=>requisito(recompensaPerfil(tipo,visual[tipo]||visualPerfilPadrao[tipo]!)!,id,banner)),sql` and `)}`;
 }
+type Estado={xp:number;pessoal:number;obtidas:string;temporadas:string;apoiador:number};
 async function estadoVisual(db:Db,id:string){
- const [estado]=await db.all<{xp:number;pessoal:number;obtidas:string}>(sql`select max(0,u.xp) xp,
+ const [estado]=await db.all<Estado>(sql`select max(0,u.xp) xp,
  ${imagemPessoal(id,sql`p.banner`)} pessoal,
- (select json_group_array(badge_id) from conquistas_usuario where usuario_id=u.id) obtidas
+ (select json_group_array(badge_id) from conquistas_usuario where usuario_id=u.id) obtidas,
+ (select json_group_array(substr(temporada,-2)) from desafios_temporada where usuario_id=u.id and etapa='_borda') temporadas,${apoioAtivo(sql`u.id`)} apoiador
  from usuarios u join perfis_sociais p on p.usuario_id=u.id where u.id=${id} and u.suspenso=0`);
  return estado;
 }
-function inventario(estado:{xp:number;pessoal:number;obtidas:string}):ItemInventarioPerfil[]{
- const obtidas=new Set<string>(JSON.parse(estado.obtidas||'[]'));
+function inventario(estado:Estado):ItemInventarioPerfil[]{
+ const obtidas=new Set<string>(JSON.parse(estado.obtidas||'[]')),temporadas=new Set<string>(JSON.parse(estado.temporadas||'[]'));
  return recompensasPerfil.map(item=>({...item,liberada:item.id==='pessoal'&&item.tipo==='capa'?!!estado.pessoal:
-  item.conquista?obtidas.has(item.conquista):item.nivel?Math.floor(Math.max(0,estado.xp)/100)+1>=item.nivel:true}));
+  item.conquista?obtidas.has(item.conquista):item.temporada?temporadas.has(item.temporada):item.apoiador?!!estado.apoiador:item.nivel?Math.floor(Math.max(0,estado.xp)/100)+1>=item.nivel:true}));
 }
 export async function inventarioPerfil(db:Db,id:string):Promise<ItemInventarioPerfil[]>{
  const estado=await estadoVisual(db,id);if(!estado)throw new ErroApi('Perfil indisponível.',404);

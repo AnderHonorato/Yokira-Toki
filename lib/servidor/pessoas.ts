@@ -14,6 +14,7 @@ const autoresDenunciados = sql`select p.autor_id from publicacoes p where p.id i
 const FILTROS: Record<string, () => SQL> = {
  todas: () => sql`1=1`, equipe: () => sql`u.papel<>'membro'`, suspensas: () => sql`u.suspenso=1`, novas: () => sql`u.criado_em>=${Date.now() - 7 * DIA}`,
  denuncia: () => sql`u.id in (${autoresDenunciados})`, advertencia: () => sql`u.id in (select usuario_id from advertencias)`,
+ apoio: () => sql`u.id in (select usuario_id from apoiadores where avisou_em is not null or ate=0 or ate>${Date.now()})`,
 };
 const visita = sql`(select max(dia) from presencas where usuario_id=u.id)`;
 const ORDENS: Record<string, SQL> = { recentes: sql`u.criado_em desc,u.id`, visita: sql`${visita} desc,u.id`, nivel: sql`u.xp desc,u.id`, nome: sql`lower(${nome}),u.id` };
@@ -28,11 +29,11 @@ const colunas = sql`u.id,${nome} nome,coalesce(p.handle,'') handle,coalesce(p.av
 const lerPessoas: Leitura = async (db, usuario, q) => {
  exigirModeracao(usuario!); await encerrarSuspensoes(db);
  const termo = texto(q.get('busca') || '', 'Busca', 0, 80).toLowerCase().replace(/^@/, ''), pagina = inteiro(Number(q.get('pagina') || 0), 'Página', 0, 5000);
- const linhas = await db.all<Linha & { advertencias: number }>(sql`select ${colunas},(select count(*) from advertencias a where a.usuario_id=u.id) advertencias
+ const linhas = await db.all<Linha & { advertencias: number; avisouApoio: number }>(sql`select ${colunas},exists(select 1 from apoiadores where usuario_id=u.id and avisou_em is not null) avisouApoio,(select count(*) from advertencias a where a.usuario_id=u.id) advertencias
   from usuarios u left join perfis_sociais p on p.usuario_id=u.id where ${escolher(FILTROS, q.get('filtro'), 'todas')()}
   ${termo ? sql`and ((instr(u.nome,'@')=0 and instr(lower(u.nome),${termo})>0) or instr(coalesce(p.handle,''),${termo})>0 or u.id=${termo})` : sql``}
   order by ${escolher(ORDENS, q.get('ordem'), 'recentes')} limit ${POR_PAGINA + 1} offset ${pagina * POR_PAGINA}`);
- return { pessoas: linhas.slice(0, POR_PAGINA).map(l => ({ ...l, suspenso: !!l.suspenso })), mais: linhas.length > POR_PAGINA };
+ return { pessoas: linhas.slice(0, POR_PAGINA).map(l => ({ ...l, suspenso: !!l.suspenso, avisouApoio: !!l.avisouApoio })), mais: linhas.length > POR_PAGINA };
 };
 /** Só o bastante para reconhecer a conta: primeira letra e o provedor. */
 export const mascarar = (email: string) => email.replace(/^(.).*@/, '$1•••@');
@@ -41,7 +42,8 @@ const lerPessoa: Leitura = async (db, usuario, q) => {
  const id = identificador(q.get('id')), eu = usuario!, admin = eu.papel === 'administrador', agora = Date.now();
  await encerrarSuspensoes(db, id);
  const [[pessoa], denuncias, advertencias, notas, historico, recentes, conta] = await Promise.all([
-  db.all<Linha & { bio: string; xp: number; silencio: number | null; suspensao: string | null; pode: number; numeros: string }>(sql`select ${colunas},u.xp,coalesce(p.bio,'') bio,${podeAgir(eu.id, id)} pode,
+  db.all<Linha & { bio: string; xp: number; silencio: number | null; suspensao: string | null; pode: number; numeros: string; apoio: string | null }>(sql`select ${colunas},u.xp,coalesce(p.bio,'') bio,${podeAgir(eu.id, id)} pode,
+   (select json_object('ate',ate,'avisouEm',avisou_em) from apoiadores where usuario_id=u.id) apoio,
    (select ate from chat_silenciados where usuario_id=u.id and ate>${agora}) silencio,
    (select json_object('ate',ate,'motivo',motivo,'criadoEm',criado_em) from suspensoes where usuario_id=u.id) suspensao,
    json_object('chat',(select coalesce(sum(total),0) from chat_contagem where usuario_id=u.id),'publicacoes',(select count(*) from publicacoes where autor_id=u.id),'respostas',(select count(*) from respostas where autor_id=u.id),
@@ -58,8 +60,9 @@ const lerPessoa: Leitura = async (db, usuario, q) => {
    (select json_group_array(distinct provedor_id) from auth_credenciais where usuario_id=c.id) entradas from auth_usuarios c where c.id=${id.slice(6)}`) : [],
  ]);
  if (!pessoa) throw new ErroApi('Essa pessoa não está mais por aqui.', 404);
- const { pode, numeros, suspensao, ...dados } = pessoa, [acesso] = conta;
+ const { pode, numeros, suspensao, apoio, ...dados } = pessoa, [acesso] = conta;
  return { pessoa: { ...dados, suspenso: !!dados.suspenso }, suspensao: dados.suspenso && suspensao ? JSON.parse(suspensao) as unknown : null, numeros: JSON.parse(numeros) as Record<string, number>,
+  apoio: apoio ? JSON.parse(apoio) as unknown : null,
   denuncias: denuncias.map(d => ({ ...d, resolvida: !!d.resolvida })), advertencias, notas, historico, recentes: recentes.mensagens, pode: !!pode,
   conta: acesso ? { email: mascarar(acesso.email), sessoes: acesso.sessoes, entradas: JSON.parse(acesso.entradas) as string[] } : null };
 };

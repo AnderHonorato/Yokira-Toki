@@ -8,7 +8,7 @@ const MOLDURAS: Record<string, { cor: string; apoio: string; asas?: boolean }> =
  essencial: { cor: '#8fb6ff', apoio: '#4f8bff' }, cristal: { cor: '#8ef0ff', apoio: '#2f90e8' }, prisma: { cor: '#c59bff', apoio: '#3f8bff', asas: true },
  vinculo: { cor: '#ff9cc4', apoio: '#e2508f' }, ametista: { cor: '#d3a0ff', apoio: '#7d4dff', asas: true }, soberana: { cor: '#7dffc4', apoio: '#16b078' },
  dragao: { cor: '#ffb45e', apoio: '#ff4d33', asas: true }, eterna: { cor: '#a9c8ff', apoio: '#3f74ff', asas: true }, jade: { cor: '#a5ffd4', apoio: '#1fc27e', asas: true },
- infinita: { cor: '#ffb0e8', apoio: '#8a63ff', asas: true },
+ infinita: { cor: '#ffb0e8', apoio: '#8a63ff', asas: true }, apoiador: { cor: '#ff8fc0', apoio: '#ff8a2a', asas: true },
 };
 type Props = { moldura?: string; nivel?: number; progresso?: number; tamanho: number; animado?: boolean; balao?: boolean; children: ReactNode };
 /**

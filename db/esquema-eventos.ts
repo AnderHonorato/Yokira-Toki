@@ -21,3 +21,15 @@ export const mataMatas = sqliteTable('mata_matas', {
 export const mataVotos = sqliteTable('mata_votos', {
  mes: text('mes').notNull().references(() => mataMatas.mes, { onDelete: 'cascade' }), rodada: integer('rodada').notNull(), confronto: integer('confronto').notNull(), usuarioId: pessoa('usuario_id'), tituloId: text('titulo_id').notNull(), criadoEm: integer('criado_em').notNull(),
 }, t => [primaryKey({ columns: [t.mes, t.rodada, t.confronto, t.usuarioId] }), index('mata_votos_contagem').on(t.mes, t.rodada, t.confronto, t.tituloId)]);
+/** Dia e hora de cada anime em exibição. `proximoEm` é a exibição do `episodio`; as seguintes são semanais, até o `ultimo`. */
+export const horarios = sqliteTable('horarios', {
+ tituloId: text('titulo_id').primaryKey().notNull(), proximoEm: integer('proximo_em').notNull(), episodio: integer('episodio').notNull(), ultimo: integer('ultimo'), atualizadoEm: integer('atualizado_em').notNull(),
+});
+/** Etapas pegas em cada temporada; `_borda` marca o desafio completo. */
+export const desafiosTemporada = sqliteTable('desafios_temporada', {
+ usuarioId: pessoa('usuario_id'), temporada: text('temporada').notNull(), etapa: text('etapa').notNull(), criadoEm: integer('criado_em').notNull(),
+}, t => [primaryKey({ columns: [t.usuarioId, t.temporada, t.etapa] })]);
+/** `ate` vazio: ainda não ativado; 0: sem prazo. `avisouEm` guarda quem disse que apoiou e espera a equipe conferir. */
+export const apoiadores = sqliteTable('apoiadores', {
+ usuarioId: pessoa('usuario_id').primaryKey(), desde: integer('desde'), ate: integer('ate'), avisouEm: integer('avisou_em'), autorId: text('autor_id'),
+}, t => [index('apoiadores_avisos').on(t.avisouEm)]);

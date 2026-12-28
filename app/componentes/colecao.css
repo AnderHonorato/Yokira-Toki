@@ -10,3 +10,6 @@
 @media(max-width:480px){.colecao-cabecalho{align-items:flex-start;flex-direction:column;gap:12px}.colecao-cabecalho h2{font-size:24px}.colecao-filtros{gap:6px}.colecao-filtros button{font-size:12px;padding:9px 10px}.colecao-ferramentas{flex-direction:column}.colecao-ferramentas select{max-width:none;width:100%;font-size:16px}.colecao-ferramentas input{font-size:16px}.colecao-item{gap:12px}.colecao-capa img{width:76px;height:114px}.colecao-item h3{font-size:15px}.colecao-dados{font-size:12px;gap:7px}.colecao-acoes .button{font-size:11px}.colecao-acoes{gap:1px}.colecao-remover{margin-left:0}.colecao-dialogo{padding:18px}.colecao-editor-acoes{flex-wrap:wrap}.colecao-dialogo h2{font-size:25px}.colecao-editor-acoes .button{flex:1;white-space:normal}.colecao-entrada h2{font-size:24px}}
 
 :root[data-theme=light] .colecao-situacao.concluido{color:#08745f}:root[data-theme=light] .colecao-erro{color:#a52a3b}
+
+.colecao-importar{gap:8px;min-height:44px;white-space:nowrap}@media(max-width:560px){.colecao-ferramentas{flex-wrap:wrap}.colecao-ferramentas .colecao-importar{flex:1}}
+.colecao-vazia .button{margin:4px;vertical-align:middle}

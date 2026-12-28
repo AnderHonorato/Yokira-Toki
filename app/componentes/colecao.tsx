@@ -7,6 +7,8 @@ import {situacoesColecao,type ItemColecao,type SituacaoColecao} from '@/lib/cole
 import {textosColecao} from '@/lib/colecao-textos';
 import type {Titulo} from './catalogo';
 import {Icone} from './icones';
+import {FileUp} from 'lucide-react';
+import ImportarLista from './importar-lista';
 import './colecao.css';
 
 type EstadoColecao={colecao?:ItemColecao[];minhaLista?:string[]};
@@ -21,6 +23,7 @@ export default function Colecao({catalogo,estado,usuario,idioma,editarId,notific
  const [edicao,setEdicao]=useState<Edicao|null>(null);
  const [ocupado,setOcupado]=useState<string|null>(null);
  const [erro,setErro]=useState('');
+ const [importando,setImportando]=useState(false);
  const trava=useRef(false);
  const dialogo=useRef<HTMLDialogElement>(null);
  const aberto=useRef('');
@@ -89,14 +92,15 @@ export default function Colecao({catalogo,estado,usuario,idioma,editarId,notific
   <div className="colecao-filtros" role="group" aria-label={texto.filtro}>
    {(['todos',...situacoesColecao] as const).map(situacao=><button key={situacao} aria-pressed={filtro===situacao} className={filtro===situacao?'selecionado':''} onClick={()=>setFiltro(situacao)}>{texto[situacao]}<span>{situacao==='todos'?itens.length:itens.filter(i=>i.situacao===situacao).length}</span></button>)}
   </div>
-  {itens.length>0&&<div className="colecao-ferramentas"><label><Icone nome="busca" tamanho={17}/><input aria-label={texto.busca} placeholder={texto.busca} value={busca} onChange={e=>setBusca(e.target.value)}/></label><Seletor aria-label={texto.ordenar} value={ordem} onChange={e=>setOrdem(e.target.value)}><option value="recentes">{texto.recentes}</option><option value="nome">{texto.nome}</option><option value="nota">{texto.nota}</option></Seletor></div>}
+  {itens.length>0&&<div className="colecao-ferramentas"><label><Icone nome="busca" tamanho={17}/><input aria-label={texto.busca} placeholder={texto.busca} value={busca} onChange={e=>setBusca(e.target.value)}/></label><Seletor aria-label={texto.ordenar} value={ordem} onChange={e=>setOrdem(e.target.value)}><option value="recentes">{texto.recentes}</option><option value="nome">{texto.nome}</option><option value="nota">{texto.nota}</option></Seletor><button type="button" className="button colecao-importar" onClick={()=>setImportando(true)}><FileUp size={16} aria-hidden="true"/>Importar</button></div>}
   {resultados.length?<div className="colecao-itens">{resultados.map(({titulo,item})=><article key={titulo.id} className="colecao-item" aria-busy={ocupado===titulo.id}>
    <button className="colecao-capa" onClick={()=>navegar('titulo',{id:titulo.id})} aria-label={`${texto.abrir}: ${titulo.nome}`}><img src={titulo.poster} alt="" loading="lazy" width="94" height="141"/></button>
    <div className="colecao-item-corpo"><span className={`colecao-situacao ${item.situacao}`}>{texto[item.situacao]}</span><h3><button onClick={()=>navegar('titulo',{id:titulo.id})}>{titulo.nome}</button></h3><div className="colecao-dados"><span>{item.episodiosVistos}{titulo.episodios>0?` / ${titulo.episodios}`:''} {texto.episodios.toLocaleLowerCase()}</span><span><Icone nome="estrela" tamanho={13}/>{item.nota===null?texto.semNota:`${item.nota} / 10`}</span></div>
     {titulo.episodios>0&&<progress aria-label={`${texto.progresso}: ${titulo.nome}`} max={titulo.episodios} value={item.episodiosVistos}/>}
     <div className="colecao-acoes"><button className="button" disabled={!!ocupado} onClick={()=>abrir(titulo)}>{texto.editar}</button>{item.situacao!=='concluido'&&item.episodiosVistos<(titulo.episodios||100000)&&<button className="colecao-proximo" disabled={!!ocupado} onClick={()=>void proximo(titulo,item)} aria-label={`${texto.visto}: ${titulo.nome}`}><Icone nome="mais" tamanho={15}/>1 ep.</button>}<button className="colecao-remover" disabled={!!ocupado} onClick={()=>void remover(titulo)} aria-label={`${texto.remover}: ${titulo.nome}`} title={texto.remover}><Icone nome="fechar" tamanho={16}/></button></div>
    </div>
-  </article>)}</div>:<div className="colecao-vazia"><Icone nome={itens.length?'busca':'listas'} tamanho={32}/><h3>{itens.length?texto.semResultado:texto.vazio}</h3>{!itens.length&&<p>{texto.vazioDescricao}</p>}<button className="button" onClick={()=>{if(itens.length){setFiltro('todos');setBusca('');}else navegar('catalogo');}}>{itens.length?texto.limpar:texto.explorar}</button></div>}
+  </article>)}</div>:<div className="colecao-vazia"><Icone nome={itens.length?'busca':'listas'} tamanho={32}/><h3>{itens.length?texto.semResultado:texto.vazio}</h3>{!itens.length&&<p>{texto.vazioDescricao}</p>}<button className="button" onClick={()=>{if(itens.length){setFiltro('todos');setBusca('');}else navegar('catalogo');}}>{itens.length?texto.limpar:texto.explorar}</button>{!itens.length&&<button type="button" className="button colecao-importar" onClick={()=>setImportando(true)}><FileUp size={16} aria-hidden="true"/>Importar lista</button>}</div>}
+  {importando&&<ImportarLista catalogo={catalogo} colecao={itens} notificar={notificar} aoFechar={()=>setImportando(false)} aoConcluir={async()=>{await recarregar();}}/>}
   {edicao&&<dialog className="colecao-dialogo" ref={dialogo} aria-labelledby="colecao-editor-titulo" onCancel={e=>{e.preventDefault();fechar();}} onClick={e=>{if(e.target===e.currentTarget)fechar();}}><form onSubmit={e=>{e.preventDefault();void salvar();}} aria-busy={!!ocupado}>
    <div className="colecao-editor-topo"><span>{texto.editar}</span><button type="button" onClick={fechar} disabled={!!ocupado} aria-label={texto.fechar}><Icone nome="fechar"/></button></div>
    <h2 id="colecao-editor-titulo">{edicao.titulo.nome}</h2>

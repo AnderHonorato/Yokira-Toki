@@ -9,14 +9,15 @@ import type { Anime } from '@/lib/catalogo';
 import { semAcento } from '../catalogo';
 import { QuadroDaChave } from '../mata-mata';
 import Modulo from '../modulo';
+import Horarios from './horarios';
 import type { PropsAdmin } from './tipos';
 import './eventos.css';
 
-const ABAS = [['pedidos', 'Pedidos'], ['semana', 'Anime da semana'], ['mata', 'Mata-mata']] as const;
+const ABAS = [['pedidos', 'Pedidos'], ['semana', 'Anime da semana'], ['mata', 'Mata-mata'], ['horarios', 'Horários']] as const;
 export default function EventosAdmin(props: PropsAdmin) {
  const [aba, setAba] = useState<string>(ABAS.find(a => a[0] === props.alvo)?.[0] || 'pedidos'), vista = props.administrador ? aba : 'pedidos';
  return <div className="ev">{props.administrador && <div className="segmentos" role="group" aria-label="Eventos">{ABAS.map(([id, nome]) => <button type="button" key={id} aria-pressed={vista === id} onClick={() => setAba(id)}>{nome}</button>)}</div>}
-  <Modulo key={vista} area="admin" compacto>{vista === 'semana' ? <Semana {...props}/> : vista === 'mata' ? <Mata {...props}/> : <Pedidos {...props}/>}</Modulo></div>;
+  <Modulo key={vista} area="admin" compacto>{vista === 'semana' ? <Semana {...props}/> : vista === 'mata' ? <Mata {...props}/> : vista === 'horarios' ? <Horarios {...props} escolher={p => <Capas {...p}/>}/> : <Pedidos {...props}/>}</Modulo></div>;
 }
 /** Leitura com erro à vista e nova tentativa. */
 function useLeitura<T>(consulta: string) {
