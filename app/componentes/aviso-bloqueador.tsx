@@ -52,7 +52,8 @@ export function AvisoBloqueador() {
 
     const travar = () => {
       for (const filho of Array.from(document.body.children) as HTMLElement[]) {
-        if (filho !== aviso && !filho.inert) { filho.inert = true; travados.add(filho); }
+        // As novidades ficam por cima e precisam continuar clicáveis.
+        if (filho !== aviso && !filho.matches('dialog.novidades') && !filho.inert) { filho.inert = true; travados.add(filho); }
       }
     };
     const visivel = () => {
