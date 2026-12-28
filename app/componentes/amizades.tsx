@@ -1,8 +1,11 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Search, X } from 'lucide-react';
 import type { PainelAmizades, PessoaSocial } from '@/lib/social';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import AcoesAmizade from './acoes-amizade';
+import { AvatarComunidade } from './cartao-perfil';
+import { EmblemaNivel } from './emblema-nivel';
 import './social.css';
 type Aba='amigos'|'recebidas'|'enviadas'|'bloqueados';
 type Props = { abaInicial?:string; usuarioId: string; navegar?: (pagina: string, params?: Record<string,string>) => void };
@@ -20,15 +23,20 @@ function Painel({ navegar,abaInicial }: Props) {
   finally{if(vivo.current && atual===versao.current)setCarregando(false);}
  },[termo]);
  useEffect(()=>{vivo.current=true;queueMicrotask(()=>{if(vivo.current)void carregar();});return()=>{vivo.current=false;};},[carregar]);
- function card(p:PessoaSocial){return <li key={p.id}><div className="social-pessoa"><span className="social-avatar pequeno" aria-hidden="true">{p.nome.slice(0,1).toUpperCase()}</span><div><button type="button" className="social-nome" disabled={!navegar || p.relacao==='bloqueado'} onClick={()=>navegar?.('perfil-publico',{handle:p.handle})}>{p.nome}</button><p>@{p.handle} · Nível {p.nivel}</p></div></div><AcoesAmizade pessoa={p} atualizar={carregar}/></li>;}
- const abas = [['amigos','Amizades'],['recebidas','Recebidas'],['enviadas','Enviadas'],['bloqueados','Bloqueados']] as const;
+ const cartoes=(pessoas:PessoaSocial[])=><ul className="amizades-lista">{pessoas.map((p,i)=><li key={p.id} className="amizades-cartao" style={{'--i':i} as CSSProperties}>
+  <button type="button" className="amizades-pessoa" aria-label={`Abrir perfil de ${p.nome}`} disabled={!navegar || p.relacao==='bloqueado'} onClick={()=>navegar?.('perfil-publico',{handle:p.handle})}>
+   <span className="amizades-retrato"><AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><EmblemaNivel nivel={p.nivel} tamanho={30} marca={false}/></span>
+   <span><b>{p.nome}</b><small>@{p.handle}</small></span></button>
+  <AcoesAmizade pessoa={p} atualizar={carregar}/></li>)}</ul>;
+ const abas = [['amigos','Amigos'],['recebidas','Recebidos'],['enviadas','Enviados'],['bloqueados','Bloqueados']] as const;
+ const limpar=()=>{setBusca('');setTermo('');};
  return <section className="social-painel" aria-labelledby="amizades-titulo">
-  <header><div><h1 id="amizades-titulo">Amizades</h1><p>Encontre pessoas pelo @ ou nome público e envie uma solicitação.</p></div></header>
-  <form className="social-busca" onSubmit={e=>{e.preventDefault();setTermo(busca.trim());}}><label htmlFor="social-busca">Buscar pessoas</label><div><input id="social-busca" type="search" minLength={2} maxLength={60} value={busca} onChange={e=>setBusca(e.target.value)} placeholder="@identificador ou nome"/><button type="submit" disabled={carregando}>Buscar</button></div></form>
+  <div className="amizades-topo"><h1 id="amizades-titulo">Amizades</h1>
+   <form onSubmit={e=>{e.preventDefault();if(termo&&busca.trim()===termo)limpar();else setTermo(busca.trim());}}><input type="search" aria-label="Buscar pessoas" minLength={2} maxLength={60} value={busca} onChange={e=>{setBusca(e.target.value);if(!e.target.value)setTermo('');}} placeholder="Buscar por @ ou nome"/><button type="submit" disabled={carregando} aria-label={termo&&busca.trim()===termo?'Limpar busca':'Buscar'}>{termo&&busca.trim()===termo?<X size={18}/>:<Search size={18}/>}</button></form></div>
   {erro && <p role="alert" className="social-erro">{erro} <button type="button" onClick={()=>void carregar()}>Tentar novamente</button></p>}
-  {carregando && <p role="status">Carregando amizades…</p>}
-  {termo && painel && <div className="social-resultados"><h2>Resultados para “{termo}”</h2><p className="social-ajuda">Até 20 perfis públicos. A busca não usa emails.</p>{painel.resultados.length ? <ul className="social-lista">{painel.resultados.map(card)}</ul> : <p>Nenhum perfil encontrado.</p>}<button type="button" onClick={()=>{setBusca('');setTermo('');}}>Limpar busca</button></div>}
-  <div className="social-abas" role="group" aria-label="Filtrar relações">{abas.map(([id,rotulo])=><button key={id} type="button" aria-pressed={aba===id} onClick={()=>setAba(id)}>{rotulo} <span>{painel?.[id].length || 0}</span></button>)}</div>
-  {painel && <><h2>{abas.find(([id])=>id===aba)?.[1]}</h2>{painel[aba].length ? <ul className="social-lista">{painel[aba].map(card)}</ul> : <p className="social-vazio">{aba==='amigos' ? 'Suas amizades aceitas aparecerão aqui.' : aba==='recebidas' ? 'Nenhuma solicitação aguardando sua resposta.' : aba==='enviadas' ? 'Você não tem solicitações pendentes.' : 'Você não bloqueou ninguém.'}</p>}</>}
+  {carregando && !painel && <p role="status">Carregando amizades…</p>}
+  {termo && painel ? <><h2>Resultados</h2>{painel.resultados.length ? cartoes(painel.resultados) : <p className="social-vazio">{carregando?'Buscando…':'Ninguém com perfil público encontrado.'}</p>}</>
+  : <><div className="social-abas amizades-abas" role="group" aria-label="Filtrar relações">{abas.map(([id,rotulo])=><button key={id} type="button" aria-pressed={aba===id} data-novo={id==='recebidas'&&!!painel?.recebidas.length} onClick={()=>setAba(id)}>{rotulo} <span>{painel?.[id].length || 0}</span></button>)}</div>
+  {painel && (painel[aba].length ? <div key={aba}>{cartoes(painel[aba])}</div> : <p className="social-vazio">{aba==='amigos' ? 'Busque alguém acima para fazer sua primeira amizade.' : aba==='recebidas' ? 'Nenhum pedido esperando você.' : aba==='enviadas' ? 'Nenhum pedido pendente.' : 'Você não bloqueou ninguém.'}</p>)}</>}
  </section>;
 }

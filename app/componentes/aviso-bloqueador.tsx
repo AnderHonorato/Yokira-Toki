@@ -1,30 +1,12 @@
 'use client';
 import { useEffect } from 'react';
+import { temBloqueador } from '@/lib/detector-bloqueador';
+import { salvarSimulacao } from '@/lib/simulacao-anuncios';
 
 const sorteio = () => 'x' + Math.random().toString(36).slice(2, 9);
 
-async function temBloqueador(): Promise<boolean> {
-  if (!navigator.onLine) return false;
-  const isca = document.createElement('div');
-  isca.className = 'adsbox ad-banner adsbygoogle pub_300x250';
-  isca.style.cssText = 'position:absolute;left:-9999px;width:300px;height:250px';
-  document.body.appendChild(isca);
-  await new Promise(r => setTimeout(r, 150));
-  const estilo = getComputedStyle(isca);
-  const escondida = !isca.isConnected || isca.offsetHeight === 0 || estilo.display === 'none' || estilo.visibility === 'hidden';
-  isca.remove();
-  if (escondida) return true;
-  try {
-    await fetch('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', { method: 'HEAD', mode: 'no-cors', cache: 'no-store' });
-    return false;
-  } catch {
-    // Só conta como bloqueio se o próprio site continua acessível.
-    try { return (await fetch('/marca/emblema-32.png', { cache: 'no-store' })).ok; } catch { return false; }
-  }
-}
-
 /** Cria a tela com marcação nova a cada vez, sem classe ou id fixo para um filtro mirar. */
-function montarAviso(aoConferir: () => void): HTMLElement {
+function montarAviso(aoConferir: () => void, aoSair?: () => void): HTMLElement {
   const casca = document.createElement(sorteio() + '-' + sorteio());
   const raiz = casca.attachShadow({ mode: 'closed' });
   const caixa = sorteio();
@@ -34,16 +16,21 @@ function montarAviso(aoConferir: () => void): HTMLElement {
     section{max-width:440px;background:#0f1118;color:#eef0f6;border:1px solid #ffffff22;border-radius:16px;padding:28px;text-align:center}
     h2{margin:0 0 10px;font-size:21px}p{margin:0 0 18px;color:#c3c8d6}
     button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:12px 20px;background:#4b86f7;color:#fff;cursor:pointer}
+    button+button{display:block;margin:14px auto 0;padding:8px 14px;background:none;border:1px solid #ffffff33;font-size:13px}
+    section{animation:e .5s cubic-bezier(.2,.8,.2,1)}@keyframes e{from{opacity:0;transform:translateY(24px) scale(.94)}}@media(prefers-reduced-motion:reduce){section{animation:none}}
   </style><div class="${caixa}"><section role="alertdialog" aria-modal="true" aria-label="Bloqueador de anúncios detectado">
     <h2>Pode dar uma forcinha? 💜</h2>
     <p>Percebemos um bloqueador de anúncios. Aqui não há propaganda invasiva, nem nada no player, e é ela que mantém o Yokira no ar. Desative o bloqueador só para este site e recarregue.</p>
-    <button type="button">Já desativei, recarregar</button>
+    <button type="button">Já desativei, recarregar</button>${aoSair ? '<button type="button">Encerrar simulação</button>' : ''}
   </section></div>`;
-  raiz.querySelector('button')!.addEventListener('click', aoConferir);
+  const [conferir, sair] = raiz.querySelectorAll('button');
+  conferir.addEventListener('click', aoConferir);
+  if (aoSair) sair?.addEventListener('click', aoSair);
   return casca;
 }
 
-export function AvisoBloqueador() {
+/** `simulacao`: teste do administrador, com saída; `forcado` mostra mesmo sem bloqueador. */
+export function AvisoBloqueador({ simulacao = false, forcado = false }: { simulacao?: boolean; forcado?: boolean }) {
   useEffect(() => {
     let aviso: HTMLElement | null = null;
     let ativo = false;
@@ -65,7 +52,7 @@ export function AvisoBloqueador() {
       if (!ativo || encerrado) return;
       if (!visivel()) {
         aviso?.remove();
-        aviso = montarAviso(() => window.location.reload());
+        aviso = montarAviso(() => window.location.reload(), simulacao ? () => salvarSimulacao({ anuncios: true, bloqueador: 'desligado' }) : undefined);
         // Alterna o ponto de inserção para escapar de regras por posição.
         (Math.random() < 0.5 ? document.body : document.documentElement).appendChild(aviso);
       }
@@ -79,7 +66,7 @@ export function AvisoBloqueador() {
       travados.clear();
     };
     const conferir = async () => {
-      const bloqueado = await temBloqueador();
+      const bloqueado = forcado || await temBloqueador();
       if (encerrado) return;
       if (bloqueado) { ativo = true; garantir(); } else liberar();
     };
@@ -87,8 +74,8 @@ export function AvisoBloqueador() {
     const observador = new MutationObserver(garantir);
     observador.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'inert'] });
     const vigia = window.setInterval(garantir, 700);
-    const rechecagem = window.setInterval(conferir, 8000);
-    const inicio = window.setTimeout(conferir, 1200);
+    const rechecagem = window.setInterval(conferir, 20000);
+    const inicio = window.setTimeout(conferir, 600);
     return () => {
       encerrado = true;
       observador.disconnect();
@@ -97,6 +84,6 @@ export function AvisoBloqueador() {
       clearTimeout(inicio);
       liberar();
     };
-  }, []);
+  }, [simulacao, forcado]);
   return null;
 }

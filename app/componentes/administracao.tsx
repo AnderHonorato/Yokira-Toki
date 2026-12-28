@@ -2,14 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import {FlaskConical,History,LayoutDashboard,MessagesSquare,MoreHorizontal,Palette,RefreshCw,Search,SquarePen,Users,type LucideIcon} from 'lucide-react';
 import EvolucaoAdmin from './evolucao-admin';
+import AdminGeral from './admin-geral';
+import AdminAnuncios from './admin-anuncios';
 import AparenciaAdmin from './aparencia-admin';
 import BannersAdmin from './banners-admin';
 import ModeracaoSalas from './moderacao-salas';
 import ModeracaoChatGlobal from './moderacao-chat-global';
 import './administracao.css';
+import './admin-painel.css';
 
-type Usuario = {id:string;nome:string;papel:string;suspenso:boolean;criadoEm:number};
+type Usuario = {id:string;nome:string;papel:string;suspenso:boolean;criadoEm:number;xp?:number};
 type Conteudo = {id:string;titulo?:string;corpo:string;tipo?:string;publicacaoId?:string;autorId:string;autorNome:string;oculto:boolean;criadoEm:number};
 type Denuncia = {alvoTitulo?:string|null;alvoCorpo?:string|null;alvoOculto?:boolean;id:string;autorId:string;alvoTipo:string;alvoId:string;motivo:string;resolvida:boolean;criadoEm:number};
 type Registro = {id:string;autorId:string;acao:string;alvoTipo:string;alvoId:string;motivo:string;criadoEm:number};
@@ -21,13 +25,15 @@ const minimo = (campo:string,acao:Acao)=>campo==='nome'?2:campo==='corpo'&&acao.
 const maximo = (campo:string,acao:Acao)=>campo==='nome'?60:campo==='titulo'?160:acao.dados.alvoTipo==='resposta'?4000:10000;
 const papeis = {membro:'Membro',editor:'Editor',moderador:'Moderador',administrador:'Administrador'};
 const acoes:Record<string,string> = {'suspender-usuario':'Situação da conta','alterar-papel':'Papel da conta','moderar-conteudo':'Visibilidade do conteúdo','moderar-catalogo':'Visibilidade no catálogo','editar-usuario':'Nome da conta','editar-conteudo':'Edição de conteúdo','resolver-denuncia':'Situação da denúncia','denunciar':'Denúncia enviada','salvar-aparencia':'Aparência global do site','editar-chat-global':'Texto do chat global','ocultar-chat-global':'Mensagem do chat global ocultada','restaurar-chat-global':'Mensagem do chat global restaurada'};
+type Grupo={nome:string;Icone:LucideIcon;abas:[string,string][]};
+const SEM_LISTA=['geral','evolucao','anuncios','aparencia','banners','salas','chat-global'];
 const data = (valor:number)=>new Date(valor).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 
 export default function Administracao({usuario,notificar,recarregar}:Props) {
  const permitido=!!usuario&&!usuario.suspenso&&['moderador','administrador'].includes(usuario.papel||'');
  const administrador=usuario?.papel==='administrador';
  const [dados,setDados]=useState<Dados|null>(null);
- const [aba,setAba]=useState('usuarios');
+ const [aba,setAba]=useState('geral');
  const [busca,setBusca]=useState('');const [consulta,setConsulta]=useState('');const [versao,setVersao]=useState(0);
  const [carregando,setCarregando]=useState(false);const [enviando,setEnviando]=useState(false);
  const [erro,setErro]=useState('');const [sucesso,setSucesso]=useState('');
@@ -50,7 +56,7 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
   }
   void carregar();return()=>controle.abort();
  },[permitido,usuario?.id,consulta,versao]);
- function preparar(acao:Acao){setPendente(acao);setMotivo('');setErro('');setSucesso('');}
+ function preparar(acao:Acao){document.querySelectorAll<HTMLDetailsElement>('.admin-menu[open]').forEach(m=>{m.open=false;});setPendente(acao);setMotivo('');setErro('');setSucesso('');}
  async function confirmar(){
   if(!pendente||enviando||!edicaoValida||motivo.trim().length<3)return;
   setEnviando(true);setErro('');
@@ -67,19 +73,33 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
  const edicaoValida=!pendente||!(pendente.campos||[]).some(campo=>String(pendente.dados[campo]||'').trim().length<minimo(campo,pendente));
  const nome=(id:string)=>dados?.usuarios.find(u=>u.id===id)?.nome||id;
  function moderar(item:Pick<Conteudo,'id'|'titulo'|'corpo'|'oculto'>,alvoTipo:string){preparar({rotulo:item.oculto?'Restaurar conteúdo':'Ocultar conteúdo',detalhe:item.titulo||item.corpo,dados:{acao:'moderar-conteudo',alvoTipo,alvoId:item.id,oculto:!item.oculto}});}
- if(!usuario)return <section className="administracao administracao-vazia"><h1>Entre para acessar o painel</h1><p>Use sua conta para consultar suas permissões de administração.</p><a className="button button-primary" target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fp%3Dadmin">Entrar com ChatGPT</a></section>;
+ const grupos:Grupo[]=[
+  {nome:'Geral',Icone:LayoutDashboard,abas:[['geral','Geral']]},
+  {nome:'Pessoas',Icone:Users,abas:[['usuarios','Usuários']]},
+  {nome:'Conversas',Icone:MessagesSquare,abas:[['denuncias','Denúncias'],['conteudo','Publicações'],['chat-global','Chat global'],['salas','Salas']]},
+  {nome:'Site',Icone:Palette,abas:[['catalogo','Catálogo'],...(administrador?[['banners','Banners'],['aparencia','Aparência']] as Grupo['abas']:[])]},
+  ...(administrador?[{nome:'Testes',Icone:FlaskConical,abas:[['anuncios','Propaganda'],['evolucao','Níveis']]} satisfies Grupo]:[]),
+  {nome:'Histórico',Icone:History,abas:[['registros','Histórico']]},
+ ];
+ const grupo=grupos.find(g=>g.abas.some(([id])=>id===aba))||grupos[0];
+ const pendentes=dados?.denuncias.filter(d=>!d.resolvida).length||0;
+ const abrir=(id:string)=>{setAba(id);setPendente(null);setSucesso('');};
+ if(!usuario)return <section className="administracao administracao-vazia"><h1>Entre para acessar o painel</h1><p>Use sua conta para consultar suas permissões de administração.</p><Link className="button button-primary" href="/?p=perfil&voltar=admin">Entrar</Link></section>;
  if(!permitido)return <section className="administracao administracao-vazia"><h1>Acesso restrito</h1><p>{usuario.suspenso?'Sua conta está suspensa.':'Este painel está disponível para moderadores e administradores.'}</p><Link className="button button-subtle" href="/?p=perfil">Voltar ao perfil</Link></section>;
  return <section className="administracao">
-  <header className="administracao-cabecalho"><span className="administracao-sobrelinha">YOKIRA / COMUNIDADE</span><h1>Administração</h1><p>Cuide das pessoas e das conversas. Cada alteração fica registrada com seu motivo.</p><span className="administracao-selo">{administrador?'Administrador':'Moderador'}</span>{administrador&&<Link className="administracao-link-editor" href="/?p=acervo-admin">Editar catálogo e editoriais</Link>}</header>
-  {administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
-  <nav className="administracao-abas" aria-label="Seções da administração">{[['usuarios','Usuários'],['conteudo','Conteúdo'],['salas','Salas'],['chat-global','Chat global'],['catalogo','Catálogo'],['denuncias','Denúncias'],['registros','Auditoria'],...(administrador?[['aparencia','Aparência'],['banners','Banners']]:[])].map(([id,rotulo])=><button key={id} aria-current={aba===id?'page':undefined} disabled={enviando} onClick={()=>{setAba(id);setPendente(null);}}>{rotulo}{id==='denuncias'&&dados&&<span>{dados.denuncias.filter(d=>!d.resolvida).length}</span>}</button>)}</nav>
+  <header className="administracao-cabecalho"><h1>Administração</h1><span className="administracao-selo">{administrador?'Administrador':'Moderador'}</span></header>
+  <nav className="admin-abas" aria-label="Áreas da administração">{grupos.map(g=><button type="button" key={g.nome} aria-current={g===grupo?'page':undefined} disabled={enviando} onClick={()=>abrir(g.abas[0][0])}><g.Icone size={18} aria-hidden="true"/><span>{g.nome}</span>{g.abas.some(([id])=>id==='denuncias')&&pendentes>0&&<em aria-label={`${pendentes} denúncias pendentes`}>{pendentes}</em>}</button>)}</nav>
+  {(grupo.abas.length>1||grupo.nome==='Site')&&<nav className="segmentos" aria-label={grupo.nome}>{grupo.abas.map(([id,rotulo])=><button type="button" key={id} aria-current={aba===id?'page':undefined} disabled={enviando} onClick={()=>abrir(id)}>{rotulo}</button>)}</nav>}
+  <div className="admin-cena" key={aba}>
+  {aba==='geral'&&<AdminGeral abrir={abrir}/>}
+  {aba==='evolucao'&&administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
+  {aba==='anuncios'&&administrador&&<AdminAnuncios/>}
   {aba==='aparencia'&&administrador&&<AparenciaAdmin notificar={notificar} recarregar={recarregar}/>}
   {aba==='banners'&&administrador&&<BannersAdmin notificar={notificar}/>}
   {aba==='salas'&&<ModeracaoSalas administrador={administrador} notificar={notificar}/>}
   {aba==='chat-global'&&<ModeracaoChatGlobal key={usuario.id+':'+usuario.papel} administrador={administrador} notificar={notificar}/>}
-  {!['aparencia','banners','salas','chat-global'].includes(aba)&&<>
-  <form className="administracao-busca" onSubmit={evento=>{evento.preventDefault();setConsulta(busca.trim());setVersao(v=>v+1);}}><label htmlFor="administracao-busca">Buscar no painel<input id="administracao-busca" value={busca} onChange={evento=>setBusca(evento.target.value)} placeholder="Nome, título ou texto" maxLength={100}/></label><button className="button button-subtle" disabled={bloqueado}>Buscar</button><button className="button button-subtle" type="button" disabled={bloqueado} onClick={()=>setVersao(v=>v+1)}>Atualizar</button></form>
-  <p className="administracao-ajuda">Até 100 registros recentes por seção. Use a busca para encontrar outros registros.</p>
+  {!SEM_LISTA.includes(aba)&&<>
+  <form className="administracao-busca" onSubmit={evento=>{evento.preventDefault();setConsulta(busca.trim());setVersao(v=>v+1);}}><label htmlFor="administracao-busca"><span className="sr-only">Buscar no painel</span><input id="administracao-busca" type="search" value={busca} onChange={evento=>setBusca(evento.target.value)} placeholder="Nome, título ou texto" maxLength={100}/></label><button className="button button-subtle" aria-label="Buscar" disabled={bloqueado}><Search size={17}/></button><button className="button button-subtle" type="button" aria-label="Atualizar" title="Atualizar" disabled={bloqueado} onClick={()=>setVersao(v=>v+1)}><RefreshCw size={16}/></button>{aba==='catalogo'&&administrador&&<Link className="administracao-selo admin-link" href="/?p=acervo-admin"><SquarePen size={15}/>Editar títulos</Link>}</form>
   {erro&&<div className="administracao-aviso" role="alert"><p>{erro}</p>{!pendente&&<button className="button button-subtle" disabled={bloqueado} onClick={()=>setVersao(v=>v+1)}>Tentar novamente</button>}</div>}
   {sucesso&&<p className="administracao-aviso" role="status">{sucesso}</p>}
   {pendente&&<form className="administracao-confirmacao" aria-labelledby="administracao-acao" onSubmit={evento=>{evento.preventDefault();void confirmar();}}><h2 id="administracao-acao">{pendente.rotulo}</h2><p className="administracao-resumo">{pendente.detalhe}</p>{(pendente.campos||[]).map(campo=><label key={campo} htmlFor={'administracao-editar-'+campo}>{rotulos[campo]}{campo==='corpo'?<textarea id={'administracao-editar-'+campo} value={String(pendente.dados[campo]||'')} onChange={evento=>setPendente({...pendente,dados:{...pendente.dados,[campo]:evento.target.value}})} required minLength={minimo(campo,pendente)} maxLength={maximo(campo,pendente)} disabled={enviando}/>:<input id={'administracao-editar-'+campo} value={String(pendente.dados[campo]||'')} onChange={evento=>setPendente({...pendente,dados:{...pendente.dados,[campo]:evento.target.value}})} required minLength={minimo(campo,pendente)} maxLength={maximo(campo,pendente)} disabled={enviando}/>}</label>)}<label htmlFor="administracao-motivo">Motivo da alteração<textarea ref={motivoRef} id="administracao-motivo" value={motivo} onChange={evento=>setMotivo(evento.target.value)} required minLength={3} maxLength={500} disabled={enviando} aria-describedby="administracao-ajuda-motivo"/></label><p id="administracao-ajuda-motivo" className="administracao-ajuda">De 3 a 500 caracteres. O motivo ficará na auditoria.</p><div className="administracao-acoes"><button className="button button-subtle" type="button" onClick={()=>setPendente(null)} disabled={enviando}>Cancelar</button><button className="button button-primary" disabled={bloqueado||!edicaoValida||motivo.trim().length<3}>{enviando?'Registrando…':'Confirmar alteração'}</button></div></form>}
@@ -88,7 +108,7 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
    {!carregando&&dados&&<>
     {aba==='usuarios'&&<div className="administracao-lista"><h2>Usuários <small>({dados.usuarios.length})</small></h2>{!dados.usuarios.length&&<p className="administracao-vazia">Nenhum usuário encontrado.</p>}{dados.usuarios.map(item=>{
      const podeSuspender=item.id!==usuario.id&&(administrador||['membro','editor'].includes(item.papel));
-     return <article className="administracao-item" key={item.id}><div className="administracao-item-corpo"><h3>{item.nome}</h3><p>{papeis[item.papel as keyof typeof papeis]||item.papel} · {item.suspenso?'Suspenso':'Ativo'}</p><small>Conta criada em {data(item.criadoEm)}{item.id===usuario.id?' · Sua conta':''}</small></div><div className="administracao-acoes">{administrador&&<button className="button button-subtle" disabled={bloqueado} onClick={()=>preparar({rotulo:'Editar nome de '+item.nome,detalhe:'A alteração será exibida na comunidade.',campos:['nome'],dados:{acao:'editar-usuario',usuarioId:item.id,nome:item.nome}})}>Editar nome</button>}{administrador&&<label className="administracao-papel">Papel de {item.nome}<select value={item.papel} disabled={bloqueado} onChange={evento=>preparar({rotulo:'Alterar papel de '+item.nome,detalhe:'Novo papel: '+papeis[evento.target.value as keyof typeof papeis],dados:{acao:'alterar-papel',usuarioId:item.id,papel:evento.target.value}})}>{Object.entries(papeis).map(([id,rotulo])=><option key={id} value={id}>{rotulo}</option>)}</select></label>}<button className="button button-subtle" disabled={bloqueado||!podeSuspender} title={!podeSuspender?'Esta conta não pode ser alterada por você.':undefined} onClick={()=>preparar({rotulo:(item.suspenso?'Reativar ':'Suspender ')+item.nome,detalhe:item.suspenso?'A conta poderá voltar a participar.':'A conta ficará impedida de publicar e interagir.',dados:{acao:'suspender-usuario',usuarioId:item.id,suspenso:!item.suspenso}})}>{item.suspenso?'Reativar':'Suspender'}</button></div></article>;
+     return <article className="administracao-item" key={item.id}><div className="administracao-item-corpo"><h3>{item.nome}</h3><p>{papeis[item.papel as keyof typeof papeis]||item.papel} · {item.suspenso?'Suspenso':'Ativo'}</p><small>Desde {data(item.criadoEm)} · Nível {Math.floor((item.xp||0)/100)+1}{item.id===usuario.id?' · Sua conta':''}</small></div><details className="admin-menu"><summary aria-label={"Gerenciar "+item.nome}><MoreHorizontal size={18}/></summary><div>{administrador&&<button className="button button-subtle" disabled={bloqueado} onClick={()=>preparar({rotulo:'Editar nome de '+item.nome,detalhe:'A alteração será exibida na comunidade.',campos:['nome'],dados:{acao:'editar-usuario',usuarioId:item.id,nome:item.nome}})}>Editar nome</button>}{administrador&&<label className="administracao-papel">Papel de {item.nome}<select value={item.papel} disabled={bloqueado} onChange={evento=>preparar({rotulo:'Alterar papel de '+item.nome,detalhe:'Novo papel: '+papeis[evento.target.value as keyof typeof papeis],dados:{acao:'alterar-papel',usuarioId:item.id,papel:evento.target.value}})}>{Object.entries(papeis).map(([id,rotulo])=><option key={id} value={id}>{rotulo}</option>)}</select></label>}<button className="button button-subtle" disabled={bloqueado||!podeSuspender} title={!podeSuspender?'Esta conta não pode ser alterada por você.':undefined} onClick={()=>preparar({rotulo:(item.suspenso?'Reativar ':'Suspender ')+item.nome,detalhe:item.suspenso?'A conta poderá voltar a participar.':'A conta ficará impedida de publicar e interagir.',dados:{acao:'suspender-usuario',usuarioId:item.id,suspenso:!item.suspenso}})}>{item.suspenso?'Reativar':'Suspender'}</button></div></details></article>;
     })}</div>}
     {aba==='conteudo'&&<div className="administracao-lista"><h2>Publicações e respostas</h2>{!dados.publicacoes.length&&!dados.respostas.length&&<p className="administracao-vazia">Nenhum conteúdo encontrado.</p>}{[...dados.publicacoes.map(item=>({...item,alvoTipo:'publicacao'})),...dados.respostas.map(item=>({...item,alvoTipo:'resposta'}))].map(item=><article className="administracao-item" key={item.alvoTipo+item.id}><div className="administracao-item-corpo"><span className="administracao-selo">{item.alvoTipo==='resposta'?'Resposta':'Publicação'} · {item.oculto?'Oculto':'Visível'}</span><h3>{item.titulo||'Resposta de '+item.autorNome}</h3><p className="administracao-resumo">{item.corpo}</p><small>{item.autorNome} · {data(item.criadoEm)}</small></div><div className="administracao-acoes">{administrador&&<button className="button button-subtle" disabled={bloqueado} onClick={()=>preparar({rotulo:'Editar conteúdo',detalhe:item.titulo||'Resposta de '+item.autorNome,campos:item.alvoTipo==='publicacao'?['titulo','corpo']:['corpo'],dados:{acao:'editar-conteudo',alvoTipo:item.alvoTipo,alvoId:item.id,titulo:item.titulo||'',corpo:item.corpo}})}>Editar</button>}<button className="button button-subtle" disabled={bloqueado} onClick={()=>moderar(item,item.alvoTipo)}>{item.oculto?'Restaurar':'Ocultar'}</button></div></article>)}</div>}
     {aba==='catalogo'&&<div className="administracao-lista"><h2>Visibilidade do catálogo</h2><p className="administracao-ajuda">Títulos ocultos deixam de aparecer no catálogo público.</p>{!dados.catalogo.length&&<p className="administracao-vazia">Nenhum título encontrado.</p>}{dados.catalogo.map(item=><article className="administracao-item" key={item.id}><div className="administracao-item-corpo"><h3>{item.nome}</h3><span className="administracao-selo">{item.oculto?'Oculto':'Visível'}</span></div><button className="button button-subtle" disabled={bloqueado} onClick={()=>preparar({rotulo:item.oculto?'Restaurar título no catálogo':'Ocultar título do catálogo',detalhe:item.nome,dados:{acao:'moderar-catalogo',tituloId:item.id,oculto:!item.oculto}})}>{item.oculto?'Restaurar':'Ocultar'}</button></article>)}</div>}
@@ -100,5 +120,6 @@ export default function Administracao({usuario,notificar,recarregar}:Props) {
    </>}
   </div>
   </>}
+  </div>
  </section>;
 }

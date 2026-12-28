@@ -84,3 +84,8 @@ html[data-efeitos=suave] .celebracao-orbita,html[data-efeitos=suave] .celebracao
 
 /* O foco deve estar visível mesmo durante a entrada cinematográfica. */
 .celebracao-conteudo:focus-within{animation:none;opacity:1;transform:none}
+/* "Infinito" ganha a própria linha para não quebrar. */
+.celebracao-nivel:has(.palavra-infinito){flex-wrap:wrap}
+.celebracao-nivel .celebracao-evolucao:has(.palavra-infinito){flex-basis:100%;display:flex;justify-content:center;font-size:16px;letter-spacing:0}
+.celebracao-nivel .palavra-infinito b{white-space:nowrap;font:italic 650 24px/1.2 var(--serif);letter-spacing:0;color:transparent}
+.palavra-infinito{white-space:nowrap}

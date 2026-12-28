@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {Bookmark,Eye,LogOut,Palette,ShieldCheck,Trophy,Tv,Users} from 'lucide-react';
 import type {PerfilSocial as Perfil} from '@/lib/social';
 import PerfilVitrine from './perfil-vitrine';
 import type {HallConquistas as PainelConquistas} from '@/lib/conquistas';
@@ -9,6 +10,7 @@ import AcessoConta,{sairConta} from './conta/acesso-conta';
 import './perfil-pagina.css';
 
 type Props={usuario:Record<string,unknown>|null;navegar:(pagina:string,params?:Record<string,string>)=>void;recarregar:()=>void|Promise<void>;notificar:(mensagem:string)=>void;retorno?:string;aoConectar?:()=>void};
+const ATALHOS=[['listas','Lista',Bookmark],['amizades','Amigos',Users],['salas','Salas',Tv]] as const;
 export default function PerfilPagina(props:Props){
  const id=String(props.usuario?.id||'');
  return id?<PerfilAutenticado key={id} {...props} usuario={props.usuario!}/>:<section className="perfil-pagina"><header className="page-heading"><h1>Minha conta</h1></header><AcessoConta retorno={props.retorno} aoEntrar={()=>{void Promise.resolve(props.recarregar()).then(()=>props.aoConectar?.());}}/></section>;
@@ -40,14 +42,21 @@ function PerfilAutenticado({usuario,navegar,recarregar,notificar}:Props&{usuario
   finally{setSaindo(false);}
  }
  return <section className="perfil-pagina">
-  {perfilExibido?<PerfilVitrine perfil={perfilExibido} proprio previa={emPrevia} acoes={<><button className="button button-primary" onClick={()=>setAba('personalizar')}>Personalizar perfil</button><button className="button" onClick={()=>navegar('perfil-publico',{handle:(perfil||perfilExibido).handle})}>Ver meu perfil público</button></>}/>:<header className="perfil-vitrine-esqueleto"><h1>Meu perfil</h1></header>}
+  {perfilExibido?<PerfilVitrine perfil={perfilExibido} proprio previa={emPrevia} acoes={<>
+    <button type="button" className="perfil-icone" aria-label="Ver como os outros veem" title="Ver como os outros veem" onClick={()=>navegar('perfil-publico',{handle:(perfil||perfilExibido).handle})}><Eye size={18}/></button>
+    {id.startsWith('conta:')?<button type="button" className="perfil-icone" aria-label="Sair da conta" title="Sair da conta" disabled={saindo} onClick={()=>void sair()}><LogOut size={18}/></button>:<a className="perfil-icone" aria-label="Sair da conta" title="Sair da conta" href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut size={18}/></a>}
+   </>}/>:<header className="perfil-vitrine-esqueleto"><h1>Meu perfil</h1></header>}
   {Boolean(usuario.suspenso)&&<p role="alert" className="perfil-erro">Sua conta está suspensa. Algumas ações estão indisponíveis.</p>}
-  <nav className="perfil-atalhos" aria-label="Ações do perfil"><button className="button" onClick={()=>navegar('listas')}>Minha lista</button><button className="button" onClick={()=>navegar('amizades')}>Amizades</button><button className="button" onClick={()=>navegar('salas')}>Salas de exibição</button>{['moderador','administrador'].includes(papel)&&<button className="button" onClick={()=>navegar('admin')}>Administração</button>}{papel==='administrador'&&<button className="button" onClick={()=>navegar('acervo-admin')}>Editar catálogo</button>}</nav>
-  <nav className="perfil-secoes" aria-label="Seções do perfil"><button type="button" aria-pressed={aba==='hall'} onClick={()=>setAba('hall')}>Meu hall</button><button type="button" aria-pressed={aba==='personalizar'} onClick={()=>setAba('personalizar')}>Personalizar vitrine</button></nav>
+  <nav className="perfil-barra" aria-label="Seções do perfil">
+   <button type="button" aria-pressed={aba==='hall'} onClick={()=>setAba('hall')}><Trophy size={18}/><span>Emblemas</span></button>
+   <button type="button" aria-pressed={aba==='personalizar'} onClick={()=>setAba('personalizar')}><Palette size={18}/><span>Personalizar</span></button>
+   <i aria-hidden="true"/>
+   {ATALHOS.map(([pagina,nome,Icone])=><button key={pagina} type="button" onClick={()=>navegar(pagina)}><Icone size={18}/><span>{nome}</span></button>)}
+   {['moderador','administrador'].includes(papel)&&<button type="button" onClick={()=>navegar('admin')}><ShieldCheck size={18}/><span>Admin</span></button>}
+  </nav>
   <div className="perfil-secao" hidden={!!perfil&&aba!=='personalizar'}><PerfilSocial usuarioId={id} aoSalvar={recarregar} navegar={navegar} aoPerfil={receberPerfil} aoPrevia={setPrevia}/></div>
   <div className="perfil-secao" hidden={aba!=='hall'}>
   {painel?<HallConquistas painel={painel} onSalvar={salvarDestaques}/>:<div className="perfil-hall-estado" aria-live="polite">{erro?<><p role="alert">{erro}</p><button className="button" onClick={()=>setVersao(v=>v+1)}>Tentar novamente</button></>:<p>Carregando conquistas…</p>}</div>}
   </div>
-  <div className="perfil-sessao">{id.startsWith('conta:')?<button className="button" disabled={saindo} onClick={()=>void sair()}>{saindo?'Saindo…':'Sair da conta'}</button>:<a className="button" href="/signout-with-chatgpt?return_to=%2F" target="_top">Sair da conta</a>}</div>
  </section>;
 }

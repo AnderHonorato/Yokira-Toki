@@ -148,10 +148,7 @@
  box-shadow:0 0 6px #60e6b4,0 0 12px #38d9a077;
  animation:yokira-ponto-luz 2.7s ease-in-out infinite;
 }
-@keyframes yokira-ponto-luz{
- 0%,100%{opacity:.82;box-shadow:0 0 4px #60e6b4,0 0 8px #38d9a050}
- 50%{opacity:1;box-shadow:0 0 8px #75ffd0,0 0 18px #38d9a0aa}
-}
+@keyframes yokira-ponto-luz{0%,100%{opacity:.6}50%{opacity:1}}
 @keyframes yokira-onda-luz{
  0%{opacity:.14;transform:scale(.7)}
  50%{opacity:.95;transform:scale(1.22)}

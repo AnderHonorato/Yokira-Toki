@@ -15,3 +15,15 @@
 .perfil-sessao{display:flex;justify-content:flex-end;padding-top:8px}
 @media(prefers-reduced-motion:no-preference){.perfil-secoes>button{transition:background .22s ease,border-color .22s ease,color .22s ease}.perfil-secao:not([hidden]){animation:perfil-secao-entrar .25s ease both}@keyframes perfil-secao-entrar{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:none}}}
 @media(max-width:520px){.perfil-pagina{gap:10px;padding-top:12px}.perfil-atalhos{gap:4px}.perfil-atalhos .button{min-height:40px;padding:7px 8px;flex:0 1 auto;font-size:11px}.perfil-secoes>button{padding:8px 4px;font-size:11px}.perfil-vitrine-esqueleto{padding:20px}}
+
+/* Uma barra só, no lugar de atalhos, abas e botões repetidos. */
+.perfil-barra{display:flex;align-items:center;gap:4px;padding:5px;overflow-x:auto;scrollbar-width:none;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.perfil-barra button{display:flex;align-items:center;justify-content:center;gap:8px;flex:1 0 auto;min-height:44px;padding:8px 14px;border:0;border-radius:10px;background:none;color:var(--dim);font-size:13px;cursor:pointer;transition:background .25s,color .25s}
+.perfil-barra button svg{transition:scale .3s cubic-bezier(.2,.9,.25,1.5),rotate .3s}
+.perfil-barra button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--text)}
+@media(hover:hover){.perfil-barra button:hover{color:var(--text)}.perfil-barra button:hover svg{scale:1.2;rotate:-8deg}}
+.perfil-barra button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.perfil-barra i{width:1px;height:24px;background:var(--border)}
+.perfil-vitrine-acoes .perfil-icone{display:grid;place-items:center;width:42px;min-height:42px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+@media(max-width:600px){.perfil-barra i{display:none}.perfil-barra{overflow:visible;padding:4px;gap:0}.perfil-barra button{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;min-height:52px;padding:6px 1px;font-size:10px}
+ .perfil-pagina .perfil-vitrine-acoes{position:absolute;right:0;top:30px;width:auto}}

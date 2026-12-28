@@ -99,7 +99,7 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
     if (acao === 'simular-evolucao') {
         if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem simular a evolução.', 403);
         const xp = Number(p.xp);
-        if (!Number.isInteger(xp) || xp < 0 || xp > 20000) throw new ErroApi('XP inválido.');
+        if (!Number.isInteger(xp) || xp < 0 || xp > 10_000_000) throw new ErroApi('XP inválido.');
         await db.update(s.usuarios).set({ xp }).where(eq(s.usuarios.id, usuario.id));
         return { ok: true, xp };
     }

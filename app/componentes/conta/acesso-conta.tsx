@@ -1,5 +1,6 @@
 'use client';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { Eye, EyeOff, WandSparkles } from 'lucide-react';
 import './conta.css';
 
 type Props = { aoEntrar: () => void; aoCancelar?: () => void; retorno?: string };
@@ -18,6 +19,8 @@ export async function sairConta() {
 }
 export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Props) {
     const id = useId();
+    // Esse login só existe na hospedagem do ChatGPT; nos outros endereços o link daria erro.
+    const temChatGPT = useSyncExternalStore(() => () => {}, () => location.hostname.endsWith('.chatgpt.site'), () => false);
     const [cadastro, setCadastro] = useState(false), [ocupado, setOcupado] = useState(false);
     const [erro, setErro] = useState(''), [nome, setNome] = useState(''), [email, setEmail] = useState('');
     const [senha, setSenha] = useState(''), [confirmacao, setConfirmacao] = useState(''), [visivel, setVisivel] = useState(false);
@@ -50,23 +53,25 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
     }
     function alternar() { setCadastro(!cadastro); setErro(''); setSenha(''); setConfirmacao(''); }
     return <section className="conta-acesso" aria-labelledby={`${id}-titulo`}>
-        <div className="conta-cabecalho"><h2 id={`${id}-titulo`}>{cadastro ? 'Criar conta' : 'Entrar com e-mail'}</h2>
-            {aoCancelar && <button type="button" onClick={aoCancelar} disabled={ocupado}>Fechar</button>}</div>
+        <h2 id={`${id}-titulo`} className="sr-only">{cadastro ? 'Criar conta' : 'Entrar com e-mail'}</h2>
+        <div className="conta-modos" role="group" aria-label="Entrar ou criar conta" data-cadastro={cadastro}>
+            <button type="button" aria-pressed={!cadastro} disabled={ocupado} onClick={() => cadastro && alternar()}>Entrar</button>
+            <button type="button" aria-pressed={cadastro} disabled={ocupado} onClick={() => !cadastro && alternar()}>Criar conta</button></div>
+        {aoCancelar && <button type="button" className="conta-enviar" onClick={aoCancelar} disabled={ocupado}>Fechar</button>}
         <form onSubmit={enviar} aria-busy={ocupado}>
             {cadastro && <label htmlFor={`${id}-nome`}>Nome de exibição<input id={`${id}-nome`} value={nome} onChange={e => setNome(e.target.value)} autoComplete="nickname" minLength={2} maxLength={60} required disabled={ocupado} placeholder="Como você quer aparecer" /></label>}
             <label htmlFor={`${id}-email`}>E-mail<input id={`${id}-email`} type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" maxLength={254} required disabled={ocupado} /></label>
-            <label htmlFor={`${id}-senha`}>Senha<input id={`${id}-senha`} type={visivel ? 'text' : 'password'} value={senha} onChange={e => setSenha(e.target.value)} autoComplete={cadastro ? 'new-password' : 'current-password'} minLength={cadastro ? 12 : 1} maxLength={128} required disabled={ocupado} aria-describedby={cadastro ? `${id}-regras` : undefined} /></label>
-            <button className="conta-alternar" type="button" onClick={() => setVisivel(!visivel)} aria-pressed={visivel}>{visivel ? 'Ocultar senha' : 'Mostrar senha'}</button>
+            <div className="conta-senha"><label htmlFor={`${id}-senha`}>Senha</label><input id={`${id}-senha`} type={visivel ? 'text' : 'password'} value={senha} onChange={e => setSenha(e.target.value)} autoComplete={cadastro ? 'new-password' : 'current-password'} minLength={cadastro ? 12 : 1} maxLength={128} required disabled={ocupado} aria-describedby={cadastro ? `${id}-regras` : undefined} />
+                <button type="button" onClick={() => setVisivel(!visivel)} aria-label="Mostrar senha" aria-pressed={visivel}>{visivel ? <EyeOff size={18}/> : <Eye size={18}/>}</button></div>
             {cadastro && <><p id={`${id}-regras`} className="conta-ajuda">12 a 128 caracteres, com maiúscula, minúscula, número e símbolo.</p>
                 <div className="conta-forca"><meter min={0} max={5} value={forca} aria-label="Força da senha"/><span>{!senha?'Digite uma senha':forca===5?'Senha forte':forca<3?'Senha fraca':'Complete os requisitos'}</span></div>
-                <button className="conta-alternar" type="button" onClick={sugerirSenha} disabled={ocupado}>Sugerir senha forte</button>
+                <button className="conta-sugerir" type="button" onClick={sugerirSenha} disabled={ocupado}><WandSparkles size={15}/>Sugerir senha forte</button>
                 <label htmlFor={`${id}-confirmacao`}>Confirmar senha<input id={`${id}-confirmacao`} type={visivel ? 'text' : 'password'} value={confirmacao} onChange={e => setConfirmacao(e.target.value)} autoComplete="new-password" maxLength={128} required disabled={ocupado} /></label>
                 <p className="conta-ajuda">Você poderá escolher seu @ no perfil após o cadastro. A verificação de e-mail e a recuperação de senha ainda não estão disponíveis.</p></>}
             {erro && <p className="conta-erro" role="alert">{erro}</p>}
             <button className="conta-enviar" type="submit" disabled={ocupado}>{ocupado ? 'Aguarde…' : cadastro ? 'Criar conta' : 'Entrar'}</button>
         </form>
-        <button className="conta-alternar" type="button" onClick={alternar} disabled={ocupado}>{cadastro ? 'Já tenho conta' : 'Criar conta com e-mail'}</button>
-        <a className="conta-chatgpt" href={'/signin-with-chatgpt?return_to=' + encodeURIComponent(retornoSeguro(retorno))} target="_top">Entrar com ChatGPT</a>
+        {temChatGPT && <a className="conta-chatgpt" href={'/signin-with-chatgpt?return_to=' + encodeURIComponent(retornoSeguro(retorno))} target="_top">Entrar com ChatGPT</a>}
     </section>;
 }
 export default AcessoConta;

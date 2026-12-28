@@ -119,7 +119,7 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
         } catch (falha) { setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar as alterações.'); }
         finally { setEnviando(false); }
     }
-    if (!usuario) return <section className="editor-acervo"><h1>Entre para editar o acervo</h1><p>Use sua conta de administrador para continuar.</p><a className="button button-primary" href="/signin-with-chatgpt?return_to=%2F%3Fp%3Dacervo-admin" target="_top">Entrar com ChatGPT</a></section>;
+    if (!usuario) return <section className="editor-acervo"><h1>Entre para editar o acervo</h1><p>Use sua conta de administrador para continuar.</p><Link className="button button-primary" href="/?p=perfil&voltar=admin">Entrar</Link></section>;
     if (!permitido) return <section className="editor-acervo"><h1>Acesso restrito</h1><p>{usuario.suspenso ? 'Sua conta está suspensa.' : 'A edição do acervo está disponível para administradores.'}</p><Link className="button button-subtle" href="/?p=perfil">Voltar ao perfil</Link></section>;
     const itens = tipo === 'titulo' ? acervo?.catalogo : acervo?.editoriais;
     const bloqueado = carregando || enviando || envios.ocupado;

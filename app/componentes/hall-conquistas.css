@@ -1,38 +1,59 @@
-.hall-conquistas{color:var(--text);min-width:0}.hall-conquistas>.vitrine-destaques{margin:0}
-.hall-acao,.hall-ordem button,.hall-selecionar{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:11px;cursor:pointer}.hall-conquistas button:focus-visible,.hall-conquistas select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.hall-conquistas button:disabled{opacity:.4;cursor:default}
-.hall-ordem{display:flex;gap:5px;margin-top:5px}.hall-ordem button{min-width:32px;min-height:32px;padding:6px}
-.hall-edicao{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0;margin-top:8px}.hall-edicao p{flex:1 1 220px;color:var(--dim);font-size:11px;line-height:1.6;margin:0}.hall-salvar{background:var(--accent);color:white;border-color:var(--accent)}.hall-erro{color:var(--danger,#e77787);font-size:12px;padding:8px;border-left:2px solid currentColor}
-.hall-inventario{margin-top:18px;min-width:0}.hall-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}.hall-cabecalho h2{font:600 15px var(--sans);margin:0 0 5px}.hall-cabecalho p{font-size:10px;color:var(--muted);margin:0}.hall-total progress{width:90px;height:3px;accent-color:var(--accent)}
-.hall-filtros{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.hall-filtros>div{display:flex;gap:5px}.hall-filtros button{min-height:34px;padding:7px 10px;border:0;border-bottom:2px solid transparent;background:none;color:var(--dim);font-size:11px}.hall-filtros button[aria-pressed=true]{color:var(--text);border-color:var(--accent)}.hall-filtros label{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted)}.hall-filtros select{min-height:32px;padding:5px 24px 5px 8px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);font:11px var(--sans)}
-.hall-colecao{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 26px;min-width:0}.hall-cartao{min-width:0;padding:10px 0;border:0;border-bottom:1px solid var(--border);background:none}.hall-cartao-topo{display:flex;align-items:center;gap:10px;min-width:0}.hall-cartao[data-obtida=false] .emblema-conquista{filter:grayscale(.8);opacity:.45}.hall-dados{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;min-width:0;flex:1}.hall-raridade{font:8px var(--mono);color:var(--muted);order:2}.hall-cartao[data-obtida=true] .hall-raridade{color:var(--premio-cor)}.hall-dados h3{font-size:11px;line-height:1.5;margin:0;overflow-wrap:anywhere}.hall-equipada{display:inline-flex;align-items:center;gap:3px;color:var(--premio-cor);font-size:9px;order:3}.hall-selecionar{min-width:32px;min-height:32px;padding:6px}.hall-selecionar[aria-pressed=true]{color:var(--premio-cor);border-color:var(--premio-cor)}
-.hall-detalhes{margin-left:48px}.hall-detalhes summary{cursor:pointer;color:var(--muted);font-size:9px;line-height:1.7;width:max-content}.hall-descricao{font-size:11px;line-height:1.7;color:var(--dim);margin:8px 0}.hall-data{font:9px var(--mono);color:var(--muted)}.hall-progresso{display:flex;align-items:center;gap:8px;max-width:250px;margin-top:7px}.hall-progresso progress{flex:1;width:0;height:3px;accent-color:var(--accent)}.hall-progresso small{font:9px var(--mono);color:var(--muted)}.hall-sem-resultados{padding:12px 0;color:var(--muted);font-size:11px}
-@media(prefers-reduced-motion:no-preference){.hall-cartao{transition:background .2s ease}.hall-cartao:hover{background:color-mix(in srgb,var(--accent) 3%,transparent)}}
-@media(max-width:600px){.hall-filtros button,.hall-acao{min-height:40px}.hall-filtros{gap:6px}.hall-colecao{grid-template-columns:1fr}.hall-dados h3{font-size:11px}.hall-raridade{font-size:8px}.hall-edicao{gap:7px}}
-
-.hall-frase{margin:0 0 16px;text-align:center;font-size:18px;font-style:italic;color:var(--accent)}
-.hall-resumo{display:flex;align-items:center;gap:14px;margin:30px 0 16px}
-.hall-resumo progress{flex:1;height:8px;accent-color:var(--accent)}
-.hall-familias{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;grid-auto-flow:row dense}
-.hall-familia{min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--surface);transition:translate .25s ease,box-shadow .25s ease}
-.hall-familia[data-obtida=true]{border-color:color-mix(in srgb,var(--premio-cor) 45%,var(--border));background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--premio-cor) 14%,transparent),transparent 70%),var(--surface)}
-@media(hover:hover){.hall-familia:not([data-aberta=true]):hover{translate:0 -4px;box-shadow:0 14px 28px -16px var(--premio-cor)}}
-.hall-familia[data-aberta=true]{grid-column:1/-1}
-.hall-familia-botao{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:18px 8px 14px;text-align:center}
-.hall-familia-botao strong{font-size:12px}
-.hall-aro{display:grid;place-items:center;width:108px;height:108px;border-radius:50%;
- background:radial-gradient(closest-side,var(--surface) 92%,transparent 94%),conic-gradient(var(--premio-cor) var(--avanco),var(--border) 0)}
-.hall-pontos{display:flex;gap:5px}
-.hall-pontos i{width:7px;height:7px;border-radius:50%;background:var(--border)}
-.hall-pontos i[data-ok=true]{background:var(--premio-cor);box-shadow:0 0 8px var(--premio-cor)}
-.hall-estagios{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin:0;padding:6px 14px 20px;list-style:none}
-.hall-estagios li{display:flex;flex-direction:column;align-items:center;gap:8px;width:136px;text-align:center;animation:estagio .45s ease backwards}
-.hall-estagios li:nth-child(2){animation-delay:.07s}.hall-estagios li:nth-child(3){animation-delay:.14s}.hall-estagios li:nth-child(4){animation-delay:.21s}.hall-estagios li:nth-child(5){animation-delay:.28s}
-.hall-estagios strong{font-size:11px}
-.hall-estagios small{font-size:10px;color:var(--muted)}
-.hall-barra{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}
-.hall-barra progress{width:90%;height:6px;accent-color:var(--premio-cor)}
-.hall-edicao>div{display:flex;flex-wrap:wrap;gap:8px}
-.hall-edicao select{max-width:100%;margin-left:8px;min-height:38px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text)}
+/* Pirâmide fixa ao lado da coleção; no celular, uma sobre a outra. */
+.hall-conquistas{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px 36px;align-items:start;min-width:0;color:var(--text)}
+.hall-lado{position:sticky;top:92px;padding:16px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(90% 60% at 50% 0,color-mix(in srgb,var(--accent) 12%,transparent),transparent),var(--surface)}
+.hall-acao,.hall-ordem button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-size:12px;cursor:pointer;transition:border-color .2s,translate .2s}
+.hall-so-icone{width:38px;padding:0}
+@media(hover:hover){.hall-acao:hover:not(:disabled),.hall-ordem button:hover:not(:disabled){border-color:var(--accent);translate:0 -1px}}
+.hall-conquistas :is(button,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.hall-conquistas button:disabled{opacity:.4;cursor:default}
 .hall-acao[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-@keyframes estagio{from{opacity:0;scale:.6}}
-@media(prefers-reduced-motion:reduce){.hall-estagios li{animation:none}}
+.hall-ordem{display:flex;gap:6px;margin-top:6px}.hall-ordem button{width:40px;padding:0}
+.hall-edicao{display:grid;gap:10px;margin-top:14px;animation:hall-subir .3s ease}
+.hall-edicao small{font-size:12px;color:var(--muted);text-align:center}
+.hall-edicao select{width:100%;min-height:42px;padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font-size:13px}
+.hall-segmentos{display:flex;padding:3px;border:1px solid var(--border);border-radius:10px}
+.hall-segmentos button{flex:1;min-height:36px;border:0;border-radius:7px;background:none;color:var(--dim);font-size:12px;cursor:pointer}
+.hall-segmentos button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}
+.hall-final{display:flex;gap:8px}.hall-final button{flex:1}
+.hall-conquistas .hall-salvar{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.hall-erro{margin:12px 0 0;padding:8px;border-left:2px solid currentColor;color:var(--danger,#e77787);font-size:12px}
+:root[data-theme=light] .hall-erro{color:#a32b40}
+.hall-resumo{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.hall-resumo h2{margin:0;font:600 17px var(--sans)}
+.hall-resumo progress,.hall-barra progress{appearance:none;flex:1;height:5px;overflow:hidden;border:0;border-radius:9px;background:var(--border)}
+.hall-resumo progress::-webkit-progress-bar,.hall-barra progress::-webkit-progress-bar{background:var(--border)}
+.hall-resumo progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),#c49bff,#ff9ccb)}
+.hall-resumo progress::-moz-progress-bar{background:var(--accent)}
+.hall-resumo strong{font:600 12px var(--mono)}
+.hall-familias{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.hall-familia{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px 4px;border:0;border-radius:14px;background:none;color:var(--text);cursor:pointer;animation:hall-subir .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*28ms);transition:background .25s}
+.hall-familia strong{font-size:12px;font-weight:600;line-height:1.3;text-align:center}
+.hall-familia[data-obtida=false] strong{color:var(--muted);font-weight:500}
+.hall-aro{display:grid;place-items:center;width:82px;height:82px;border-radius:50%;background:radial-gradient(closest-side,var(--bg) 93%,transparent 95%),conic-gradient(var(--premio-cor) var(--avanco),var(--border) 0);transition:scale .35s cubic-bezier(.2,.9,.25,1.4),box-shadow .35s}
+@media(hover:hover){.hall-familia:hover{background:color-mix(in srgb,var(--premio-cor) 9%,transparent)}.hall-familia:hover .hall-aro{scale:1.09;box-shadow:0 0 26px -6px var(--premio-cor)}}
+.hall-pontos{display:flex;gap:4px}
+.hall-pontos i{width:5px;height:5px;border-radius:50%;background:var(--border)}
+.hall-pontos i[data-ok=true]{background:var(--premio-cor);box-shadow:0 0 6px var(--premio-cor)}
+.hall-mais{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:10px;border:1px dashed var(--border);border-radius:12px;background:none;color:var(--dim);font-size:13px;cursor:pointer}
+.hall-mais svg{transition:rotate .3s}.hall-mais[aria-expanded=true] svg{rotate:180deg}
+.hall-detalhe{width:min(520px,calc(100vw - 24px));max-height:min(720px,calc(100dvh - 40px));margin:auto;padding:0;overflow:auto;border:1px solid var(--border);border-radius:20px;background:var(--surface);color:var(--text)}
+.hall-detalhe[open]{animation:hall-abrir .35s cubic-bezier(.2,.9,.25,1.1)}
+.hall-detalhe::backdrop{background:#04050acc;backdrop-filter:blur(6px)}
+.hall-detalhe>div{position:relative;padding:22px;background:radial-gradient(90% 40% at 20% 0,color-mix(in srgb,var(--premio-cor) 20%,transparent),transparent)}
+.hall-fechar{position:absolute;right:12px;top:12px;z-index:1}
+.hall-estagios{position:relative;display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.hall-estagios::before{content:'';position:absolute;left:41px;top:42px;bottom:42px;width:2px;background:linear-gradient(var(--premio-cor),var(--border))}
+.hall-estagios li{position:relative;display:flex;align-items:center;gap:16px;animation:estagio .5s cubic-bezier(.2,.9,.25,1.2) backwards;animation-delay:calc(var(--i)*90ms + 80ms)}
+.hall-estagios li>.emblema-conquista{flex:none}
+.hall-estagios li>div{display:grid;justify-items:start;gap:4px;flex:1;min-width:0}
+.hall-estagios li:first-child>div{padding-right:38px}
+.hall-estagios strong{font-size:14px}.hall-estagios li[data-ok=true] strong{color:var(--premio-cor)}
+:root[data-theme=light] .hall-estagios li[data-ok=true] strong{color:var(--text)}
+.hall-estagios small{font-size:12px;color:var(--dim)}
+.hall-barra{display:flex;align-items:center;gap:10px;width:100%}
+.hall-barra progress::-webkit-progress-value{background:var(--premio-cor)}.hall-barra progress::-moz-progress-bar{background:var(--premio-cor)}
+@media(max-width:900px){.hall-conquistas{grid-template-columns:minmax(0,1fr);gap:22px}.hall-lado{position:static}.hall-familias{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:2px}.hall-aro{width:70px;height:70px}.hall-aro .emblema-conquista{--emblema-tamanho:52px!important}.hall-familia strong{font-size:11px}}
+@keyframes estagio{from{opacity:0;translate:-18px 0;scale:.85}}
+@keyframes hall-subir{from{opacity:0;translate:0 14px}}
+@keyframes hall-abrir{from{opacity:0;scale:.9;translate:0 24px}}
+@media(prefers-reduced-motion:reduce){.hall-familia,.hall-edicao,.hall-estagios li,.hall-detalhe[open]{animation:none}.hall-aro{transition:none}}

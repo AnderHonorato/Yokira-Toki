@@ -77,7 +77,7 @@ export default function Colecao({catalogo,estado,usuario,idioma,editarId,notific
   finally{trava.current=false;setOcupado(null);}
  }
 
- if(!usuario)return <section className="colecao-entrada"><Icone nome="listas" tamanho={30}/><h2>{texto.entrar}</h2><p>{texto.entrarDescricao}</p><a className="button button-primary" href="/signin-with-chatgpt?return_to=%2F%3Fp%3Dlistas" target="_top">{texto.login}<Icone nome="seta" tamanho={16}/></a></section>;
+ if(!usuario)return <section className="colecao-entrada"><Icone nome="listas" tamanho={30}/><h2>{texto.entrar}</h2><p>{texto.entrarDescricao}</p><button className="button button-primary" onClick={()=>navegar('perfil',{voltar:'listas'})}>{texto.login}<Icone nome="seta" tamanho={16}/></button></section>;
  const resultados=itens.flatMap(item=>{const titulo=catalogo.find(t=>t.id===item.tituloId);return titulo?[{titulo,item}]:[];})
   .filter(({titulo,item})=>(filtro==='todos'||item.situacao===filtro)&&titulo.nome.toLocaleLowerCase().includes(busca.trim().toLocaleLowerCase()))
   .sort((a,b)=>ordem==='nome'?a.titulo.nome.localeCompare(b.titulo.nome):ordem==='nota'?(b.item.nota??-1)-(a.item.nota??-1):b.item.atualizadoEm.localeCompare(a.item.atualizadoEm));

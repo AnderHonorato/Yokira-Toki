@@ -27,10 +27,10 @@ function Perfil({ handle, usuarioId, navegar }: Props) {
   {perfil&&<>
    <PerfilVitrine perfil={perfil} acoes={<>
     {usuarioId&&perfil.relacao!=='proprio'&&<AcoesAmizade pessoa={perfil} atualizar={carregar}/>}
-    {perfil.relacao==='proprio'&&navegar&&<button type="button" onClick={()=>navegar('perfil')}>Editar meu perfil</button>}
-    {!usuarioId&&navegar&&<button type="button" onClick={()=>navegar('perfil')}>Entrar para adicionar amizade</button>}
+    {perfil.relacao==='proprio'&&navegar&&<button type="button" onClick={()=>navegar('perfil')}>Editar perfil</button>}
+    {!usuarioId&&navegar&&<button type="button" onClick={()=>navegar('perfil')}>Entrar para adicionar</button>}
    </>}/>
-   {perfil.mostrarConquistas?<VitrineDestaques conquistas={perfil.conquistas}/>:<div className="perfil-publico-estado">Esta pessoa mantém suas conquistas em destaque privadas.</div>}
+   {perfil.mostrarConquistas?<VitrineDestaques conquistas={perfil.conquistas}/>:null}
   </>}
  </section>;
 }

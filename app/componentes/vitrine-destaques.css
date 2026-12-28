@@ -1,26 +1,30 @@
-.social-destaques.vitrine-destaques{min-width:0;padding:14px 0 16px;margin:0;border:0;border-bottom:1px solid var(--border);background:none;border-radius:0}
-.vitrine-destaques-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.vitrine-destaques-cabecalho>div{display:flex;align-items:baseline;gap:10px}.vitrine-destaques-cabecalho h2{font:600 15px var(--sans);margin:0;color:var(--text)}.vitrine-destaques-cabecalho>div>span{font:10px var(--mono);color:var(--muted)}
-.social-destaques.vitrine-destaques .vitrine-destaques-podio{display:grid;grid-template-columns:repeat(3,minmax(0,280px));gap:8px 30px;list-style:none;padding:0;margin:0}
-.social-destaques.vitrine-destaques .vitrine-premio{position:relative;display:block;flex:0 1 280px;min-width:0;width:auto;padding:0;margin:0;border:0;background:none;box-shadow:none;text-align:left}
-.vitrine-premio-detalhes summary{display:flex;align-items:center;gap:12px;min-height:62px;cursor:pointer;list-style:none;border-radius:6px}.vitrine-premio-detalhes summary::-webkit-details-marker{display:none}.vitrine-premio-detalhes summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.vitrine-premio-identidade{display:grid;gap:5px;min-width:0}.vitrine-premio-identidade strong{color:var(--text);font-size:12px;line-height:1.4;overflow-wrap:anywhere}.vitrine-premio-identidade small{font:9px var(--mono);color:var(--premio-cor)}.vitrine-premio-detalhes>div{padding:8px 0 4px;font-size:11px;color:var(--dim);line-height:1.7}.vitrine-premio-detalhes p{margin:0 0 6px}.vitrine-premio-detalhes time{font-size:9px;color:var(--muted)}.vitrine-premio-ajuda{margin:10px 0 0;font-size:11px;color:var(--muted)}
-@media(prefers-reduced-motion:no-preference){.vitrine-premio-detalhes summary{transition:color .2s}.vitrine-premio-detalhes summary:hover .vitrine-premio-identidade strong{color:var(--premio-cor)}}
-@media(max-width:600px){.social-destaques.vitrine-destaques .vitrine-destaques-podio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.vitrine-premio-detalhes summary{flex-direction:column;justify-content:flex-start;align-items:center;gap:5px;min-height:0;text-align:center}.vitrine-premio-detalhes summary>.emblema-conquista{width:44px!important;height:44px!important}.vitrine-premio-identidade strong{font-size:10px}.vitrine-premio-identidade small{font-size:8px}.vitrine-premio-detalhes>div{font-size:10px}.vitrine-destaques-cabecalho h2{font-size:14px}}
-
-/* Pirâmide: o primeiro no topo, depois dois pares cada vez mais abertos. */
-.vitrine-piramide{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 6px;max-width:560px;margin:14px auto 0;padding:0;list-style:none}
-.vitrine-piramide li{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;text-align:center;animation:pedestal .6s cubic-bezier(.2,.8,.2,1) backwards}
-.vitrine-piramide li[data-lugar="1"]{grid-column:3/span 2;grid-row:1;animation-delay:.3s}
-.vitrine-piramide li[data-lugar="2"]{grid-column:2/span 2;grid-row:2;animation-delay:.15s}
-.vitrine-piramide li[data-lugar="3"]{grid-column:4/span 2;grid-row:2;animation-delay:.2s}
-.vitrine-piramide li[data-lugar="4"]{grid-column:1/span 2;grid-row:3}
-.vitrine-piramide li[data-lugar="5"]{grid-column:5/span 2;grid-row:3;animation-delay:.05s}
-.vitrine-piramide li::after{content:'';width:70%;height:7px;margin-top:6px;border-radius:50%;background:radial-gradient(closest-side,var(--premio-cor),transparent);opacity:.8}
-.vitrine-piramide summary{display:flex;flex-direction:column;align-items:center;gap:6px;list-style:none;cursor:pointer}
-.vitrine-piramide summary::-webkit-details-marker{display:none}
-.vitrine-piramide strong{font-size:11px;line-height:1.35}
-.vitrine-piramide p{margin:6px 0 0;font-size:10px;color:var(--muted)}
-.vitrine-vaga{display:grid;place-items:center;width:58px;height:58px;border:1px dashed var(--border);border-radius:50%;color:var(--muted)}
-@keyframes pedestal{from{opacity:0;translate:0 22px;scale:.7}}
-@media(prefers-reduced-motion:reduce){.vitrine-piramide li{animation:none}}
-
-.social-destaques .vitrine-piramide li{width:auto}
+/* Pirâmide compacta: 1, 2 e 2, ligada por linhas de energia. */
+.vitrine-destaques{min-width:0;width:100%;max-width:340px;margin-inline:auto;color:var(--text)}
+.vitrine-destaques-cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:34px}
+.vitrine-destaques-cabecalho h2{margin:0;font:600 15px var(--sans)}
+.vitrine-palco{position:relative;margin-top:8px}
+.vitrine-linhas{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vitrine-linhas path{fill:none;stroke:color-mix(in srgb,var(--accent) 65%,transparent);stroke-width:1.4;vector-effect:non-scaling-stroke;stroke-dasharray:3 5}
+.vitrine-destaques[data-animado=true] .vitrine-linhas path{animation:vitrine-energia 3.5s linear infinite}
+.vitrine-piramide{position:relative;display:grid;grid-template-columns:repeat(20,minmax(0,1fr));margin:0;padding:0;list-style:none}
+.vitrine-piramide li{display:grid;place-items:center;min-width:0;animation:pedestal .7s cubic-bezier(.2,.9,.25,1.25) backwards}
+.vitrine-piramide li[data-lugar="1"]{grid-area:1/7/2/span 8;animation-delay:.4s}
+.vitrine-piramide li[data-lugar="2"]{grid-area:2/3/3/span 7;animation-delay:.2s}
+.vitrine-piramide li[data-lugar="3"]{grid-area:2/12/3/span 7;animation-delay:.28s}
+.vitrine-piramide li[data-lugar="4"]{grid-area:3/1/4/span 6}
+.vitrine-piramide li[data-lugar="5"]{grid-area:3/15/4/span 6;animation-delay:.08s}
+.vitrine-piramide button{position:relative;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:scale .3s cubic-bezier(.2,.9,.25,1.4)}
+.vitrine-piramide button::before{content:'';position:absolute;inset:4%;border-radius:50%;background:radial-gradient(closest-side,var(--premio-cor),transparent);opacity:0;transition:opacity .3s}
+.vitrine-piramide button[aria-pressed=true]{scale:1.1}.vitrine-piramide button[aria-pressed=true]::before{opacity:.45}
+@media(hover:hover){.vitrine-piramide button:hover{scale:1.14}}
+.vitrine-piramide button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vitrine-vaga{display:grid;place-items:center;width:46px;height:46px;border:1px dashed var(--border);border-radius:50%;background:var(--bg);color:var(--muted);font-size:12px}
+.vitrine-legenda{display:grid;justify-items:center;gap:3px;min-height:46px;margin:12px 0 0;text-align:center;animation:legenda .3s ease}
+.vitrine-legenda strong{color:var(--premio-cor);font-size:14px}
+:root[data-theme=light] .vitrine-legenda strong{color:var(--text)}
+.vitrine-legenda small{font-size:12px;line-height:1.5;color:var(--dim)}
+@keyframes vitrine-energia{to{stroke-dashoffset:-40}}
+@keyframes pedestal{from{opacity:0;translate:0 26px;scale:.5}}
+@keyframes legenda{from{opacity:0;translate:0 6px}}
+html[data-efeitos=suave] .vitrine-linhas path{animation:none!important}
+@media(prefers-reduced-motion:reduce){.vitrine-piramide li,.vitrine-legenda,.vitrine-linhas path{animation:none!important}}

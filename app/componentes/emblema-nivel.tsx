@@ -14,13 +14,16 @@ const faixas = [
  { inicio: 50, nome: 'Lendário', cor: '#ff8aa7', apoio: '#a92c7c' },
  { inicio: 75, nome: 'Celestial', cor: '#90f5e5', apoio: '#7b75ff' },
  { inicio: 100, nome: 'Eterno', cor: '#ead1ff', apoio: '#ad67ff' },
+ { inicio: 150, nome: 'Infinito', cor: '#ff9ccb', apoio: '#6f7dff' },
 ];
+/** Voltas de 60 joias: depois da primeira, cada nível lapida uma joia já conquistada. */
+const JOIAS = 60;
 /** A ornamentação tem teto; o número continua mostrando o nível real. */
 export function perfilNivel(valor: number) {
  const nivel = Number.isFinite(valor) ? Math.max(1, Math.floor(valor)) : 1;
  const tier = faixas.findLastIndex(faixa => nivel >= faixa.inicio);
  const faixa = faixas[tier];
- const seguinte = faixas[tier + 1]?.inicio || 125;
+ const seguinte = faixas[tier + 1]?.inicio || 200;
  const progresso = Math.min(1, (nivel - faixa.inicio) / (seguinte - faixa.inicio));
  const cor = '#' + [1, 3, 5].map(posicao => Math.round(parseInt(faixa.cor.slice(posicao, posicao + 2), 16) * (1 - progresso * .12) + 255 * progresso * .12).toString(16).padStart(2, '0')).join('');
  return { ...faixa, cor, nivel, tier, progresso, particulas: Math.min(24, tier === 0 ? 1 + Math.floor(progresso * 4) : 2 + tier * 3 + Math.floor(progresso * 3)), intensidade: Math.min(1, .14 + tier * .1 + progresso * .09) };
@@ -46,15 +49,26 @@ export function EmblemaNivel({ nivel: valor, tamanho = 96, animado = true, rotul
    <g clipPath={`url(#${id}-recorte)`}><path className="nivel-reflexo" d="m-20 10 24-10 99 160-24 10Z" fill="#ffffff" fillOpacity=".2"/></g>
    {tier >= 4 && <path className="nivel-coroa" d="m57 35-4-20 17 10L80 9l10 16 17-10-4 20Z" fill={`url(#${id}-metal)`} stroke={cor}/>}
    {tier < 4 && <path d="m80 20 4 7-4 7-4-7Z" fill={cor}/>}
-   <text x="80" y={comMarca?130:91} textAnchor="middle" fill="#f8f4ff" fontFamily="var(--mono),monospace" fontWeight="600" fontSize={comMarca?(nivel>99?20:25):(nivel>99?29:38)}>{nivel}</text>
+   <text x="80" y={comMarca?130:91} textAnchor="middle" fill="#f8f4ff" fontFamily="var(--mono),monospace" fontWeight="600" fontSize={(comMarca?25:38)*Math.min(1,2.3/String(nivel).length)}>{nivel}</text>
    <path d="m65 106 15 8 15-8" stroke={cor} strokeWidth="2"/>
-   <g className="nivel-joias" stroke="#fff" strokeOpacity=".5" strokeWidth=".4">{Array.from({ length: Math.min(60, nivel - 1) }, (_, i) => {
-    const volta = Math.floor(i / 12), angulo = (i % 12) * 30 + volta * 13;
-    return <path key={i} className={i === Math.min(60, nivel - 1) - 1 ? 'nivel-joia-nova' : undefined} d={`m80 ${24 - volta * 5} 2.4 3-2.4 3-2.4-3Z`} fill={`hsl(${(215 + i * 7) % 360} 90% 70%)`} transform={`rotate(${angulo} 80 80)`}/>;
+   <g className="nivel-joias" stroke="#fff" strokeOpacity=".5" strokeWidth=".4">{Array.from({ length: Math.min(JOIAS, nivel - 1) }, (_, i) => {
+    const volta = Math.floor(i / 12), angulo = (i % 12) * 30 + volta * 13, ganhas = nivel - 1;
+    const lapidacao = Math.floor((ganhas - i - 1) / JOIAS), nova = (ganhas - 1) % JOIAS === i, r = Math.min(2.4 + lapidacao * .5, 4);
+    return <path key={i} className={nova ? 'nivel-joia-nova' : undefined} d={`m80 ${24 - volta * 5} ${r} 3-${r} 3-${r}-3Z`} fill={`hsl(${(215 + i * 7 + lapidacao * 95) % 360} 90% ${Math.min(70 + lapidacao * 5, 85)}%)`} transform={`rotate(${angulo} 80 80)`}/>;
    })}</g>
+   {tier >= 8 && <path className="nivel-infinito" d="M80 80C50 28 4 40 4 80s46 52 76 0 76-40 76 0-46 52-76 0Z" stroke={`url(#${id}-metal)`} strokeWidth="2.4" strokeLinecap="round" pathLength="100"/>}
    <g className="nivel-particulas">{Array.from({ length: particulas }, (_, i) => <circle key={i} cx="80" cy="15" r={i % 3 === 0 ? 1.4 : .8} fill={i % 2 ? cor : '#f6eeff'} style={{ '--i': i, '--total': particulas } as CSSProperties}/>)}</g>
    {tier >= 6 && <g className="nivel-satelites" stroke={cor}><path d="m80 1 3 5-3 5-3-5Zm0 148 3 5-3 5-3-5ZM2 80l5-3 5 3-5 3Zm146 0 5-3 5 3-5 3Z" fill={apoio}/></g>}
   </svg>
   {comMarca&&<span className="nivel-marca" aria-hidden="true"><MarcaAnimada tamanho={Math.round(tamanho*.44)} destaque={tier>=2} animado={movimentoAtivo}/></span>}
  </span>;
+}
+
+/** Nome da faixa. "Infinito", a única sem limite, ganha letreiro próprio. */
+export function NomeNivel({ nivel }: { nivel: number }) {
+ const { nome } = perfilNivel(nivel);
+ return nome === 'Infinito' ? <PalavraInfinito/> : <>{nome}</>;
+}
+export function PalavraInfinito() {
+ return <span className="palavra-infinito"><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M24 12C17 2 4 3 4 12s13 10 20 0 20-9 20 0-13 10-20 0Z" pathLength="100"/></svg><b>Infinito</b></span>;
 }

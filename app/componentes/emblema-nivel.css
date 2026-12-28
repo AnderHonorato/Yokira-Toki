@@ -23,3 +23,15 @@ html[data-efeitos=equilibrado] .nivel-particulas circle:nth-child(2n){display:no
 .emblema-nivel[data-animado=true] .nivel-joias{transform-origin:80px 80px;animation:nivel-orbitar 90s linear infinite}
 .emblema-nivel[data-animado=true] .nivel-joia-nova{animation:nivel-joia 1.6s ease-in-out infinite}
 @keyframes nivel-joia{50%{opacity:.25;filter:drop-shadow(0 0 4px #fff)}}
+
+.nivel-infinito{stroke-dasharray:34 16;filter:drop-shadow(0 0 5px var(--nivel-cor))}
+.emblema-nivel[data-animado=true] .nivel-infinito{animation:infinito-correr 5s linear infinite}
+.palavra-infinito{display:inline-flex;align-items:center;gap:.35em;vertical-align:middle}
+.palavra-infinito svg{width:1.9em;height:1em;overflow:visible;fill:none}
+.palavra-infinito path{stroke:#ff9ccb;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:62 38;filter:drop-shadow(0 0 4px #a970ff);animation:infinito-correr 2.6s linear infinite}
+.palavra-infinito b{font-family:var(--serif);font-style:italic;font-weight:650;font-size:1.15em;background:linear-gradient(100deg,#7fb2ff,#c49bff,#ff9ccb,#ffd9a0,#7fb2ff) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:infinito-cor 6s linear infinite}
+:root[data-theme=light] .palavra-infinito b{background-image:linear-gradient(100deg,#2f62c9,#7a3fd0,#c2307d,#2f62c9)}
+@keyframes infinito-correr{to{stroke-dashoffset:-100}}
+@keyframes infinito-cor{to{background-position:-250% 0}}
+html[data-efeitos=suave] .palavra-infinito :is(path,b){animation:none}
+@media(prefers-reduced-motion:reduce){.palavra-infinito :is(path,b){animation:none}}

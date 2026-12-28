@@ -1,6 +1,9 @@
 import { getDb } from '../../../db';
 import { contexto, estado, estadoPublico, mutar, obterTier, publicacoes } from '../../../lib/servidor/yokira';
+import { env } from 'cloudflare:workers';
 import { listarModeracao } from '../../../lib/servidor/moderacao';
+import { obterResumoAdmin } from '../../../lib/servidor/resumo-admin';
+import { emailContato, obterPublicidade } from '../../../lib/servidor/publicidade';
 import { obterAcervo, salvarAcervo } from '../../../lib/servidor/catalogo-administrativo';
 import { listarNotificacoes, verNotificacoes } from '../../../lib/servidor/notificacoes';
 import { obterTemporadasAdmin, obterEpisodiosPublicos, salvarTemporada, salvarEpisodio } from '../../../lib/servidor/temporadas';
@@ -73,6 +76,18 @@ export async function GET(request: Request) {
             exigirAtivo(usuario);
             if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem editar o acervo.', 403);
             return resposta(await obterAcervo(db, true));
+        }
+        if (acao === 'resumo-admin') {
+            const resumo = await obterResumoAdmin(db, usuario);
+            const { catalogo } = await obterAcervo(db, true);
+            return resposta({ ...resumo,
+                nomes: Object.fromEntries(resumo.destaques.map(d => [d.tituloId, catalogo.find(t => t.id === d.tituloId)?.nome || d.tituloId])),
+                preparo: [
+                    { id: 'imagens', nome: 'Envio de imagens', pronto: !!(env as unknown as { BUCKET?: unknown }).BUCKET, ajuda: 'Ative o R2 no painel da Cloudflare.' },
+                    { id: 'anuncios', nome: 'Anúncios', pronto: !!obterPublicidade(), ajuda: 'Informe ADSENSE_CLIENT e ADSENSE_BLOCO.' },
+                    { id: 'contato', nome: 'E-mail de contato', pronto: !!emailContato(), ajuda: 'Informe CONTATO_EMAIL; aparece na página de privacidade.' },
+                    { id: 'denuncias', nome: 'Denúncias em dia', pronto: resumo.denuncias === 0, ajuda: `${resumo.denuncias} aguardando análise.` },
+                ] });
         }
         if (acao === 'moderacao') return resposta(await listarModeracao(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'estado') {

@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight, Pause, Play, X } from 'lucide-react';
 import type { Notificacao } from '@/lib/notificacoes';
 import { obterConquista } from '@/lib/conquistas';
 import { EmblemaConquista } from './emblema-conquista';
-import { EmblemaNivel, perfilNivel } from './emblema-nivel';
+import { EmblemaNivel, NomeNivel, perfilNivel } from './emblema-nivel';
 import './celebracao.css';
 import './celebracao-evolucao.css';
 
@@ -39,7 +39,7 @@ export default function Celebracao({ evento, fechar, continuar, origem, idTitulo
   {nivel && <div className="celebracao-nivel" aria-label={nivel > 1 ? `Nível ${nivel - 1} para nível ${nivel}` : 'Nível 1'}>
    {nivel > 1 && <><span aria-hidden="true">NÍVEL <b>{String(nivel - 1).padStart(2, '0')}</b></span><ArrowRight size={17} aria-hidden="true"/></>}
    <div className="celebracao-contador" aria-hidden="true"><span>{String(Math.max(1, nivel - 1)).padStart(2, '0')}</span><strong>{String(nivel).padStart(2, '0')}</strong></div>
-   <span className="celebracao-evolucao" aria-hidden="true">{perfil.nome}</span>
+   <span className="celebracao-evolucao" aria-hidden="true"><NomeNivel nivel={nivel}/></span>
   </div>}
   <div className="celebracao-conteudo">
    <h2 id={idTitulo}>{evento.titulo}</h2>
