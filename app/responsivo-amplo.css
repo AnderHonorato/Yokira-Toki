@@ -114,4 +114,4 @@ body .sc-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* Assistir: o vídeo vem primeiro e ocupa o que a altura da tela permitir; o título fica embaixo. */
-.player-page{display:flex;flex-direction:column}.player-page>*{order:2}.player-page>.player-shell{order:0}.player-page>.page-heading{order:1;margin:14px 0 6px}.player-page>.page-heading h1{font-size:clamp(18px,2vw,26px)}
+.player-page{display:flex;flex-direction:column}.player-page>*{order:2}.player-page>:is(.player-shell,.servidores){order:0}.player-page>.page-heading{order:1;margin:14px 0 6px}.player-page>.page-heading h1{font-size:clamp(18px,2vw,26px)}

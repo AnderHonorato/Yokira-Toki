@@ -28,8 +28,7 @@ export default function Comunicados({ itens, logado, navegar, liberado }: { iten
   setFechados(f => [...(f || []), id]); ver(id, true);
  };
  const contar = useCallback((c: ComunicadoVigente) => { if (!logado || c.visto || contados.current.has(c.id)) return; contados.current.add(c.id); ver(c.id, false); }, [ver, logado]);
- if (!fechados) return null;
- const faixas = itens.filter(c => c.formato === 'faixa'), janela = liberado ? itens.find(c => c.formato === 'janela' && !fechados.includes(c.id)) : undefined;
+ const faixas = itens.filter(c => c.formato === 'faixa'), janela = liberado && fechados ? itens.find(c => c.formato === 'janela' && !fechados.includes(c.id)) : undefined;
  const ir = (c: Comunicado) => { const d = lerDestino(c.destino); if (d) navegar(d.pagina, d.params); };
  return <>
   {faixas.length > 0 && <Carrossel itens={faixas} aoVer={contar} ir={ir} ler={setLendo}/>}

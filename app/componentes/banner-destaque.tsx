@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { previaBanner, type BannerDestaqueDTO } from '../../lib/banners';
+import { adiantarArte, arteCelular, CELULAR } from '../../lib/arte-celular';
 import { criarRelogioBanner, type RelogioBanner } from '../../lib/relogio-banner';
 import './banner-destaque.css';
 type Props = { navegar: (pagina: string, valores?: Record<string, string>) => void };
@@ -55,24 +56,25 @@ export default function BannerDestaque({ navegar }: Props) {
  useEffect(() => { relogio.current?.definirRodando(rodando); }, [rodando, identidade, duracao, total, reduzir]);
  useEffect(() => {
   if (banners.length < 2) return;
-  const proximo = banners[(indice + 1) % banners.length]; const cena = new Image(); cena.src = proximo.imagem;
-  if (proximo.personagem) { const figura = new Image(); figura.src = proximo.personagem; }
+  // O próximo destaque só é buscado depois que a página terminou de abrir.
+  const espera = setTimeout(() => { const proximo = banners[(indice + 1) % banners.length]; adiantarArte(proximo.imagem); if (proximo.personagem) adiantarArte(proximo.personagem); }, 3000);
+  return () => clearTimeout(espera);
  }, [banners, indice]);
  function selecionar(posicao: number) { setIndice(posicao); setReinicio(valor => valor + 1); }
  function trocar(passo: number) { selecionar((indice + passo + total) % total); }
- if (carregando) return <section className="banner-destaque banner-carregando" aria-label="Destaques" aria-busy="true"><span>Carregando destaques…</span></section>;
+ if (carregando) return <section key="espera" className="banner-destaque banner-carregando" aria-label="Destaques" aria-busy="true"><span>Carregando destaques…</span></section>;
  if (!atual) return erro ? <div className="banner-falha" role="status">Não foi possível carregar os destaques. <button className="button button-subtle" onClick={() => { setCarregando(true); setTentativa(v => v + 1); }}>Tentar novamente</button></div> : null;
  const previa = previaBanner(atual.imagem);
- return <section ref={raiz} className="banner-destaque" aria-label="Animes em destaque" aria-roledescription="carrossel" data-pausado={!rodando}
+ return <section key="pronto" ref={raiz} className="banner-destaque" aria-label="Animes em destaque" aria-roledescription="carrossel" data-pausado={!rodando}
   onMouseEnter={() => setInteragindo(true)} onMouseLeave={() => { if (!raiz.current?.contains(document.activeElement)) setInteragindo(false); }}
   onFocusCapture={() => setInteragindo(true)} onBlurCapture={evento => { if (!evento.currentTarget.contains(evento.relatedTarget)) setInteragindo(false); }}
   onKeyDown={evento => { if (evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') { evento.preventDefault(); trocar(evento.key === 'ArrowRight' ? 1 : -1); } }}
   onTouchStart={evento => { toque.current = evento.touches[0].clientX; }} onTouchEnd={evento => { const inicio = toque.current; toque.current = null; if (inicio !== null && Math.abs(evento.changedTouches[0].clientX - inicio) > 45) trocar(evento.changedTouches[0].clientX < inicio ? 1 : -1); }}>
   <div key={atual.id + atual.atualizadoEm} className="banner-slide" role="group" aria-roledescription="slide" aria-label={`${indice % banners.length + 1} de ${banners.length}: ${atual.titulo.nome}`}>
    <div className="banner-arte" aria-hidden="true" style={previa ? { backgroundImage: `url("${previa}")` } : undefined}>
-    <img className="banner-cenario" src={atual.imagem} alt="" decoding="async" fetchPriority="high" onError={evento => { evento.currentTarget.style.opacity = '0'; }}/>
+    <picture>{arteCelular(atual.imagem) && <source media={CELULAR} srcSet={arteCelular(atual.imagem)}/>}<img className="banner-cenario" src={atual.imagem} alt="" decoding="async" onError={evento => { evento.currentTarget.style.opacity = '0'; }}/></picture>
     <div className="banner-aurora"/><div className="banner-particulas"/>
-    {atual.personagem && <img className="banner-personagem" src={atual.personagem} alt="" decoding="async" onError={evento => { evento.currentTarget.style.visibility = 'hidden'; }}/>}
+    {atual.personagem && <picture>{arteCelular(atual.personagem) && <source media={CELULAR} srcSet={arteCelular(atual.personagem)}/>}<img className="banner-personagem" src={atual.personagem} alt="" decoding="async" onError={evento => { evento.currentTarget.style.visibility = 'hidden'; }}/></picture>}
     <div className="banner-sombra"/>
    </div>
    <div className="banner-texto"><span className="banner-sobrelinha">EM DESTAQUE</span><h2>{atual.titulo.nome}</h2>

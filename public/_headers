@@ -1,0 +1,13 @@
+# Arte do site: vale uma semana no aparelho e se atualiza sozinha em segundo plano.
+/arte/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/emblemas/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/festas/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/marca/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+/fontes/*
+  Cache-Control: public, max-age=31536000, immutable
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

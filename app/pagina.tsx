@@ -6,6 +6,7 @@ import { getDb } from '../db';
 import { obterAcervo } from '../lib/servidor/catalogo-administrativo';
 import { obterAparencia } from '../lib/servidor/aparencia';
 import { catalogo, editoriais } from '../lib/catalogo';
+import { listarVigentes } from '../lib/servidor/comunicados';
 import { lerSite } from '../lib/servidor/site';
 import { SITE_PADRAO, situacaoDaPagina, sitePublico } from '../lib/site-config';
 import { clienteAdsense, obterPublicidade } from '../lib/servidor/publicidade';
@@ -43,8 +44,8 @@ function dadosEstruturados(params: URLSearchParams, nome: string, lista: typeof 
  return null;
 }
 export async function Pagina({ params }: { params: URLSearchParams }) {
- const [acervoInicial, aparenciaInicial, site] = await Promise.all([acervo(), (async () => obterAparencia(getDb()))().catch(() => undefined), obterSite()]), dados = dadosEstruturados(params, site.nome, acervoInicial.catalogo as typeof catalogo);
- return <>{dados && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': dados }).replace(/</g, '\\u003c') }}/>}<Portal siteInicial={sitePublico(site)} parametrosIniciais={params.toString()} acervoInicial={acervoInicial} aparenciaInicial={aparenciaInicial} publicidade={obterPublicidade(site)}/></>;
+ const [acervoInicial, aparenciaInicial, site, avisos] = await Promise.all([acervo(), (async () => obterAparencia(getDb()))().catch(() => undefined), obterSite(), (async () => (await listarVigentes(getDb(), null)).filter(c => c.formato === 'faixa'))().catch(() => [])]), dados = dadosEstruturados(params, site.nome, acervoInicial.catalogo as typeof catalogo);
+ return <>{dados && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': dados }).replace(/</g, '\\u003c') }}/>}<Portal siteInicial={sitePublico(site)} parametrosIniciais={params.toString()} acervoInicial={acervoInicial} aparenciaInicial={aparenciaInicial} avisosIniciais={avisos} publicidade={obterPublicidade(site)}/></>;
 }
 export type Busca = Promise<Record<string, string | string[] | undefined>>;
 export async function lerBusca(busca: Busca) {

@@ -9,6 +9,7 @@ import PlayerYoutube from './player-youtube';
 import PlayerExterno from './player-externo';
 import { idYoutube } from '@/lib/youtube';
 import { rotularQualidades, type EscolhaQualidade } from '@/lib/qualidades';
+import EscolherServidor, { TrocarServidor } from './escolher-servidor';
 import Modulo from './modulo';
 
 type Fonte = {id:string;nome:string;tipo:'direto'|'drive'|'incorporado';url:string;ordem:number;ativo:boolean};
@@ -21,7 +22,7 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
  const [posicoes,setPosicoes]=useState<Record<string,number>>({});
  const chavePosicao=String(usuario?.id||'anonimo')+':'+episodioId;
  const posicoesLocais=useRef(new Set<string>());
- const [escolha,setEscolha]=useState('');const [incorporado,setIncorporado]=useState('');const [trocou,setTrocou]=useState('');
+ const [escolha,setEscolha]=useState(''),[servidor,setServidor]=useState<number|null>(null);const [incorporado,setIncorporado]=useState('');const [trocou,setTrocou]=useState('');
  const [erro,setErro]=useState('');const [carregando,setCarregando]=useState(true);const [tentativa,setTentativa]=useState(0);
  const [vistos,setVistos]=useState<string[]>([]),[versaoVisto,setVersaoVisto]=useState(0);
  const [erroProgresso,setErroProgresso]=useState('');const avisoRef=useRef(false);
@@ -56,11 +57,11 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
  },[episodioId,usuario?.id,versaoVisto]);
  const atual=episodios.find(item=>item.id===episodioId);
  const fontes=atual?.fontes?.filter(item=>item.ativo)|| (atual?.videoUrl?[{id:'principal',nome:'Servidor principal',tipo:'direto' as const,url:atual.videoUrl,ordem:1,ativo:true}]:[]);
- const fonte=fontes.find(item=>item.id===escolha)||fontes[0],youtube=idYoutube(fonte?.url);
- useAtividadeVideo(String(usuario?.id||''),atual?.id,!!atual&&!erro&&!carregando&&(!!youtube||fonte?.tipo==='direto'||incorporado===fonte?.id));
- usePlayerExterno(!!fonte&&incorporado===fonte.id);
+ const fonte=fontes.find(item=>item.id===escolha)||fontes[servidor??0]||fontes[0],escolhendo=fontes.length>1&&servidor===null,youtube=idYoutube(fonte?.url);
+ useAtividadeVideo(String(usuario?.id||''),atual?.id,!!atual&&!erro&&!carregando&&!escolhendo&&(!!youtube||fonte?.tipo==='direto'||incorporado===fonte?.id));
+ usePlayerExterno(!!fonte&&!escolhendo&&incorporado===fonte.id);
  const proximo=episodios[episodios.findIndex(item=>item.id===episodioId)+1];
- const qualidades:EscolhaQualidade={opcoes:rotularQualidades(fontes),atual:fonte?.id||'',escolher:id=>{if(id===fonte?.id)return;setEscolha(id);setTrocou(id);setIncorporado(fontes.find(f=>f.id===id)?.tipo==='direto'?'':id);}};
+ const qualidades:EscolhaQualidade={opcoes:rotularQualidades(fontes),atual:fonte?.id||'',escolher:id=>{if(id===fonte?.id&&!escolhendo)return;setEscolha(id);setServidor(Math.max(0,fontes.findIndex(f=>f.id===id)));setTrocou(id);setIncorporado(fontes.find(f=>f.id===id)?.tipo==='direto'?'':id);}};
  const contexto={id:episodioId,logado:!!usuario,admin:usuario?.papel==='administrador',abrir:(id:string)=>navegar('player',{id:tituloId,episodio:id}),aoVer:()=>setVersaoVisto(v=>v+1),lista:episodios.map(e=>({id:e.id,numero:e.numero,titulo:e.titulo,poster:e.poster,visto:vistos.includes(e.id)}))};
  async function salvar(segundos:number){
   posicoesLocais.current.add(chavePosicao);
@@ -74,10 +75,11 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
  }
  return <section className="player-page"><div className="page-heading"><div><span className="eyebrow">YOKIRA PLAYER</span><h1>{atual?.titulo||'Reprodução'}</h1></div><button className="button" onClick={()=>navegar('titulo',{id:tituloId})}>Voltar ao título</button></div>
   {carregando?<p role="status">Carregando episódio…</p>:erro?<div className="empty-state" role="alert"><h2>{erro}</h2><button className="button" onClick={()=>setTentativa(valor=>valor+1)}>Tentar novamente</button></div>:atual&&<>
-   {youtube&&fonte?<PlayerYoutube key={episodioId+fonte.id} id={youtube} titulo={atual.titulo} poster={atual.poster} qualidades={qualidades} continuar={trocou===fonte.id}
+   {escolhendo?<EscolherServidor fontes={fontes} poster={atual.poster} titulo={atual.titulo} escolher={qualidades.escolher}/>:youtube&&fonte?<PlayerYoutube key={episodioId+fonte.id} id={youtube} titulo={atual.titulo} poster={atual.poster} qualidades={qualidades} continuar={trocou===fonte.id}
     inicio={posicoes[chavePosicao]??progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos??0} onProgresso={segundos=>void salvar(segundos)} episodio={contexto}/>:fonte?.tipo==='direto'?<Player key={episodioId+fonte.id} url={fonte.url} titulo={atual.titulo} poster={atual.poster} idioma={idioma} qualidades={qualidades} continuar={trocou===fonte.id}
     inicio={posicoes[chavePosicao]??progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos??0} onProgresso={segundos=>void salvar(segundos)}
     episodio={contexto}/>:fonte&&<PlayerExterno key={episodioId+fonte.id} url={fonte.url} titulo={atual.titulo} poster={atual.poster} qualidades={qualidades} direto={trocou===fonte.id} aoAbrir={()=>setIncorporado(fonte.id)}/>}
+   {!escolhendo&&fontes.length>1&&<TrocarServidor fontes={fontes} atual={fonte.id} escolher={qualidades.escolher}/>}
    {erroProgresso&&<p role="status">{erroProgresso}</p>}
    {(!usuario||proximo)&&<div className="player-description">{!usuario&&<p>Entre para guardar onde você parou.</p>}{proximo&&<button className="button" onClick={()=>navegar('player',{id:tituloId,episodio:proximo.id})}>Próximo: {proximo.titulo}</button>}</div>}
    <Modulo area="comunidade" compacto><ComentariosEpisodio key={episodioId} episodioId={episodioId} usuarioId={String(usuario?.id||'')} moderador={['moderador','administrador'].includes(String(usuario?.papel))} versao={versaoVisto} navegar={navegar}/></Modulo>

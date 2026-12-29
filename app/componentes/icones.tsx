@@ -12,5 +12,5 @@ export function Marca(){
  return <span className="marca"><MarcaAnimada/><span className="marca-nome">Yokira</span></span>;
 }
 export function MarcaOriginal({tamanho=42}:{tamanho?:number}){
- return <span className="marca-original"><Image src="/marca/emblema-192.png" width={tamanho} height={tamanho} alt="Emblema original Yokira" unoptimized/></span>;
+ return <span className="marca-original"><Image src="/marca/emblema-192.webp" width={tamanho} height={tamanho} alt="Emblema original Yokira" unoptimized/></span>;
 }
