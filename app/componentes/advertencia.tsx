@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import { mensagemErro } from '@/lib/favoritos';
 import './advertencia.css';
+import { local } from '@/lib/local';
 
 type Recado = { recado: { id: string; motivo: string; criadoEm: number } | null; pausa: { ate: number; motivo: string } | null };
 const VISTA = 'yokira-pausa-vista';
 const lembrar = (valor: string) => { try { sessionStorage.setItem(VISTA, valor); } catch { /* Sem armazenamento, o recado só aparece de novo. */ } };
 const jaVista = (valor: string) => { try { return sessionStorage.getItem(VISTA) === valor; } catch { return false; } };
-const ate = (em: number) => new Date(em).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const ate = (em: number) => new Date(em).toLocaleString(local(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 /** Recado da equipe para a própria pessoa: uma advertência para confirmar ou a pausa da conta. */
 export default function Advertencia({ usuarioId }: { usuarioId?: string }) {

@@ -9,6 +9,7 @@ import { abrirEmblema } from '@/lib/emblemas';
 import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel, perfilNivel, NivelTexto } from './emblema-nivel';
 import './marcos.css';
+import { local } from '@/lib/local';
 
 const CHAMADAS: Record<number, string> = { 25: 'Bom começo!', 50: 'Metade do caminho!', 75: 'Quase lá!' };
 export const EVENTO_MARCO = 'yokira:marco', EVENTO_PONTOS = 'yokira:pontos';
@@ -51,7 +52,7 @@ function Cartao({ marco: m, sair }: { marco: Marco; sair: () => void }) {
    <span className="marco-emblema">{c ? <EmblemaConquista badgeId={c.badgeId} tamanho={84} animado rotulo={false}/> : <EmblemaNivel nivel={nivel + 1} tamanho={84}/>}</span>
    <span className="marco-texto"><strong>{CHAMADAS[m.marco]}</strong><span>{c ? nome : <NivelTexto nivel={nivel + 1} rotulo/>}</span>
     <span className="marco-trilha" aria-hidden="true"><i/>{MARCOS.map(p => <b key={p} data-feito={p <= m.marco} data-atual={p === m.marco} style={{ left: `${p}%` }}/>)}</span>
-    <small><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M24 12C17 2 4 3 4 12s13 10 20 0 20-9 20 0-13 10-20 0Z"/></svg>{m.atual.toLocaleString('pt-BR')}/{meta.toLocaleString('pt-BR')}<em>Continue assim</em></small></span>
+    <small><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M24 12C17 2 4 3 4 12s13 10 20 0 20-9 20 0-13 10-20 0Z"/></svg>{m.atual.toLocaleString(local())}/{meta.toLocaleString(local())}<em>Continue assim</em></small></span>
   </button>
   <button type="button" className="marco-fechar" aria-label="Fechar aviso" onClick={() => setSaindo(true)}><X size={15}/></button>
   <span className="marco-fagulhas" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties}/>)}</span>

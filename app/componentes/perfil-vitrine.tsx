@@ -13,6 +13,7 @@ import {AvatarComunidade,AtividadeComunidade} from './cartao-perfil';
 import {EmblemaNivel,NomeNivel,perfilNivel} from './emblema-nivel';
 import {useMovimentoVisivel} from './movimento-visivel';
 import './perfil-vitrine.css';
+import { local } from '@/lib/local';
 
 export type PropsPerfilVitrine={perfil:PerfilSocial;proprio?:boolean;acoes?:ReactNode;previa?:boolean};
 /** A mesma vitrine representa o perfil próprio, sua prévia e a visita autorizada. */
@@ -38,7 +39,7 @@ export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:
     {acoes&&<div className="perfil-vitrine-acoes">{acoes}</div>}
    </div>
    <div className="perfil-vitrine-detalhes">
-    <div className="perfil-vitrine-biografia">{perfil.bio&&<p>{perfil.bio}</p>}<span>Na comunidade desde {new Date(perfil.criadoEm).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</span>{!perfil.publico&&<small>Visível para você e suas amizades aceitas.</small>}</div>
+    <div className="perfil-vitrine-biografia" translate="no">{perfil.bio&&<p>{perfil.bio}</p>}<span>Na comunidade desde {new Date(perfil.criadoEm).toLocaleDateString(local(),{month:'long',year:'numeric'})}</span>{!perfil.publico&&<small>Visível para você e suas amizades aceitas.</small>}</div>
 
    </div>
    {perfil.atividade&&<div className="perfil-vitrine-atividade"><AtividadeComunidade atividade={perfil.atividade}/></div>}

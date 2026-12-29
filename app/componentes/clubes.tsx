@@ -30,7 +30,7 @@ function Lista({ catalogo, navegar }: Props) {
   <ul className="clubes-grade">{lista.map((t, i) => { const c = por.get(t.id); return <li key={t.id} style={{ '--i': i % 12 } as CSSProperties}><button type="button" onClick={() => navegar('clubes', { id: t.id })}><img src={t.capa || t.poster} alt="" loading="lazy"/><span>{c?.meu && <em><Shield size={13}/>Seu clube</em>}<strong>{t.nome}</strong><small><Users size={13}/>{c?.membros || 0}{!!c?.semana && <><MessageSquare size={13}/>{c.semana}</>}</small></span></button></li>; })}</ul>
   {!lista.length && <p className="clubes-vazio">Nenhum anime com esse nome.</p>}</section>;
 }
-function Fala({ m, meu }: { m: Mensagem; meu: boolean }) { const uso = useReacoes('clube', m.id, m.reacoes); return <><Veu ativo={m.spoiler}><p>{m.corpo}</p></Veu><span className="comentario-pe">{meu && <BotaoReagir {...uso}/>}<Reagidas {...uso}/></span></>; }
+function Fala({ m, meu }: { m: Mensagem; meu: boolean }) { const uso = useReacoes('clube', m.id, m.reacoes); return <><Veu ativo={m.spoiler}><p translate="no">{m.corpo}</p></Veu><span className="comentario-pe">{meu && <BotaoReagir {...uso}/>}<Reagidas {...uso}/></span></>; }
 function Dentro({ titulo, usuarioId, moderador, navegar, notificar }: Props & { titulo: Titulo }) {
  const [clube, setClube] = useState<Clube | null>(null), [corpo, setCorpo] = useState(''), [ocupado, setOcupado] = useState(false);
  const [erro, setErro] = useState(''), [spoiler, setSpoiler] = useState(false), [buscando, setBuscando] = useState(false), marca = useRef('');

@@ -16,6 +16,7 @@ import { FrasePerfil } from './frase-perfil';
 import { AnelNivel } from './moldura-perfil';
 import { NomeVivo } from './nome-vivo';
 import './apoio.css';
+import { local } from '@/lib/local';
 
 /** Onde ver com licença ou comprar. Só aparece se a equipe cadastrou alguma loja. */
 export function Lojas({ apoio, anime }: { apoio?: Apoio; anime: string }) {
@@ -26,7 +27,7 @@ export function Lojas({ apoio, anime }: { apoio?: Apoio; anime: string }) {
   {temAmazon(apoio!.lojas) && <p>Como Associado da Amazon, o site ganha por compras qualificadas.</p>}</section>;
 }
 const ETAPAS = [['enviado', 'Enviado'], ['conferindo', 'Conferindo'], ['fim', 'Ativado']] as const;
-const quando = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+const quando = (t: number) => new Date(t).toLocaleDateString(local(), { day: 'numeric', month: 'short' });
 /** Onde está o "Já paguei": enviado, conferindo e o resultado. */
 function Acompanhar({ p }: { p: Pagamento }) {
  const passo = p.estado === 'enviado' ? 0 : p.estado === 'conferindo' ? 1 : 2, datas = [p.criadoEm, p.conferindoEm, p.resolvidoEm];

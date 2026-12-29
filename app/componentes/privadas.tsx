@@ -11,6 +11,7 @@ import BotaoReagir from './botao-reagir';
 import CartaoPerfil, { AvatarComunidade } from './cartao-perfil';
 import { Reagidas, useReacoes } from './mensagem-social';
 import './privadas.css';
+import { local } from '@/lib/local';
 
 type Conversa = { autor: Autor & { handle: string }; online: boolean; corpo: string | null; em: number | null; minha: boolean; novas: number };
 type Mensagem = { id: string; corpo: string; criadoEm: number; minha: boolean; lida: boolean; reacoes: ReacaoMensagem[] };
@@ -28,7 +29,7 @@ function Lista({ abrir, navegar }: { abrir: (h: string) => void; navegar: Navega
  return <div className="privadas-lista">{erro && <p role="alert" className="chat-global-erro">{erro}</p>}{!lista && !erro && <p className="chat-global-vazio" role="status">Carregando conversas…</p>}
   {lista && !lista.length && <div className="chat-global-vazio"><MessageCircle size={30}/><p>As conversas são só entre amigos.</p><button type="button" className="button button-primary" onClick={() => navegar('amizades')}>Achar amigos</button></div>}
   {lista?.map(c => <button type="button" key={c.autor.id} data-nova={c.novas > 0} onClick={() => abrir(c.autor.handle)}><span className="privadas-foto" data-online={c.online}><AvatarComunidade nome={c.autor.nome} avatar={c.autor.avatar} pequeno/></span>
-   <span><b>{c.autor.nome}</b><small>{c.corpo ? `${c.minha ? 'Você: ' : ''}${c.corpo}` : c.online ? 'Online agora' : 'Comece a conversa'}</small></span>{c.novas > 0 ? <em aria-label={`${c.novas} não lidas`}>{c.novas > 99 ? '99+' : c.novas}</em> : c.em && <time>{haQuanto(c.em)}</time>}</button>)}</div>;
+   <span><b translate="no">{c.autor.nome}</b><small translate={c.corpo ? 'no' : undefined}>{c.corpo ? `${c.minha ? 'Você: ' : ''}${c.corpo}` : c.online ? 'Online agora' : 'Comece a conversa'}</small></span>{c.novas > 0 ? <em aria-label={`${c.novas} não lidas`}>{c.novas > 99 ? '99+' : c.novas}</em> : c.em && <time>{haQuanto(c.em)}</time>}</button>)}</div>;
 }
 function Dentro({ com, voltar, usuarioId, navegar }: { com: string; voltar: () => void; usuarioId: string; navegar: Navegar }) {
  const [conversa, setConversa] = useState<Aberta | null>(null), [erro, setErro] = useState(''), [corpo, setCorpo] = useState(''), [enviando, setEnviando] = useState(false), [buscando, setBuscando] = useState(false);
@@ -69,6 +70,6 @@ function Dentro({ com, voltar, usuarioId, navegar }: { com: string; voltar: () =
 }
 function Linha({ m, continua, ultima, nome, apagar }: { m: Mensagem; continua: boolean; ultima: boolean; nome: string; apagar: () => void }) {
  const uso = useReacoes('privada', m.id, m.reacoes);
- return <article className="chat-msg" data-propria={m.minha} data-continua={continua} data-ultima={ultima}><div className="chat-msg-balao"><p>{m.corpo}</p><Reagidas {...uso}/><time dateTime={new Date(m.criadoEm).toISOString()} title={new Date(m.criadoEm).toLocaleString('pt-BR')}>{new Date(m.criadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}{m.minha && (m.lida ? <CheckCheck size={13} aria-label="Lida"/> : <Check size={13} aria-label="Enviada"/>)}</time></div>
+ return <article className="chat-msg" data-propria={m.minha} data-continua={continua} data-ultima={ultima}><div className="chat-msg-balao"><p translate="no">{m.corpo}</p><Reagidas {...uso}/><time dateTime={new Date(m.criadoEm).toISOString()} title={new Date(m.criadoEm).toLocaleString(local())}>{new Date(m.criadoEm).toLocaleTimeString(local(), { hour: '2-digit', minute: '2-digit' })}{m.minha && (m.lida ? <CheckCheck size={13} aria-label="Lida"/> : <Check size={13} aria-label="Enviada"/>)}</time></div>
   <span className="privada-acoes">{m.minha ? <button type="button" aria-label="Apagar mensagem" title="Apagar" onClick={apagar}><Trash2 size={15}/></button> : <><BotaoReagir {...uso}/><button type="button" aria-label="Denunciar mensagem" title="Denunciar" onClick={() => pedirDenuncia({ tipo: 'privada', id: m.id, nome })}><Flag size={15}/></button></>}</span></article>;
 }

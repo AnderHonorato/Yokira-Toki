@@ -6,10 +6,11 @@ import { useHorarios } from '@/lib/horarios-cliente';
 import { montarIcs } from '@/lib/calendario-ics';
 import type { Titulo } from './catalogo';
 import './agenda-semana.css';
+import { local } from '@/lib/local';
 
 type Navegar = (p: string, v?: Record<string, string>) => void;
 const DIA = 86_400_000;
-const hora = (ms: number) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const hora = (ms: number) => new Date(ms).toLocaleTimeString(local(), { hour: '2-digit', minute: '2-digit' });
 /** Meia-noite no aparelho; somar dias pelo calendário evita erro em troca de horário de verão. */
 const inicioDoDia = (ms: number, mais = 0) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + mais).getTime(); };
 
@@ -28,7 +29,7 @@ export function ProximoEpisodio({ tituloId }: { tituloId: string }) {
  const { horarios } = useHorarios(), [agora, setAgora] = useState(() => Date.now()), proximo = horarios && proximaExibicao(horarios, tituloId, agora);
  const [virar] = useState(() => () => { setTimeout(() => setAgora(Date.now()), 60_000); });
  if (!proximo) return null;
- return <section className="proximo-ep" aria-label="Próximo episódio"><CalendarClock size={26} aria-hidden="true"/><div><strong>Episódio {proximo.episodio}</strong><small>{new Date(proximo.quando).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short' })}, {hora(proximo.quando)}</small></div><Contagem ate={proximo.quando} aoZerar={virar}/></section>;
+ return <section className="proximo-ep" aria-label="Próximo episódio"><CalendarClock size={26} aria-hidden="true"/><div><strong>Episódio {proximo.episodio}</strong><small>{new Date(proximo.quando).toLocaleDateString(local(), { weekday: 'long', day: 'numeric', month: 'short' })}, {hora(proximo.quando)}</small></div><Contagem ate={proximo.quando} aoZerar={virar}/></section>;
 }
 /** Sete dias a partir de hoje, no horário do aparelho. */
 export default function AgendaSemana({ catalogo, lista, navegar }: { catalogo: Titulo[]; lista: string[]; navegar: Navegar }) {
@@ -51,7 +52,7 @@ export default function AgendaSemana({ catalogo, lista, navegar }: { catalogo: T
  if (!total) return <>{acoes}<div className="agenda-vazia"><CalendarClock size={30} aria-hidden="true"/><p>{soMinha ? 'Nada da sua lista nesta semana.' : 'Nenhum episódio marcado para esta semana.'}</p></div></>;
  const primeiro = dias.findIndex(d => d.itens.length), aba = escolhido ?? primeiro, dia = dias[aba], proxima = dias.flatMap(d => d.itens).find(x => x.quando > agora);
  return <section className="agenda-semana" aria-label="Agenda da semana">{acoes}
-  <div className="agenda-dias" role="group" aria-label="Dia">{dias.map((d, i) => { const data = new Date(d.de); return <button type="button" key={d.de} aria-pressed={i === aba} data-vazio={!d.itens.length} style={{ '--i': i } as CSSProperties} onClick={() => setEscolhido(i)}><small>{i === 0 ? 'Hoje' : data.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')}</small><b>{data.getDate()}</b><span aria-label={`${d.itens.length} episódios`}>{d.itens.slice(0, 4).map(x => <i key={x.tituloId + x.episodio}/>)}</span></button>; })}</div>
+  <div className="agenda-dias" role="group" aria-label="Dia">{dias.map((d, i) => { const data = new Date(d.de); return <button type="button" key={d.de} aria-pressed={i === aba} data-vazio={!d.itens.length} style={{ '--i': i } as CSSProperties} onClick={() => setEscolhido(i)}><small>{i === 0 ? 'Hoje' : data.toLocaleDateString(local(), { weekday: 'short' }).replace('.', '')}</small><b>{data.getDate()}</b><span aria-label={`${d.itens.length} episódios`}>{d.itens.slice(0, 4).map(x => <i key={x.tituloId + x.episodio}/>)}</span></button>; })}</div>
   {dia.itens.length ? <ol className="agenda-lista" key={aba}>{dia.itens.map((x, i) => { const perto = x === proxima && x.quando - agora < 2 * DIA; return <li key={x.tituloId + x.episodio} data-perto={perto} style={{ '--i': i } as CSSProperties}><time dateTime={new Date(x.quando).toISOString()}>{hora(x.quando)}</time><button type="button" onClick={() => navegar('titulo', { id: x.t.id })}><img src={x.t.poster} alt="" loading="lazy" width="58" height="82"/><span><strong>{x.t.nome}</strong><small>Episódio {x.episodio}{lista.includes(x.t.id) && <em>Na sua lista</em>}</small></span>{perto ? <Contagem ate={x.quando} curta/> : x.quando <= agora ? <span className="contagem-ja">Já saiu</span> : null}</button></li>; })}</ol>
    : <p className="agenda-vazia" key={aba}>Nada neste dia.</p>}</section>;
 }

@@ -12,6 +12,7 @@ import { EmblemaConquista } from './emblema-conquista';
 import { BordaCapa } from './borda-capa';
 import { FrasePerfil } from './frase-perfil';
 import { NomeVivo } from './nome-vivo';
+import { local } from '@/lib/local';
 
 export type ComandoChat = { tipo: 'apagar' | 'apagar-pessoa' | 'silenciar'; minutos?: number };
 type Props = { responder: () => void; verMensagem: (id: string) => void; mensagem: MensagemChat; continua: boolean; ultima: boolean; equipe: boolean; moderar: (c: ComandoChat) => void; usuarioId?: string; ativo: boolean; entrando: boolean; bloqueado: boolean; navegar: (pagina: string, params?: Record<string, string>) => void; entrarSala: () => void; imagemCarregada: () => void };
@@ -31,10 +32,10 @@ export default function ChatGlobalMensagem({ responder, verMensagem, mensagem: m
    {d?.tipo === 'balao' && <BordaCapa id="yokira" canto={24}/>}
    {m.imagem && /^\/api\/comunidade\/imagens\/[a-zA-Z0-9-]+$/.test(m.imagem) && <img className="chat-global-foto" src={m.imagem} alt={`Foto compartilhada por ${m.autor.nome}`} loading="lazy" onLoad={imagemCarregada}/>}
    {m.resposta && <button type="button" className="chat-citacao" onClick={() => verMensagem(m.resposta!.id)}><b>{m.resposta.nome}</b><span>{m.resposta.corpo}</span></button>}
-   {m.corpo && <Veu ativo={m.spoiler}><p>{comMencoes(m.corpo)}</p></Veu>}
+   {m.corpo && <Veu ativo={m.spoiler}><p translate="no">{comMencoes(m.corpo)}</p></Veu>}
    {sala && <div className="chat-global-sala"><div><Icone nome="play" tamanho={17}/><span><strong>{sala.titulo}</strong><small>{status}</small></span></div><button type="button" disabled={!ativo || !!indisponivel || bloqueado} onClick={entrarSala}>{entrando ? 'Entrando…' : indisponivel ? status : ativo ? (sala.participante ? 'Abrir sala' : 'Assistir junto') : 'Entre para participar'}<Icone nome="seta" tamanho={14}/></button></div>}
    <Reagidas {...uso}/>
-   <time dateTime={quando.toISOString()} title={quando.toLocaleString('pt-BR')}>{quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</time>
+   <time dateTime={quando.toISOString()} title={quando.toLocaleString(local())}>{quando.toLocaleTimeString(local(), { hour: '2-digit', minute: '2-digit' })}</time>
   </div>
   {!!usuarioId && <Opcoes uso={uso} responder={ativo ? responder : undefined} id={m.id} propria={propria} equipe={equipe && !propria} nome={m.autor.nome} moderar={moderar}/>}
  </article>;

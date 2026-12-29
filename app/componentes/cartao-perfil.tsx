@@ -18,6 +18,7 @@ import { NomeVivo } from './nome-vivo';
 import { FrasePerfil } from './frase-perfil';
 import './social.css';
 import './cartao-perfil.css';
+import { local } from '@/lib/local';
 
 type Props = { pessoa: PessoaSocial; usuarioId?: string; navegar?: (pagina: string, params?: Record<string,string>) => void; children?: ReactNode };
 export function AvatarComunidade({ nome, avatar, pequeno = false }: { nome: string; avatar?: string; pequeno?: boolean }) {
@@ -30,7 +31,7 @@ export function AtividadeComunidade({ atividade }: { atividade: AtividadePerfil 
  if (!atividade) return null;
  const agora = relogio > 0 && relogio - atividade.atualizadoEm < 120000;
  return <p className="perfil-atividade"><strong>{agora ? 'Assistindo agora' : 'Última atividade compartilhada'}</strong>
- <span>{atividade.titulo} · Episódio {atividade.episodio}</span><time dateTime={new Date(atividade.atualizadoEm).toISOString()}>{new Date(atividade.atualizadoEm).toLocaleString('pt-BR')}</time></p>;
+ <span>{atividade.titulo} · Episódio {atividade.episodio}</span><time dateTime={new Date(atividade.atualizadoEm).toISOString()}>{new Date(atividade.atualizadoEm).toLocaleString(local())}</time></p>;
 }
 export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: Props) {
  const [aberto, setAberto] = useState(false), [perfil, setPerfil] = useState<Cartao | null>(null), [erro, setErro] = useState('');

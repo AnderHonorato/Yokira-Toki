@@ -15,6 +15,7 @@ import DesafioTemporada from './desafio-temporada';
 import MataMata from './mata-mata';
 import { Pedidos } from './pedir-anime';
 import './descobrir.css';
+import { local } from '@/lib/local';
 
 type Navegar = (p: string, v?: Record<string, string>) => void;
 type Props = { catalogo: Titulo[]; aba?: string; logado: boolean; navegar: Navegar; notificar: (t: string) => void; recarregar: () => Promise<void> };
@@ -98,6 +99,6 @@ function Retrospectiva({ catalogo, notificar }: Props) {
  async function compartilhar() { const b = await imagem(), arquivo = b && new File([b], `yokira-${r!.ano}.png`, { type: 'image/png' }); if (arquivo && navigator.canShare?.({ files: [arquivo] })) { try { await navigator.share({ files: [arquivo], title: `Meu ${r!.ano} no Yokira` }); } catch { /* A pessoa desistiu. */ } } else await baixar(); }
  if (!r) return <EsperaOuFalha erro={erro} tentar={() => { setErro(''); setVez(v => v + 1); }}/>;
  const numeros = [[r.titulos, 'animes'], [r.episodios, 'episódios'], [r.horas, 'horas'], [r.dias, 'dias aqui'], [r.emblemas, 'emblemas'], [r.conversas, 'conversas']] as const;
- return <div className="retro"><div className="retro-numeros">{numeros.map(([n, nome], i) => <div key={nome} style={{ '--i': i } as CSSProperties}><strong>{n.toLocaleString('pt-BR')}</strong><span>{nome}</span></div>)}{r.generos.length > 0 && <div className="retro-generos" style={{ '--i': 6 } as CSSProperties}><strong>{r.generos[0]}</strong><span>foi o seu gênero</span></div>}</div>
+ return <div className="retro"><div className="retro-numeros">{numeros.map(([n, nome], i) => <div key={nome} style={{ '--i': i } as CSSProperties}><strong>{n.toLocaleString(local())}</strong><span>{nome}</span></div>)}{r.generos.length > 0 && <div className="retro-generos" style={{ '--i': 6 } as CSSProperties}><strong>{r.generos[0]}</strong><span>foi o seu gênero</span></div>}</div>
   <div className="retro-cartao"><canvas ref={tela} width={1080} height={1350} role="img" aria-label={`Seu ${r.ano}: ${r.titulos} animes, ${r.episodios} episódios e ${r.horas} horas`}/><span><button type="button" className="button button-primary" disabled={!pronto} onClick={() => void compartilhar()}><Share2 size={18}/>Compartilhar</button><button type="button" className="button" disabled={!pronto} onClick={() => void baixar()}><Download size={18}/>Baixar</button></span></div></div>;
 }
