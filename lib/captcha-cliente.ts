@@ -14,6 +14,7 @@ function resolver(desafio: string, dificuldade: number) {
 async function turnstile(chave: string, caixa: HTMLElement) {
  const janela = window as unknown as { turnstile?: Turnstile };
  if (!janela.turnstile) await new Promise<void>((ok, falha) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.onload = () => ok(); s.onerror = () => falha(new Error('A verificação foi bloqueada no seu navegador.')); document.head.appendChild(s); });
+ caixa.scrollIntoView({ block: 'center', behavior: 'smooth' });
  return new Promise<string>((ok, falha) => { const id = janela.turnstile!.render(caixa, { sitekey: chave, theme: 'auto', language: document.documentElement.lang.toLowerCase() || 'pt-br', size: 'flexible', callback: (v: string) => { ok(v); setTimeout(() => janela.turnstile?.remove(id)); }, 'error-callback': () => { janela.turnstile?.remove(id); falha(new Error('Não deu para verificar. Tente de novo.')); } }); });
 }
 export async function provarHumano(caixa: HTMLElement, uso: 'entrar' | 'cadastro') { const d = await pedir(uso); return d.tipo === 'turnstile' ? turnstile(d.chave, caixa) : resolver(d.desafio, d.dificuldade); }
