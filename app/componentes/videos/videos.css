@@ -67,3 +67,6 @@ body:has(.vd-final) .chat-abrir{display:none}
 @media(prefers-reduced-motion:reduce){.vd *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .vd-qualidades li>*{min-width:0}
 @media(min-width:1700px){.vd-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vd-qualidades .seletor{flex:0 0 auto}.vd-leve{margin-top:12px}.vd-ver svg{vertical-align:-3px;margin-right:6px}.vd-mais .seletor{flex:0 1 190px;min-width:0}
+.vd-qualidades li:has(.seletor){flex-wrap:wrap;gap:4px 6px}.vd-qualidades li:has(.seletor) .vd-ver{flex:1 1 calc(100% - 150px);max-width:calc(100% - 140px)}.vd-qualidades li:has(.seletor) .seletor{order:2;flex:1 1 calc(50% - 6px);margin:0}span.vd-ver{display:flex;align-items:center}
+@media(max-width:640px){.vd-qualidades .seletor>button{padding-inline:10px 8px;font-size:13px}}

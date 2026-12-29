@@ -12,6 +12,7 @@ import { reconhecerVideo } from '@/lib/links-video';
 import { QUALIDADES } from '@/lib/qualidades';
 import { idYoutube } from '@/lib/youtube';
 import CapaDoVideo from './capa';
+import Legendas from './legendas';
 import { conhecerArquivo, itemDoArquivo, publicarMidia, type Item } from './itens';
 
 export type DadosFicha = Pick<Episodio, 'numero' | 'titulo' | 'sinopse' | 'duracao' | 'poster' | 'publicado' | 'estreiaEm' | 'arquivado' | 'temporadaId'> & { fontes: FonteEpisodio[] };
@@ -51,11 +52,13 @@ export default function Ficha({ episodio, filme, temporadas, armazenamento, fech
      <ul className="vd-qualidades">{d.fontes.map((f, i) => <li key={f.id} data-vendo={fonte?.id === f.id}>
       <button type="button" className="vd-ver" onClick={() => setVendo(f.id)} title="Ver este vídeo">{origem(f)}</button>
       <Seletor aria-label="Qualidade" value={f.nome} onChange={e => mudarFonte(f.id, { nome: e.target.value })}>{[...(QUALIDADES.includes(f.nome) ? [] : [f.nome]), ...QUALIDADES].map(q => <option key={q}>{q}</option>)}</Seletor>
+      <Seletor aria-label="Áudio" value={f.audio || ''} onChange={e => mudarFonte(f.id, { audio: e.target.value as FonteEpisodio['audio'] })}><option value="">Áudio</option><option value="legendado">Legendado</option><option value="dublado">Dublado</option></Seletor>
       {d.fontes.length > 1 && <><button type="button" className="vd-icone" aria-label="Subir" disabled={!i} onClick={() => mover(i, i - 1)}><ArrowUp size={16}/></button><button type="button" className="vd-icone" aria-label="Descer" disabled={i === d.fontes.length - 1} onClick={() => mover(i, i + 1)}><ArrowDown size={16}/></button></>}
       <button type="button" className="vd-icone" aria-label="Remover este vídeo" onClick={() => mudar({ fontes: d.fontes.filter(x => x.id !== f.id) })}><Trash2 size={16}/></button></li>)}</ul>
      {envio ? <span className="vd-progresso" role="status"><Loader2 size={15}/>{envio.fase === 'convertendo' ? 'Convertendo' : 'Enviando'} {Math.round(envio.parte * 100)}%<i style={{ width: `${envio.parte * 100}%` }}/><button type="button" onClick={() => parar.current?.abort()}>Cancelar</button></span>
       : d.fontes.length < 12 && <div className="vd-mais"><Plus size={17}/><input aria-label="Colar link de outro vídeo" placeholder="Colar link" value={link} onChange={e => setLink(e.target.value)} onPaste={e => { e.preventDefault(); lerLink(e.clipboardData.getData('text')); }} onKeyDown={e => { if (e.key === 'Enter' && link.trim()) { e.preventDefault(); lerLink(link); } }}/><button type="button" className="button button-subtle" disabled={armazenamento === false} title={armazenamento === false ? 'Ative o R2 na Cloudflare para enviar arquivos' : undefined} onClick={() => campo.current?.click()}><UploadCloud size={16}/>Arquivo</button><input ref={campo} type="file" hidden accept="video/*,.mkv,.mov,.m4v,.ts" onChange={e => void enviar(e.target.files?.[0])}/></div>}
     </div>
+    {d.fontes.some(f => f.tipo === 'direto') && <Legendas episodioId={episodio.id}/>}
     <details className="vd-bloco vd-opcoes"><summary>Capa, sinopse e estreia<ChevronDown size={17}/></summary>
      <div className="vd-capa-linha"><CapaDoVideo capa={capa?.url || d.poster} mudar={(url, arquivo) => setCapa({ url, arquivo })}/><label><span>Endereço da capa</span><input maxLength={2048} value={capa ? '' : d.poster} placeholder={capa ? 'Imagem escolhida' : 'https://…'} onChange={e => { setCapa(null); mudar({ poster: e.target.value }); }}/></label></div>
      <label><span>Sinopse</span><textarea rows={3} maxLength={5000} value={d.sinopse} onChange={e => mudar({ sinopse: e.target.value })}/></label>

@@ -3,7 +3,7 @@ import { equipeAtiva, type Db } from './permissoes';
 import { validarFonteEpisodio, type FonteEpisodio } from './validacao-fontes-episodio';
 export type { FonteEpisodio } from './validacao-fontes-episodio';
 
-type LinhaFonte = { id: string; episodio_id: string; nome: string; tipo: string; url: string; ordem: number; ativo: number };
+type LinhaFonte = { id: string; episodio_id: string; nome: string; tipo: string; url: string; ordem: number; ativo: number; audio?: string };
 type EpisodioComVideo = { id: string; videoUrl: string };
 function tabelaAusente(erro: unknown): boolean {
     for (let i = 0; erro instanceof Error && i < 6; i++, erro = erro.cause) if (/no such table: episodio_fontes/.test(erro.message)) return true;
@@ -38,8 +38,8 @@ export async function anexarFontesEpisodios<T extends EpisodioComVideo>(db: Db, 
 export function consultasSalvarFontes(usuarioId: string, episodioId: string, fontes: FonteEpisodio[] | undefined): SQL[] {
     if (fontes === undefined) return [];
     return [sql`delete from episodio_fontes where episodio_id=${episodioId} and ${equipeAtiva(usuarioId, true)}`,
-        ...fontes.map(p => sql`insert into episodio_fontes(id,episodio_id,nome,tipo,url,ordem,ativo)
-            select ${p.id},${episodioId},${p.nome},${p.tipo},${p.url},${p.ordem},${p.ativo ? 1 : 0}
+        ...fontes.map(p => sql`insert into episodio_fontes(id,episodio_id,nome,tipo,url,ordem,ativo,audio)
+            select ${p.id},${episodioId},${p.nome},${p.tipo},${p.url},${p.ordem},${p.ativo ? 1 : 0},${p.audio || ''}
             where ${equipeAtiva(usuarioId, true)} and exists (select 1 from episodios where id=${episodioId})`)
     ];
 }

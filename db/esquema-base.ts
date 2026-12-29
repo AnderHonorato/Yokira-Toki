@@ -112,7 +112,7 @@ export const episodioFontes = sqliteTable('episodio_fontes', {
     id: text('id').primaryKey(), episodioId: text('episodio_id').notNull().references(() => episodios.id),
     nome: text('nome').notNull(), tipo: text('tipo', { enum: ['direto', 'drive', 'incorporado'] }).notNull(),
     url: text('url').notNull(), ordem: integer('ordem').notNull().default(1),
-    ativo: integer('ativo', { mode: 'boolean' }).notNull().default(sql`1`),
+    ativo: integer('ativo', { mode: 'boolean' }).notNull().default(sql`1`), audio: text('audio').notNull().default(''),
 }, t => [index('episodio_fontes_ordem').on(t.episodioId, t.ordem, t.id),
     check('episodio_fontes_tipo_valido', sql`${t.tipo} IN ('direto','drive','incorporado')`),
     check('episodio_fontes_ordem_valida', sql`${t.ordem} BETWEEN 1 AND 1000`),

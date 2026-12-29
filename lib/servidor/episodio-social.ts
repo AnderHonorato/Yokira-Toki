@@ -9,17 +9,18 @@ export const JANELA_CALOR = 30;
 /** Curva do episódio (0 a 1), número de pessoas que viram e marcas de abertura e créditos. */
 export const lerExtras: Leitura = async (db, usuario, busca) => {
  const id = identificador(busca.get('episodioId'));
- const [faixas, marcas, vistos, meus] = await loteAtomico(db, [
+ const [faixas, marcas, vistos, meus, legendas] = await loteAtomico(db, [
   sql`select faixa,segundos from calor_episodio where episodio_id=${id} and ${publico(id)}`,
   sql`select abertura_inicio aberturaInicio,abertura_fim aberturaFim,creditos from marcas_episodio where episodio_id=${id}`,
   sql`select count(*) total from episodio_vistos where episodio_id=${id}`,
   sql`select v.episodio_id id from episodio_vistos v join episodios e on e.id=v.episodio_id
    where v.usuario_id=${usuario?.id || ''} and e.titulo_id=(select titulo_id from episodios where id=${id})`,
+  sql`select id,nome from legendas_episodio where episodio_id=${id} and ${publico(id)} order by criado_em`,
  ]);
  const calor = Array<number>(100).fill(0), linhas = (faixas.results || []) as { faixa: number; segundos: number }[];
  const pico = Math.max(1, ...linhas.map(l => l.segundos));
  for (const l of linhas) calor[l.faixa] = Math.round(l.segundos / pico * 1000) / 1000;
- return { calor, assistido: linhas.reduce((s, l) => s + l.segundos, 0), marcas: marcas.results?.[0] || null,
+ return { calor, legendas: legendas.results || [], assistido: linhas.reduce((s, l) => s + l.segundos, 0), marcas: marcas.results?.[0] || null,
   vistos: Number((vistos.results?.[0] as { total?: number })?.total || 0), meus: ((meus.results || []) as { id: string }[]).map(m => m.id) };
 };
 /** O envio cabe no tempo real: 4 por minuto, no máximo o que dá para assistir em 2x nesse intervalo. */
@@ -51,10 +52,18 @@ export const somarCalor: Escrita = async (db, usuario, p) => {
 export const marcarVisto: Escrita = async (db, usuario, p) => {
  await preparar(db, usuario);
  const id = identificador(p.episodioId);
+ // "Vi até aqui": o que a pessoa marca à mão organiza a lista, mas não vale XP, missão nem emblema.
+ if (p.ate === true) {
+  const [r] = await loteAtomico(db, [sql`insert or ignore into episodio_vistos(usuario_id,episodio_id,criado_em) select ${usuario.id},e.id,${Date.now()} from episodios e
+   left join temporadas t on t.id=e.temporada_id join episodios a on a.id=${id} left join temporadas ta on ta.id=a.temporada_id
+   where e.titulo_id=a.titulo_id and e.publicado=1 and e.arquivado=0 and ${publico(id)}
+   and (coalesce(t.ordem,0)<coalesce(ta.ordem,0) or (e.temporada_id is a.temporada_id and e.numero<=a.numero)) returning episodio_id`]);
+  return { ok: true, marcados: r.results?.length || 0 };
+ }
  if (typeof p.visto !== 'boolean') throw new ErroApi('Informe se o episódio foi visto.');
  await loteAtomico(db, [p.visto ? sql`insert or ignore into episodio_vistos(usuario_id,episodio_id,criado_em) select ${usuario.id},${id},${Date.now()} where ${publico(id)}`
   : sql`delete from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`,
-  ...(p.visto ? [sql`insert or ignore into primeira_vez(usuario_id,tipo,alvo_id,criado_em) select usuario_id,'visto',episodio_id,criado_em from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`] : [])]);
+  ...(p.visto && p.manual !== true ? [sql`insert or ignore into primeira_vez(usuario_id,tipo,alvo_id,criado_em) select usuario_id,'visto',episodio_id,criado_em from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`] : [])]);
  return { ok: true };
 };
 export const salvarMarcas: Escrita = async (db, usuario, p) => {
@@ -63,10 +72,10 @@ export const salvarMarcas: Escrita = async (db, usuario, p) => {
  const id = identificador(p.episodioId), ler = (v: unknown) => v === null ? null : inteiro(v, 'Tempo', 0, 86400);
  const inicio = ler(p.aberturaInicio), fim = ler(p.aberturaFim), creditos = ler(p.creditos);
  if ((inicio === null) !== (fim === null) || (inicio !== null && fim! <= inicio)) throw new ErroApi('O fim da abertura precisa vir depois do início.');
- await loteAtomico(db, [sql`insert into marcas_episodio(episodio_id,abertura_inicio,abertura_fim,creditos)
-  select id,${inicio},${fim},${creditos} from episodios where id=${id}
-  on conflict(episodio_id) do update set abertura_inicio=excluded.abertura_inicio,abertura_fim=excluded.abertura_fim,creditos=excluded.creditos`]);
- return { ok: true };
+ const [r] = await loteAtomico(db, [sql`insert into marcas_episodio(episodio_id,abertura_inicio,abertura_fim,creditos)
+  select id,${inicio},${fim},${creditos} from episodios where ${p.temporada === true ? sql`arquivado=0 and titulo_id=(select titulo_id from episodios where id=${id}) and temporada_id is (select temporada_id from episodios where id=${id})` : sql`id=${id}`}
+  on conflict(episodio_id) do update set abertura_inicio=excluded.abertura_inicio,abertura_fim=excluded.abertura_fim,creditos=excluded.creditos returning episodio_id`]);
+ return { ok: true, episodios: r.results?.length || 0 };
 };
 type Comentario = { id: string; corpo: string; spoiler: number; segundo: number | null; criadoEm: number; autor: string };
 /** O texto com spoiler nem sai do servidor antes de a pessoa ver o episódio ou pedir para revelar. */

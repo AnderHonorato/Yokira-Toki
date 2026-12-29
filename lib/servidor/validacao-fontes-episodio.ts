@@ -2,7 +2,8 @@ import { ErroApi, identificador, inteiro, texto } from './validacao';
 import { enderecoMidia } from './validacao-acervo';
 import { ehYoutube, enderecoYoutube, idYoutube } from '../youtube';
 
-export type FonteEpisodio = { id: string; nome: string; tipo: 'direto' | 'drive' | 'incorporado'; url: string; ordem: number; ativo: boolean };
+export type FonteEpisodio = { id: string; nome: string; tipo: 'direto' | 'drive' | 'incorporado'; url: string; ordem: number; ativo: boolean; audio?: AudioFonte };
+export type AudioFonte = '' | 'dublado' | 'legendado';
 /** Validação sintática: nenhum provedor é consultado pelo servidor. */
 function enderecoExterno(valor: unknown, origem?: string): URL {
     const endereco = texto(valor, 'URL do player', 1, 2048);
@@ -40,9 +41,10 @@ export function validarFonteEpisodio(valor: unknown, indice = 0, origem?: string
             url = `https://drive.google.com/file/d/${id}/preview`;
         } else url = externo.href;
     }
+    if (p.audio !== undefined && !['', 'dublado', 'legendado'].includes(String(p.audio))) throw new ErroApi('Áudio da fonte inválido.');
     if (p.ativo !== undefined && typeof p.ativo !== 'boolean') throw new ErroApi('Disponibilidade da fonte inválida.');
     return { id: p.id === undefined || p.id === '' ? crypto.randomUUID() : identificador(p.id), nome: texto(p.nome, 'Nome da fonte', 1, 80), tipo, url,
-        ordem: inteiro(p.ordem ?? indice + 1, 'Ordem da fonte', 1, 1000), ativo: p.ativo === undefined ? true : p.ativo };
+        ordem: inteiro(p.ordem ?? indice + 1, 'Ordem da fonte', 1, 1000), ativo: p.ativo === undefined ? true : p.ativo, ...(p.audio ? { audio: p.audio as AudioFonte } : {}) };
 }
 export function validarFontesEpisodio(valor: unknown, origem?: string): FonteEpisodio[] | undefined {
     if (valor === undefined) return undefined;

@@ -8,6 +8,8 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import type {SalaDetalhe} from '../../lib/salas';
 import Player from './player';
 import {useAtividadeVideo} from './atividade-video';
+import ConvidarSala from './convidar-sala';
+import { Seletor } from './seletor';
 import SalaChat from './sala-chat';
 import {apiSala,lerSala,SalaEncerrada} from './salas-api';
 import './salas.css';
@@ -18,14 +20,19 @@ export default function Sala({salaId,usuarioId,onSair}:Props) {
  const [escolha,setEscolha]=useState(''),[incorporado,setIncorporado]=useState(''),[confirmar,setConfirmar]=useState(''),[copiado,setCopiado]=useState(false),[compartilhada,setCompartilhada]=useState(false);
  const referencia=useRef<SalaDetalhe|null>(null),ativo=useRef(true),syncExecutando=useRef(false);
  const controle=useRef<{pausado:boolean;posicao:number}|null>(null),timerControle=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const [episodios,setEpisodios]=useState<{id:string;numero:number;titulo:string}[]>([]);
+ const relerRef=useRef(()=>{});
  const aceitar=useCallback((lida:Omit<SalaDetalhe,'episodio'>&Partial<Pick<SalaDetalhe,'episodio'>>)=>{
   if(!ativo.current)return;
   const anterior=referencia.current,episodio=lida.episodio||anterior?.episodio;
   if(!episodio)return;
+  // O dono trocou de episódio: a consulta leve não traz o vídeo novo, então busca a completa.
+  if(!lida.episodio&&anterior&&anterior.episodioId!==lida.episodioId){relerRef.current();return;}
   let nova:SalaDetalhe={...lida,episodio};
   if(anterior&&anterior.id===nova.id&&anterior.estado.revisao>nova.estado.revisao)nova={...nova,estado:anterior.estado};
   referencia.current=nova;setSala(nova);setErro('');
  },[]);
+ useEffect(()=>{relerRef.current=()=>void lerSala<SalaDetalhe>(salaId).then(aceitar).catch(()=>{});},[aceitar,salaId]);
  useEffect(()=>{
   ativo.current=true;let cancelado=false,falhas=0,timer:ReturnType<typeof setTimeout>;
   const abort=new AbortController();
@@ -44,6 +51,13 @@ export default function Sala({salaId,usuarioId,onSair}:Props) {
   const voltou=()=>{if(!document.hidden){clearTimeout(timer);void carregar();}};document.addEventListener('visibilitychange',voltou);window.addEventListener('online',voltou);
   return()=>{document.removeEventListener('visibilitychange',voltou);window.removeEventListener('online',voltou);cancelado=true;ativo.current=false;abort.abort();clearTimeout(timer);clearTimeout(timerControle.current);controle.current=null;};
  },[salaId,aceitar]);
+ const souDono=!!sala&&sala.donoId===usuarioId,tituloSala=sala?.tituloId;
+ useEffect(()=>{
+  if(!souDono||!tituloSala)return;const c=new AbortController();
+  void fetch('/api/yokira?'+new URLSearchParams({acao:'episodios',tituloId:tituloSala}),{signal:c.signal}).then(async r=>{if(r.ok)setEpisodios((await r.json() as {episodios:typeof episodios}).episodios);}).catch(()=>{});
+  return()=>c.abort();
+ },[souDono,tituloSala]);
+ const trocarEpisodio=(id:string)=>void acao('sala-episodio',{episodioId:id}).then(()=>{setEscolha('');setIncorporado('');}).catch(()=>{});
  const atualizar=async()=>aceitar(await lerSala<SalaDetalhe>(salaId));
  const acao=async(nome:string,dados:Record<string,unknown>={})=>{
   if(ocupado)return;setOcupado(true);setErro('');
@@ -83,7 +97,7 @@ export default function Sala({salaId,usuarioId,onSair}:Props) {
   <header className="sala-cabecalho"><div><span className="eyebrow">{sala.modo==='dupla'?'Sala em dupla':'Sala em grupo'}</span><h1>{sala.episodio.titulo}</h1><p>{sala.participantes}/{sala.modo==='dupla'?2:12} participantes · {dono?'Você controla o vídeo':'O dono controla o vídeo'}</p><span className={`sala-status${sala.trancada?' sala-status-trancada':''}`}>{sala.trancada?'Sala trancada':'Sala aberta'}</span></div><button className="button" disabled={ocupado} onClick={sair}>{dono?'Encerrar sala':'Sair da sala'}</button></header>
   {erro&&<p className="sala-erro" role="alert">{erro}</p>}
   {confirmar&&<div className="sala-confirmacao" role="group" aria-label="Confirmar ação"><p>{confirmar==='encerrar'?'Encerrar a sala para todas as pessoas?':'Expulsar esta pessoa? O convite atual não permitirá seu retorno.'}</p><button className="button" disabled={ocupado} onClick={()=>{void acao(confirmar==='encerrar'?'sala-encerrar':'sala-expulsar',{usuarioId:confirmar}).then(()=>setConfirmar('')).catch(()=>{});}}>Confirmar</button><button className="button" onClick={()=>setConfirmar('')}>Cancelar</button></div>}
-  {dono&&<div className="sala-acoes"><button className="button" disabled={ocupado} onClick={()=>void acao('sala-trancar',{trancada:!sala.trancada}).catch(()=>{})}>{sala.trancada?'Reabrir sala':'Trancar sala'}</button><button className="button" disabled={ocupado} onClick={()=>void compartilhar()}>{compartilhada?'Compartilhar novamente':'Compartilhar no chat global'}</button><p>{sala.trancada?'Os participantes atuais continuam na sala. Novas entradas estão bloqueadas.':'Pessoas com convite podem entrar enquanto houver vagas.'}</p>{compartilhada&&<p role="status">Convite publicado no chat global. Você pode compartilhá-lo novamente.</p>}</div>}
+  {dono&&<div className="sala-acoes"><ConvidarSala salaId={sala.id} presentes={sala.membros.map(m=>m.usuarioId)}/>{episodios.length>1&&(()=>{const i=episodios.findIndex(e=>e.id===sala.episodioId),seguinte=episodios[i+1];return <div className="sala-episodio"><Seletor aria-label="Episódio da sala" value={sala.episodioId} disabled={ocupado} onChange={e=>{if(e.target.value!==sala.episodioId)trocarEpisodio(e.target.value);}}>{episodios.map(e=><option key={e.id} value={e.id}>{`${e.numero}. ${e.titulo}`}</option>)}</Seletor>{seguinte&&<button type="button" className="button" disabled={ocupado} onClick={()=>trocarEpisodio(seguinte.id)}>Próximo episódio</button>}</div>;})()}<button className="button" disabled={ocupado} onClick={()=>void acao('sala-trancar',{trancada:!sala.trancada}).catch(()=>{})}>{sala.trancada?'Reabrir sala':'Trancar sala'}</button><button className="button" disabled={ocupado} onClick={()=>void compartilhar()}>{compartilhada?'Compartilhar novamente':'Compartilhar no chat global'}</button><p>{sala.trancada?'Os participantes atuais continuam na sala. Novas entradas estão bloqueadas.':'Pessoas com convite podem entrar enquanto houver vagas.'}</p>{compartilhada&&<p role="status">Convite publicado no chat global. Você pode compartilhá-lo novamente.</p>}</div>}
   {dono&&convite&&<div className="sala-convite"><label htmlFor="sala-convite">Convite privado</label><input id="sala-convite" readOnly value={convite}/><button className="button" onClick={()=>void copiarConvite()}>{copiado?'Copiado':'Copiar link'}</button><small>Compartilhe o link ou código com quem você deseja na sala.</small></div>}
   <div className="sala-grade"><div>   {fonte&&idYoutube(fonte.url)?<PlayerYoutube key={sala.episodioId+fonte.id} id={idYoutube(fonte.url)!} titulo={sala.episodio.titulo} poster={sala.episodio.poster} qualidades={qualidades} sincronizacao={{estado:sala.estado,dono,onControle:controlar}}/>:fonte?.tipo==='direto'?<Player key={sala.episodioId+fonte.id} url={fonte.url} titulo={sala.episodio.titulo} poster={sala.episodio.poster} qualidades={qualidades} sincronizacao={{estado:sala.estado,dono,onControle:controlar}}/>:fonte&&<div className="sala-incorporado"><p role="status">Este vídeo não sincroniza na sala. Combinem o play pela conversa.</p><PlayerExterno key={sala.episodioId+fonte.id} url={fonte.url} titulo={sala.episodio.titulo} poster={sala.episodio.poster} qualidades={qualidades} aoAbrir={()=>setIncorporado(fonte.id)}/></div>}
    <section className="sala-participantes" aria-label="Participantes"><h2>Participantes</h2><ul>{sala.membros.map(m=><li key={m.usuarioId}><span>{m.nome}{m.dono?' · Dono':''}{m.usuarioId===usuarioId?' · Você':''}</span>{dono&&!m.dono&&<button className="button" disabled={ocupado} onClick={()=>setConfirmar(m.usuarioId)}>Expulsar</button>}</li>)}</ul></section>

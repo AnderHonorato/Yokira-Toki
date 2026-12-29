@@ -4,10 +4,10 @@ import { idYoutube, paginaYoutube } from '@/lib/youtube';
 
 export type Fase = 'lendo' | 'pronto' | 'convertendo' | 'enviando' | 'salvando' | 'salvo' | 'erro';
 export type Item = {
- id: string; origem: string; video?: VideoReconhecido; arquivo?: File; toca: boolean; capa: string; capaBlob?: Blob; numero: number; titulo: string; qualidade: string;
+ id: string; origem: string; video?: VideoReconhecido; arquivo?: File; toca: boolean; capa: string; capaBlob?: Blob; numero: number; titulo: string; qualidade: string; audio: '' | 'dublado' | 'legendado';
  segundos: number; corte: { inicio: number; fim: number }; fase: Fase; parte: number; erro: string;
 };
-export const novoItem = (dados: Partial<Item>): Item => ({ id: crypto.randomUUID(), origem: '', toca: true, capa: '', numero: 1, titulo: '', qualidade: 'Automática', segundos: 0, corte: { inicio: 0, fim: 0 }, fase: 'pronto', parte: 0, erro: '', ...dados });
+export const novoItem = (dados: Partial<Item>): Item => ({ id: crypto.randomUUID(), origem: '', toca: true, capa: '', numero: 1, titulo: '', qualidade: 'Automática', audio: '', segundos: 0, corte: { inicio: 0, fim: 0 }, fase: 'pronto', parte: 0, erro: '', ...dados });
 export const itemDoArquivo = (arquivo: File) => {
  const ruim = NAO_LIDOS.test(arquivo.name);
  return novoItem({ arquivo, origem: arquivo.name, numero: numeroDoNome(arquivo.name) || 0, qualidade: qualidadeDoNome(arquivo.name) || 'Automática', fase: ruim ? 'erro' : 'lendo', erro: ruim ? 'Navegadores não abrem este formato. Converta para MP4 (o HandBrake é grátis) e envie de novo.' : '' });
@@ -20,6 +20,13 @@ export async function conhecerArquivo(item: Item): Promise<Partial<Item>> {
 export async function tituloDoLink(url: string) {
  const id = idYoutube(url); if (!id) return '';
  try { const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(paginaYoutube(id))); return r.ok ? String((await r.json() as { title?: string }).title || '').slice(0, 200) : ''; } catch { return ''; }
+}
+/** Cópia em 480p para quem usa dados móveis. Só vale a pena quando o original é maior. */
+export const cabeVersaoLeve = (i: Item) => !!i.arquivo && Number.parseInt(i.qualidade) > 480;
+export async function publicarVersaoLeve(item: Item, mudar: (m: Partial<Item>) => void, sinal: AbortSignal) {
+ const { inicio, fim } = item.corte, cortado = item.segundos > 0 && (inicio > .5 || fim < item.segundos - .5);
+ mudar({ fase: 'convertendo', parte: 0 }); const corpo = await converterVideo(item.arquivo!, { altura: 480, ...(cortado ? { inicio, fim } : {}) }, parte => mudar({ parte }), sinal);
+ mudar({ fase: 'enviando', parte: 0 }); return enviarVideo(corpo, item.arquivo!.name.replace(/(\.[^.]*)?$/, '-480p.mp4'), parte => mudar({ parte }), sinal);
 }
 /** Deixa o vídeo e a capa com endereço definitivo: converte e corta se precisar, depois envia. */
 export async function publicarMidia(item: Item, mudar: (m: Partial<Item>) => void, sinal: AbortSignal): Promise<{ tipo: VideoReconhecido['tipo']; url: string; capa: string; segundos: number }> {

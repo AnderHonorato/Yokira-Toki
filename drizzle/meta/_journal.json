@@ -225,6 +225,13 @@
       "when": 1798561954199,
       "tag": "0031_melhorias",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798564046903,
+      "tag": "0032_player",
+      "breakpoints": true
     }
   ]
 }

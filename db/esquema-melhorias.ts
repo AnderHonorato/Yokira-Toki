@@ -1,5 +1,5 @@
 import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { usuarios } from './esquema-base';
+import { episodios, usuarios } from './esquema-base';
 
 /** A primeira vez de cada coisa não se apaga ao desmarcar: refazer não vale de novo para missões e emblemas. */
 export const primeiraVez = sqliteTable('primeira_vez', {
@@ -14,3 +14,7 @@ export const problemasVideo = sqliteTable('problemas_video', {
  episodioId: text('episodio_id').notNull(), usuarioId: text('usuario_id').notNull().references(() => usuarios.id, { onDelete: 'cascade' }), tipo: text('tipo').notNull(), servidor: integer('servidor').notNull().default(0),
  criadoEm: integer('criado_em').notNull(), resolvidoEm: integer('resolvido_em'),
 }, t => [primaryKey({ columns: [t.episodioId, t.usuarioId] }), index('problemas_video_fila').on(t.resolvidoEm, t.criadoEm)]);
+/** Legenda em WebVTT, escolhida pela equipe para o episódio. */
+export const legendasEpisodio = sqliteTable('legendas_episodio', {
+ id: text('id').primaryKey().notNull(), episodioId: text('episodio_id').notNull().references(() => episodios.id, { onDelete: 'cascade' }), nome: text('nome').notNull(), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
+}, t => [index('legendas_episodio_lista').on(t.episodioId, t.criadoEm)]);

@@ -2,6 +2,8 @@ import { sql } from 'drizzle-orm';
 import type { Db, Usuario } from './permissoes';
 import { ErroApi, identificador, inteiro, texto } from './validacao';
 import { acesso, ativoSocial, donoAtivo, donoSala, episodioSalaPublico, executarSala, gestaoDono, limiteSala } from './salas-base';
+import { avisar } from './comunidade-base';
+import { amizadeAceita, nomeSeguro, semBloqueio } from './social-base';
 import { obterEpisodiosPublicos } from './temporadas';
 
 export async function criarSala(db:Db,usuario:Usuario,p:Record<string,unknown>,origem?:string) {
@@ -86,5 +88,27 @@ export async function controlarSala(db:Db,usuario:Usuario,p:Record<string,unknow
   await executarSala(db,usuario,[limiteSala(usuario.id,'sair',30,60000,membro),
    sql`update sala_membros set ativo=0 where sala_id=${salaId} and usuario_id=${usuario.id} and changes()>0 and ${membro} returning usuario_id`]);
  } else throw new ErroApi('Ação de sala desconhecida.');
+ return {ok:true};
+}
+
+/** O dono troca o episódio sem fechar a sala: todos recomeçam do zero, pausados. */
+export async function trocarEpisodioSala(db:Db,usuario:Usuario,p:Record<string,unknown>) {
+ const salaId=identificador(p.salaId),episodioId=identificador(p.episodioId);
+ const permitido=sql`exists(select 1 from salas s where s.id=${salaId} and ${donoSala(usuario.id)})`;
+ await executarSala(db,usuario,[limiteSala(usuario.id,'episodio',20,60000,permitido),
+  sql`update salas as s set episodio_id=${episodioId},pausado=1,posicao=0,revisao=revisao+1,atualizado_em=${Date.now()} where id=${salaId} and changes()>0 and ${donoSala(usuario.id)}
+   and exists(select 1 from (select a.titulo_id titulo_id,${episodioId} episodio_id from salas a where a.id=${salaId}) s where ${episodioSalaPublico()}) returning revisao`]);
+ return {ok:true};
+}
+/** O convite chega no sino do amigo. Repetir para a mesma sala não enche o sino. */
+export async function convidarParaSala(db:Db,usuario:Usuario,p:Record<string,unknown>) {
+ const salaId=identificador(p.salaId),alvo=identificador(p.usuarioId);
+ const [sala]=await db.all<{convite:string;titulo:string}>(sql`select s.convite,(select titulo from episodios where id=s.episodio_id) titulo from salas s where s.id=${salaId} and ${donoSala(usuario.id)}`);
+ if(!sala)throw new ErroApi('Só quem criou a sala pode convidar.',403);
+ const condicao=sql`${ativoSocial(alvo)} and ${amizadeAceita(usuario.id,alvo)} and ${semBloqueio(usuario.id,alvo)}`;
+ const permitido=sql`exists(select 1 from salas s where s.id=${salaId} and ${donoSala(usuario.id)}) and ${condicao}`;
+ await executarSala(db,usuario,[limiteSala(usuario.id,'convidar',20,60000,permitido),
+  sql`${avisar(alvo,`sala:${salaId}`,'Convite para assistir junto',`${nomeSeguro(usuario.nome)} chamou você para ver ${sala.titulo}`.slice(0,200),`/?p=salas&convite=${sala.convite}`,usuario.id,sql`changes()>0`)} returning id`]).catch(e=>{
+   if(e instanceof ErroApi&&e.status===409)throw new ErroApi('Essa pessoa já recebeu o convite desta sala.',409);throw e;});
  return {ok:true};
 }
