@@ -13,16 +13,17 @@ async function assinar(valor: string) {
  const chave = await crypto.subtle.importKey('raw', texto.encode(`captcha:${chaves().BETTER_AUTH_SECRET || ''}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
  return hex(await crypto.subtle.sign('HMAC', chave, texto.encode(valor)));
 }
-/** Com as chaves da Cloudflare, usa o Turnstile. Sem elas, vale o nosso, sem custo e sem terceiros. */
-export async function novoCaptcha() {
- if (turnstileLigado()) return { tipo: 'turnstile' as const, chave: chaves().TURNSTILE_SITE_KEY!.trim() };
+export type UsoCaptcha = 'entrar' | 'cadastro';
+/** Com as chaves da Cloudflare, cadastro e senha esquecida usam o Turnstile. Entrar fica sempre no nosso: se o outro falhar, ninguém perde o acesso. */
+export async function novoCaptcha(uso: UsoCaptcha = 'entrar') {
+ if (uso === 'cadastro' && turnstileLigado()) return { tipo: 'turnstile' as const, chave: chaves().TURNSTILE_SITE_KEY!.trim() };
  const base = `${Date.now() + 600000}.${crypto.randomUUID()}`;
  return { tipo: 'proprio' as const, desafio: `${base}.${await assinar(base)}`, dificuldade: DIFICULDADE };
 }
 const recusar = (): never => { throw new ErroApi('Não deu para confirmar que você é humano. Tente de novo.', 403); };
-export async function conferirCaptcha(valor: unknown, ip?: string) {
+export async function conferirCaptcha(valor: unknown, ip?: string, uso: UsoCaptcha = 'entrar') {
  if (typeof valor !== 'string' || !valor || valor.length > 4096) return recusar();
- if (turnstileLigado()) {
+ if (uso === 'cadastro' && turnstileLigado()) {
   const corpo = new URLSearchParams({ secret: chaves().TURNSTILE_SECRET_KEY!.trim(), response: valor, ...(ip ? { remoteip: ip } : {}) });
   const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: corpo, signal: AbortSignal.timeout(8000) }).then(x => x.json() as Promise<{ success?: boolean }>).catch(() => null);
   return r?.success ? undefined : recusar();

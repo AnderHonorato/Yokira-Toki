@@ -68,7 +68,7 @@ export async function GET(request: Request) {
         if (acao === 'cartao-perfil') return resposta(await obterCartaoPerfil(getDb(), url.searchParams.get('usuarioId'), await usuarioOpcional(request)));
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
         if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
-        if (acao === 'captcha') return resposta(await novoCaptcha());
+        if (acao === 'captcha') return resposta(await novoCaptcha(url.searchParams.get('uso') === 'cadastro' ? 'cadastro' : 'entrar'));
         if (acao === 'provedores') return resposta({provedores: provedoresAtivos(), correio: temCorreio()});
         if (acao === 'banners') return resposta({banners: await obterBanners(getDb())});
         if (acao === 'perfil-publico') return resposta(await obterPerfilPublico(getDb(), url.searchParams.get('handle') || '', await usuarioOpcional(request)));

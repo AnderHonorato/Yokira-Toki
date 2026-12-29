@@ -54,7 +54,7 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
         setOcupado(true);
         try {
             setHumano('verificando');
-            const captcha = await provarHumano(caixa.current!); setHumano('certo');
+            const captcha = await provarHumano(caixa.current!, cadastro ? 'cadastro' : 'entrar'); setHumano('certo');
             const resposta = await fetch(`/api/auth/${cadastro ? 'sign-up' : 'sign-in'}/email`, {
                 method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: email.trim(), password: senha, captcha, ...(cadastro ? { name: nome.trim() } : {}) })

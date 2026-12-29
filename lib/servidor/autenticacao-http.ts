@@ -67,7 +67,7 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
             if (senha) {
                 const p = entrada as Record<string, unknown> | null;
                 if (senha === 'esqueci') {
-                    await conferirCaptcha(p?.captcha, request.headers.get('cf-connecting-ip') || undefined);
+                    await conferirCaptcha(p?.captcha, request.headers.get('cf-connecting-ip') || undefined, 'cadastro');
                     const { email } = validarCredenciais({ email: p?.email, password: 'x' }, false);
                     await limitarAutenticacao(request, email, 'esqueci');
                     return resposta(await esqueciSenha(email, origem));
@@ -78,7 +78,7 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
                 encaminhada = new Request(`${origem}/api/auth/change-password`, { method: 'POST', headers: request.headers, body: JSON.stringify({ currentPassword: p.atual, newPassword: senhaForte(p.senha), revokeOtherSessions: true }) });
             } else {
             if (caminho.includes('/sign-up/')) await conferirCadastro(getDb());
-            if (!caminho.endsWith('/sign-out')) await conferirCaptcha((entrada as Record<string, unknown> | null)?.captcha, request.headers.get('cf-connecting-ip') || undefined);
+            if (!caminho.endsWith('/sign-out')) await conferirCaptcha((entrada as Record<string, unknown> | null)?.captcha, request.headers.get('cf-connecting-ip') || undefined, caminho.includes('/sign-up/') ? 'cadastro' : 'entrar');
             const dados = caminho.endsWith('/sign-out') ? {} : validarCredenciais(entrada, caminho.includes('/sign-up/'));
             await limitarAutenticacao(request, 'email' in dados && typeof dados.email === 'string' ? dados.email : undefined);
             encaminhada = new Request(request.url, { method: 'POST', headers: request.headers, body: JSON.stringify(dados) });

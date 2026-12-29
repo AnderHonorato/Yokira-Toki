@@ -39,7 +39,7 @@ export function EsqueciSenha({ correio, email: inicial, voltar }: { correio: boo
  const id = useId(), caixa = useRef<HTMLDivElement>(null), [email, setEmail] = useState(inicial), [feito, setFeito] = useState(false), [erro, setErro] = useState(''), [ocupado, setOcupado] = useState(false);
  async function enviar(e: FormEvent) {
   e.preventDefault(); if (ocupado) return; setOcupado(true); setErro('');
-  try { await pedir('esqueci-senha', { email: email.trim(), captcha: await provarHumano(caixa.current!) }); setFeito(true); } catch (e) { setErro(texto(e)); } finally { setOcupado(false); }
+  try { await pedir('esqueci-senha', { email: email.trim(), captcha: await provarHumano(caixa.current!, 'cadastro') }); setFeito(true); } catch (e) { setErro(texto(e)); } finally { setOcupado(false); }
  }
  return <div className="conta-senhas"><h3>Esqueci a senha</h3>
   {!correio ? <><p className="conta-ajuda">A equipe cria um link para você escolher outra senha. Escreva do e-mail da sua conta, para confirmarmos que é você.</p><Link className="conta-enviar" href="/contato">Falar com a equipe</Link></>
