@@ -7,7 +7,6 @@ import { useVezDaJanela } from './vez-janela';
 import './faixa-comunicado.css';
 
 export const ICONES_TOM = { info: Info, festa: PartyPopper, atencao: TriangleAlert, sakura: Flower2, ouro: Crown, jade: Leaf } as const satisfies Record<Tom, unknown>;
-const MOLDURAS: Record<Tom, string> = { info: 'gelo', festa: 'infinita', atencao: 'samurai', sakura: 'sakura', ouro: 'imperial', jade: 'dragao' };
 const CHAVE = 'yokira-avisos-fechados', PERMANENCIA = 7000;
 const guardados = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(CHAVE) || '[]'); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } };
 type Navegar = (pagina: string, valores?: Record<string, string>) => void;
@@ -45,19 +44,15 @@ export function FaixaVisual({ comunicado: c, ir, ler, total = 1, posicao = 0, pr
   const vigia = new ResizeObserver(medir); if (trilho.current) vigia.observe(trilho.current); medir();
   return () => vigia.disconnect();
  }, [c.titulo, c.corpo]);
- return <section className="aviso-faixa" data-tom={c.tom} aria-label="Avisos da equipe" style={{ '--moldura': `url(/emblemas/borda-${MOLDURAS[c.tom] || 'gelo'}.webp)` } as CSSProperties}>
-  <span className="aviso-halo" aria-hidden="true"/>
-  <span className="aviso-raios" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ '--x': `${6 + i * 11}%`, '--d': `${(i * 0.73) % 3.6}s`, '--v': `${3.2 + (i % 4) * 0.5}s` } as CSSProperties}/>)}</span>
-  <div className="aviso-miolo">
-   <span className="aviso-lustro" aria-hidden="true"/>
+ return <section className="aviso-faixa" data-tom={c.tom} aria-label="Avisos da equipe">
+  <div className="aviso-miolo vidro">
    <button type="button" className="aviso-ler" key={c.id} aria-label={`${c.titulo}. ${c.corpo}`} title="Ler o aviso" onClick={ler}>
-    <span className="aviso-icone" aria-hidden="true"><Icone size={16}/></span>
+    <span className="aviso-icone" aria-hidden="true"><Icone size={17}/></span>
     <span className="aviso-trilho" ref={trilho} data-corre={sobra > 4} style={{ '--sobra': `${-sobra - 14}px`, '--tempo': `${Math.max(7, 4 + sobra / 34)}s` } as CSSProperties}><span ref={texto}><strong>{c.titulo}</strong>{c.corpo && <span>{c.corpo.replace(/\s+/g, ' ')}</span>}</span></span>
    </button>
    {c.destino && <button type="button" className="aviso-ir" aria-label={c.rotulo || 'Ver'} onClick={ir}><span>{c.rotulo || 'Ver'}</span><ArrowRight size={15} aria-hidden="true"/></button>}
    {total > 1 && <button type="button" className="aviso-proximo" aria-label={`Próximo aviso. ${posicao + 1} de ${total}`} onClick={proximo}><span aria-hidden="true">{Array.from({ length: total }, (_, i) => <i key={i} data-ativo={i === posicao}/>)}</span><ChevronRight size={15} aria-hidden="true"/></button>}
   </div>
-  <span className="aviso-moldura" aria-hidden="true"/>
  </section>;
 }
 function Carrossel({ itens, aoVer, ir, ler }: { itens: ComunicadoVigente[]; aoVer: (c: ComunicadoVigente) => void; ir: (c: Comunicado) => void; ler: (c: ComunicadoVigente) => void }) {

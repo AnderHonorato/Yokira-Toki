@@ -1,25 +1,20 @@
 .aviso-faixa-entrada{animation:aviso-abre .6s cubic-bezier(.2,.9,.25,1)}
-/* Fina, dentro de uma moldura de joia: nunca passa de uma linha. */
+/* Nunca passa de uma linha. */
 .aviso-faixa{--av:#58b6ff;--av2:#a9e7ff;position:relative;isolation:isolate;max-width:min(88vw,2100px);margin:14px auto 12px;color:var(--text)}
 .aviso-faixa[data-tom=festa]{--av:#a45cff;--av2:#ff8fd4}.aviso-faixa[data-tom=atencao]{--av:#ff5a43;--av2:#ffc35c}.aviso-faixa[data-tom=sakura]{--av:#ff6fae;--av2:#ffd0e2}.aviso-faixa[data-tom=ouro]{--av:#e8a32f;--av2:#ffe6a3}.aviso-faixa[data-tom=jade]{--av:#2fc288;--av2:#c9ff9a}
-.aviso-miolo{position:relative;display:flex;align-items:center;height:40px;overflow:hidden;border-radius:7px;background:linear-gradient(100deg,color-mix(in srgb,var(--av) 34%,var(--surface)),color-mix(in srgb,var(--av) 11%,var(--surface)) 45%,color-mix(in srgb,var(--av2) 20%,var(--surface)))}
-.aviso-moldura{position:absolute;z-index:3;inset:-9px;border:26px solid transparent;border-image:var(--moldura) 34% / 26px stretch;pointer-events:none}
-.aviso-halo{position:absolute;z-index:-1;inset:-20px -14px;background:radial-gradient(closest-side,color-mix(in srgb,var(--av2) 85%,transparent),color-mix(in srgb,var(--av) 60%,transparent) 45%,transparent) 0 0/36% 100% no-repeat,radial-gradient(closest-side,color-mix(in srgb,var(--av) 90%,transparent),transparent) 100% 0/44% 100% no-repeat;opacity:.8}
-.aviso-raios{position:absolute;z-index:-1;inset:0;pointer-events:none}.aviso-raios i{position:absolute;left:var(--x);top:0;width:5px;height:5px;background:radial-gradient(closest-side,#fff,var(--av2) 40%,transparent);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);scale:2;opacity:0}.aviso-raios i:nth-child(even){top:calc(100% - 5px)}
-.aviso-lustro{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 42%,color-mix(in srgb,#fff 34%,transparent) 50%,transparent 58%);translate:-100% 0}
-.aviso-ler{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:100%;padding:0 12px 0 20px;text-align:left;font-size:13.5px}
-.aviso-icone{display:grid;place-items:center;flex:none;color:color-mix(in srgb,var(--av2) 62%,var(--text))}
+/* Vidro com a cor do aviso entrando pela esquerda; o ícone é uma folha viva. */
+.aviso-miolo.vidro{position:relative;display:flex;align-items:center;height:46px;overflow:hidden;border-radius:23px 23px 23px 9px;background-image:linear-gradient(100deg,color-mix(in srgb,var(--av) 42%,transparent),color-mix(in srgb,var(--av) 10%,transparent) 42%,transparent 70%)}
+.aviso-ler{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:100%;padding:0 12px 0 7px;text-align:left;font-size:13.5px}
+.aviso-icone{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:14px 14px 14px 5px;background:linear-gradient(140deg,var(--av2),var(--av));color:#120a1e;box-shadow:0 4px 14px -4px var(--av)}
 .aviso-trilho{flex:1;min-width:0;overflow:hidden;white-space:nowrap}.aviso-trilho>span{display:inline-flex;gap:10px;min-width:max-content}.aviso-trilho strong{font-weight:680}.aviso-trilho span span{opacity:.84}
 .aviso-trilho[data-corre=true]{-webkit-mask:linear-gradient(90deg,transparent,#000 10px calc(100% - 18px),transparent);mask:linear-gradient(90deg,transparent,#000 10px calc(100% - 18px),transparent)}
-.aviso-ir{display:inline-flex;align-items:center;gap:6px;flex:none;height:26px;max-width:38%;margin-right:18px;padding:0 11px;border-radius:99px;background:linear-gradient(120deg,var(--av),color-mix(in srgb,var(--av) 55%,var(--av2)));color:#0a0710;font-size:12px;font-weight:700;position:relative}.aviso-ir::after,.aviso-proximo::after{content:'';position:absolute;inset:-9px -4px}
+.aviso-ir{display:inline-flex;align-items:center;gap:6px;flex:none;height:30px;max-width:38%;margin-right:9px;padding:0 11px;border-radius:99px;background:linear-gradient(120deg,var(--av),color-mix(in srgb,var(--av) 55%,var(--av2)));color:#0a0710;font-size:12px;font-weight:700;position:relative}.aviso-ir::after,.aviso-proximo::after{content:'';position:absolute;inset:-9px -4px}
 .aviso-ir span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aviso-ir svg{flex:none;transition:translate .25s}
 .aviso-proximo{position:relative;display:flex;align-items:center;gap:4px;flex:none;height:100%;margin-left:-8px;padding:0 20px 0 4px;color:var(--dim)}.aviso-proximo>span{display:flex;gap:4px}.aviso-proximo i{width:5px;height:5px;border-radius:9px;background:currentColor;opacity:.5;transition:width .4s,opacity .4s}.aviso-proximo i[data-ativo=true]{width:15px;opacity:1;background:var(--av2)}
 .aviso-faixa button:focus-visible{outline:2px solid var(--av2);outline-offset:-3px;border-radius:9px}
 @media(hover:hover){.aviso-ir:hover svg{translate:3px 0}.aviso-ler:hover strong{text-decoration:underline;text-underline-offset:3px}}
-@media(max-width:760px){.aviso-faixa{max-width:none;margin:12px 12px 10px}.aviso-miolo{height:36px}.aviso-moldura{inset:-8px;border-width:23px;border-image-width:23px}.aviso-ler{gap:8px;padding:0 8px 0 17px;font-size:13px}.aviso-ir{margin-right:15px;padding:0 9px}.aviso-ir:not(:last-child) span{display:none}.aviso-ir:not(:last-child){width:30px;justify-content:center;padding:0;margin-right:14px}.aviso-ir span{max-width:84px}.aviso-proximo{padding-right:16px}.aviso-proximo svg{display:none}}
+@media(max-width:760px){.aviso-faixa{max-width:none;margin:10px 12px 8px}.aviso-miolo.vidro{height:44px}.aviso-ler{gap:9px;font-size:13px}.aviso-ir:not(:last-child) span{display:none}.aviso-ir:not(:last-child){width:30px;justify-content:center;padding:0}.aviso-ir span{max-width:84px}.aviso-proximo{padding-right:14px}.aviso-proximo svg{display:none}}
 @media(prefers-reduced-motion:no-preference){
- .aviso-halo{animation:aviso-volta 7s ease-in-out infinite alternate}.aviso-lustro{animation:aviso-lustro 5.5s ease-in-out infinite}.aviso-moldura{animation:aviso-respira 3.4s ease-in-out infinite}
- .aviso-raios i{animation:aviso-raio var(--v) ease-out var(--d) infinite}.aviso-raios i:nth-child(even){--sobe:20px}
  .aviso-ler{animation:aviso-troca .55s cubic-bezier(.2,.9,.25,1)}.aviso-icone svg{animation:aviso-pulsa 2.8s ease-in-out infinite}
  .aviso-trilho[data-corre=true]>span{animation:aviso-corre var(--tempo) ease-in-out 1.2s infinite alternate}
 }
@@ -44,7 +39,7 @@ html[data-calma=sim] .aviso-trilho>span{display:block;min-width:0;overflow:hidde
  .aviso-arte svg{animation:aviso-pulsa 2.8s ease-in-out infinite}
  .aviso-confete i{animation:aviso-cai 2.8s linear infinite}
 }
-@keyframes aviso-abre{from{opacity:0;translate:0 -18px}}@keyframes aviso-volta{to{background-position:100% 0,0 0}}@keyframes aviso-lustro{0%,35%{translate:-100% 0}75%,100%{translate:100% 0}}@keyframes aviso-respira{50%{filter:brightness(1.35)}}@keyframes aviso-raio{0%{opacity:0;translate:0 0}25%{opacity:1}100%{opacity:0;translate:0 var(--sobe,-20px);rotate:90deg}}@keyframes aviso-troca{from{opacity:0;translate:0 14px}}@keyframes aviso-corre{0%,8%{transform:none}92%,100%{transform:translateX(var(--sobra))}}
+@keyframes aviso-abre{from{opacity:0;translate:0 -18px}}@keyframes aviso-raio{0%{opacity:0;translate:0 0}25%{opacity:1}100%{opacity:0;translate:0 var(--sobe,-20px);rotate:90deg}}@keyframes aviso-troca{from{opacity:0;translate:0 14px}}@keyframes aviso-corre{0%,8%{transform:none}92%,100%{transform:translateX(var(--sobra))}}
 @keyframes aviso-sobe{from{opacity:0;translate:0 40px;scale:.94}}
 @keyframes aviso-pulsa{50%{scale:1.12;rotate:-6deg}}
 @keyframes aviso-cai{8%{opacity:1}80%{opacity:.9}to{opacity:0;translate:0 330px;rotate:520deg}}

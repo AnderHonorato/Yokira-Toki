@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { autorSql, comAutor, DIA, entrar, preparar, textoPublico, visivelPara, type Escrita, type Leitura } from './comunidade-base';
 import { loteAtomico, type Db } from './permissoes';
 import { comReacoes, reacoesSql } from './reacoes';
-import { ativoSocial, amizadeAceita, normalizarHandle, semBloqueio } from './social-base';
+import { ativoSocial, amizadeAceita, lerHandle, semBloqueio } from './social-base';
 import { ErroApi, identificador, inteiro } from './validacao';
 
 export const ONLINE_MS = 150_000;
@@ -25,7 +25,7 @@ const lerConversas: Leitura = async (db, visitante) => {
  return { conversas: linhas.map(l => ({ ...comAutor(l), corpo: l.corpo ? l.corpo.slice(0, 90) : null, minha: !!l.minha, online: !!l.online })) };
 };
 const lerConversa: Leitura = async (db, visitante, q) => {
- const eu = entrar(visitante).id, com = await amigo(db, eu, 'handle', normalizarHandle(q.get('com'))), antes = q.get('antes') ? inteiro(Number(q.get('antes')), 'Ponto', 1, Number.MAX_SAFE_INTEGER) : 0;
+ const eu = entrar(visitante).id, com = await amigo(db, eu, 'handle', lerHandle(q.get('com'))), antes = q.get('antes') ? inteiro(Number(q.get('antes')), 'Ponto', 1, Number.MAX_SAFE_INTEGER) : 0;
  const par = sql`((m.autor_id=${eu} and m.para_id=${com.id}) or (m.autor_id=${com.id} and m.para_id=${eu}))`;
  const [m] = await db.all<{ m: string }>(sql`select (select coalesce(max(criado_em),0)||':'||count(*)||':'||count(lida_em) from mensagens_privadas m where ${par})||':'||(select coalesce(max(r.criado_em),0)||':'||count(*) from reacoes r join mensagens_privadas m on m.id=r.alvo_id where r.lugar='privada' and ${par}) m`);
  const base = { pessoa: com.autor, online: !!com.online, amigo: !!com.amigo };

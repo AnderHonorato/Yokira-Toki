@@ -9,17 +9,17 @@ import {NomeVivo} from './nome-vivo';
 import {FrasePerfil} from './frase-perfil';
 import {abrirEmblema} from '@/lib/emblemas';
 import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
-import {AvatarComunidade,AtividadeComunidade} from './cartao-perfil';
+import {AvatarComunidade} from './cartao-perfil';
+import AtividadePublica from './atividade-publica';
 import {EmblemaNivel,NomeNivel,perfilNivel} from './emblema-nivel';
 import {useMovimentoVisivel} from './movimento-visivel';
 import './perfil-vitrine.css';
-import { local } from '@/lib/local';
 
 export type PropsPerfilVitrine={perfil:PerfilSocial;proprio?:boolean;acoes?:ReactNode;previa?:boolean};
 /** A mesma vitrine representa o perfil próprio, sua prévia e a visita autorizada. */
 export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:PropsPerfilVitrine){
  const visual=visualDoPerfil(perfil),{referencia,ativo}=useMovimentoVisivel<HTMLElement>();
- const [falhou,setFalhou]=useState('');
+ const [falhou,setFalhou]=useState(''),[agora]=useState(()=>!!perfil.atividade&&Date.now()-perfil.atividade.atualizadoEm<120000);
  const imagem=visual.capa==='pessoal'?perfil.banner:recompensaPerfil('capa',visual.capa)?.imagem;
  const xp=Math.max(0,Number(perfil.xp)||0),nivel=Math.max(1,Number(perfil.nivel)||Math.floor(xp/100)+1),faixa=perfilNivel(nivel);
  const estilo=coresTema(visual.tema)||{'--perfil-cor':faixa.cor,'--perfil-apoio':faixa.apoio} as CSSProperties;
@@ -38,11 +38,7 @@ export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:
     <button type="button" className="perfil-vitrine-nivel" aria-label={`Ver emblema do nível ${nivel}`} onClick={()=>abrirEmblema({tipo:'nivel',nivel,dono:proprio||perfil.relacao==='proprio'})}><EmblemaNivel nivel={nivel} tamanho={92}/><strong><NomeNivel nivel={nivel}/></strong></button>
     {acoes&&<div className="perfil-vitrine-acoes">{acoes}</div>}
    </div>
-   <div className="perfil-vitrine-detalhes">
-    <div className="perfil-vitrine-biografia" translate="no">{perfil.bio&&<p>{perfil.bio}</p>}<span>Na comunidade desde {new Date(perfil.criadoEm).toLocaleDateString(local(),{month:'long',year:'numeric'})}</span>{!perfil.publico&&<small>Visível para você e suas amizades aceitas.</small>}</div>
-
-   </div>
-   {perfil.atividade&&<div className="perfil-vitrine-atividade"><AtividadeComunidade atividade={perfil.atividade}/></div>}
+   <div className="perfil-vitrine-detalhes">{perfil.bio&&<p translate="no">{perfil.bio}</p>}<AtividadePublica handle={perfil.handle} nome={perfil.nome} ativa={agora}/></div>
   </div>
   {visual.borda==='yokira'&&<BordaCapa id="yokira" canto={64}/>}
  </section>;

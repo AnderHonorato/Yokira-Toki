@@ -70,6 +70,8 @@ function PainelTela() {
   {chave('Mais contraste', 'Textos e bordas mais fortes.', t.contraste, contraste => ajustarTela({ contraste }))}
   {chave('Menos movimento', 'Desliga quase todas as animações.', t.calma, calma => ajustarTela({ calma }))}
   {chave('Luz nos botões', 'O brilho que corre ao passar o mouse.', t.luz, luz => ajustarTela({ luz }))}
+  {chave('Efeito de vidro', 'Barras e janelas translúcidas. Desligue se o aparelho esquentar.', t.vidro, vidro => ajustarTela({ vidro }))}
+  {chave('Kiri, o mascote', 'O gatinho neon que passeia pelo site e dá dicas.', t.pet, pet => ajustarTela({ pet }))}
   <button type="button" className="button button-subtle tela-voltar" onClick={() => ajustarTela({ ...TELA_PADRAO, estilo: t.estilo, festa: t.festa })}>Voltar ao padrão</button>
  </div>;
 }

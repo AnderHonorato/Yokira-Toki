@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { Captions, ListVideo, Maximize, Minimize, Moon, Pause, Play, RotateCcw, RotateCw, Settings, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Captions, Check, ChevronRight, ListVideo, Maximize, Minimize, Moon, Pause, Play, RotateCcw, RotateCw, Settings, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react';
 import LinhaQuente from './linha-quente';
 import Modulo from './modulo';
 import type { ContextoEpisodio } from './player';
@@ -22,7 +22,8 @@ const FALHAS: Record<number, string> = {
  [-1]: 'O vídeo não carregou. Confira sua conexão ou o bloqueador e tente de novo.',
  2: 'Este vídeo está indisponível.', 100: 'Este vídeo não está mais disponível.', 101: 'Este vídeo não pode ser exibido aqui.', 150: 'Este vídeo não pode ser exibido aqui.',
 };
-function Chip({ nome, marcado, agir }: { nome: string; marcado: boolean; agir: () => void }) { return <button type="button" aria-pressed={marcado} onClick={agir}>{nome}</button>; }
+function Opcao({ nome, marcada, agir }: { nome: string; marcada: boolean; agir: () => void }) { return <button type="button" aria-pressed={marcada} onClick={agir}><Check size={16} style={{ opacity: marcada ? 1 : 0 }}/><span>{nome}</span></button>; }
+function Chave({ nome, ligada, agir }: { nome: string; ligada: boolean; agir: () => void }) { return <button type="button" role="switch" aria-checked={ligada} onClick={agir}><span>{nome}</span><i className="yp-chave"/></button>; }
 type Props = { id: string; titulo: string; poster?: string; inicio?: number; onProgresso?: (s: number) => void; sincronizacao?: SincronizacaoPlayer; episodio?: ContextoEpisodio; aoConhecer?: (v: { titulo: string; duracao: number }) => void; qualidades?: EscolhaQualidade; continuar?: boolean; aoFalhar?: (segundos: number, tocava: boolean) => void };
 
 /** Os controles ficam abaixo do vídeo: as regras do YouTube não permitem nada por cima dele. */
@@ -34,7 +35,7 @@ export default function PlayerYoutube({ id, titulo, poster, inicio = 0, onProgre
  const { pref, mudarPref } = usePreferenciasPlayer(), { calor, assistido, marcas, setMarcas, contar } = useCalor(episodio?.id, !!episodio?.logado, episodio?.aoVer);
  const [ligado, setLigado] = useState(false), [pronto, setPronto] = useState(false), [tocando, setTocando] = useState(false), [esperando, setEsperando] = useState(false), [falha, setFalha] = useState(0);
  const [agora, setAgora] = useState(0), [duracao, setDuracao] = useState(0), [buffer, setBuffer] = useState(0), [ponto, setPonto] = useState<number | null>(null);
- const [painel, setPainel] = useState<'ajustes' | 'episodios' | null>(null), [cheia, setCheia] = useState(false), [esticado, setEsticado] = useState(false);
+ const [painel, setPainel] = useState<'menu' | 'qualidade' | 'velocidade' | 'mais' | 'sono' | 'marcas' | 'episodios' | null>(null), [cheia, setCheia] = useState(false), [esticado, setEsticado] = useState(false);
  const [volume, setVolume] = useState(pref.volume), [mudo, setMudo] = useState(pref.mudo), [ritmo, setRitmo] = useState(sincronizacao ? 1 : pref.velocidade), [legendas, setLegendas] = useState(false);
  const [nitidez, setNitidez] = useState('');
  const [sono, setSono] = usePausarSozinho(() => yt.pause()), [fila, setFila] = useState<number | null>(null), [dispensado, setDispensado] = useState(false), [terminou, setTerminou] = useState(false);
@@ -108,6 +109,16 @@ export default function PlayerYoutube({ id, titulo, poster, inicio = 0, onProgre
   const mapa: Record<string, () => void> = { ' ': alternar, k: alternar, arrowright: () => pular(10), l: () => pular(10), arrowleft: () => pular(-10), j: () => pular(-10), m: alternarSom, f: () => void telaCheia(), n: irProximo, c: mudarLegendas, arrowup: () => som(Math.min(1, volume + .1), false), arrowdown: () => som(Math.max(0, volume - .1), mudo), mediaplaypause: alternar, mediaplay: alternar, mediapause: alternar, mediafastforward: () => pular(10), mediarewind: () => pular(-10), mediatracknext: irProximo, ...(alvo === caixa.current ? { enter: alternar } : {}) };
   if (/^[0-9]$/.test(t) && duracao) { e.preventDefault(); buscar(duracao * Number(t) / 10); } else if (Object.hasOwn(mapa, t)) { e.preventDefault(); mapa[t](); }
  };
+ const nomeQualidade = (() => { const o = qualidades?.opcoes.find(q => q.id === qualidades.atual)?.nome || 'Automática'; return o.startsWith('Automática') ? nitidez || 'Automática' : o; })();
+ const linha = (alvo: NonNullable<typeof painel>, nome: string, valor: string) => <button type="button" onClick={() => setPainel(alvo)}><span>{nome}</span><small>{valor}</small><ChevronRight size={16}/></button>;
+ const voltar = (nome: string, para: typeof painel = 'menu') => <button type="button" className="yp-voltar" onClick={() => setPainel(para)}><ArrowLeft size={16}/><b>{nome}</b></button>;
+ const menu = useRef<HTMLDivElement>(null);
+ useEffect(() => {
+  if (!painel || painel === 'episodios') return;
+  const fora = (e: PointerEvent) => { const a = e.target as Element; if (!menu.current?.contains(a) && !a.closest?.('.yt-linha')) setPainel(null); };
+  document.addEventListener('pointerdown', fora); return () => document.removeEventListener('pointerdown', fora);
+ }, [painel]);
+ useEffect(() => { if (painel) menu.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [painel]);
  const semSom = mudo || volume === 0, Som = semSom ? VolumeX : volume < .5 ? Volume1 : Volume2, inteira = cheia || esticado;
  return <div className="player-shell">
   <div className="yt-player" ref={caixa} tabIndex={0} role="group" aria-label={`Player: ${titulo}`} data-inteira={inteira} data-esticado={esticado} data-tocando={tocando} onKeyDown={teclado}>
@@ -135,15 +146,16 @@ export default function PlayerYoutube({ id, titulo, poster, inicio = 0, onProgre
      {sono > 0 && <span className="yp-sono" title={`Pausa em até ${sono} min`}><Moon size={14}/>{sono}</span>}
      {episodio && episodio.lista.length > 1 && <button type="button" aria-label="Episódios" title="Episódios" aria-expanded={painel === 'episodios'} onClick={() => setPainel(p => p === 'episodios' ? null : 'episodios')}><ListVideo size={20}/></button>}
      <button type="button" className="yt-largo" aria-label="Legendas" title="Legendas (C)" aria-pressed={legendas} onClick={mudarLegendas}><Captions size={20}/></button>
-     <button type="button" aria-label="Ajustes" title="Ajustes" aria-expanded={painel === 'ajustes'} onClick={() => setPainel(p => p === 'ajustes' ? null : 'ajustes')}><Settings size={20}/></button>
+     <button type="button" aria-label="Ajustes" title="Ajustes" aria-expanded={!!painel && painel !== 'episodios'} onClick={() => setPainel(p => p && p !== 'episodios' ? null : 'menu')}><Settings size={20}/></button>
      <button type="button" onClick={() => void telaCheia()} aria-label={inteira ? 'Sair da tela cheia' : 'Tela cheia'} title="Tela cheia (F)">{inteira ? <Minimize size={20}/> : <Maximize size={20}/>}</button>
     </div>
-    {painel === 'ajustes' && <div className="yt-painel" role="group" aria-label="Ajustes do player">
-     <div><small>Qualidade</small>{qualidades && qualidades.opcoes.length > 1 ? qualidades.opcoes.map(o => <Chip key={o.id} nome={o.id === qualidades.atual && nitidez && o.nome.startsWith('Automática') ? `${o.nome} · ${nitidez}` : o.nome} marcado={o.id === qualidades.atual} agir={() => qualidades.escolher(o.id)}/>) : <Chip nome={nitidez ? `Automática · ${nitidez}` : 'Automática'} marcado agir={() => {}}/>}</div>
-     {!sincronizacao && <div><small>Velocidade</small>{VELOCIDADES.map(n => <Chip key={n} nome={n === 1 ? 'Normal' : `${n}×`} marcado={ritmo === n} agir={() => { yt.definirRitmo(n); setRitmo(n); mudarPref({ velocidade: n }); }}/>)}</div>}
-     <div><small>Pausar sozinho</small>{SONO.map(n => <Chip key={n} nome={n ? `${n} min` : 'Não'} marcado={sono === n} agir={() => setSono(n)}/>)}</div>
-     <div><small>Opções</small><Chip nome="Legendas" marcado={legendas} agir={mudarLegendas}/>{proximo && <Chip nome="Próximo automático" marcado={pref.autoProximo} agir={() => mudarPref({ autoProximo: !pref.autoProximo })}/>}{episodio && <Chip nome="Pular aberturas" marcado={pref.pularAbertura} agir={() => mudarPref({ pularAbertura: !pref.pularAbertura })}/>}{!sincronizacao && <Chip nome="Repetir" marcado={pref.repetir} agir={() => mudarPref({ repetir: !pref.repetir })}/>}</div>
-     {episodio?.admin && pronto && <div><small>Marcar em {tempo(agora)}</small>{([['aberturaInicio', 'Início da abertura'], ['aberturaFim', 'Fim da abertura'], ['creditos', 'Créditos']] as const).map(([campo, nome]) => <Chip key={campo} nome={marcas?.[campo] != null ? `${nome} · ${tempo(marcas[campo]!)}` : nome} marcado={marcas?.[campo] != null} agir={() => void marcar(campo)}/>)}{marcas && <Chip nome="Limpar" marcado={false} agir={() => void marcar(null)}/>}{marcas && episodio.lista.length > 1 && <Chip nome="Usar na temporada inteira" marcado={false} agir={() => void guardarMarcas(episodio.id, marcas, true)}/>}</div>}
+    {painel && painel !== 'episodios' && <div className="yp-painel yt-menu" ref={menu} role="group" aria-label="Ajustes do player">
+     {painel === 'menu' && <>{linha('qualidade', 'Qualidade', nomeQualidade)}{!sincronizacao && linha('velocidade', 'Velocidade', ritmo === 1 ? 'Normal' : `${ritmo}×`)}<Chave nome="Legendas" ligada={legendas} agir={mudarLegendas}/>{linha('mais', 'Mais', '')}</>}
+     {painel === 'qualidade' && <>{voltar('Qualidade')}{qualidades && qualidades.opcoes.length > 1 ? qualidades.opcoes.map(o => <Opcao key={o.id} nome={o.id === qualidades.atual && nitidez && o.nome.startsWith('Automática') ? `${o.nome} · ${nitidez}` : o.nome} marcada={o.id === qualidades.atual} agir={() => qualidades.escolher(o.id)}/>) : <Opcao nome={nitidez ? `Automática · ${nitidez}` : 'Automática'} marcada agir={() => setPainel(null)}/>}</>}
+     {painel === 'velocidade' && <>{voltar('Velocidade')}{VELOCIDADES.map(n => <Opcao key={n} nome={n === 1 ? 'Normal' : `${n}×`} marcada={ritmo === n} agir={() => { yt.definirRitmo(n); setRitmo(n); mudarPref({ velocidade: n }); }}/>)}</>}
+     {painel === 'mais' && <>{voltar('Mais')}{linha('sono', 'Pausar sozinho', sono ? `${sono} min` : 'Não')}{proximo && <Chave nome="Próximo episódio automático" ligada={pref.autoProximo} agir={() => mudarPref({ autoProximo: !pref.autoProximo })}/>}{episodio && <Chave nome="Pular aberturas sozinho" ligada={pref.pularAbertura} agir={() => mudarPref({ pularAbertura: !pref.pularAbertura })}/>}{!sincronizacao && <Chave nome="Repetir" ligada={pref.repetir} agir={() => mudarPref({ repetir: !pref.repetir })}/>}{episodio?.admin && pronto && linha('marcas', 'Marcar abertura', 'Admin')}</>}
+     {painel === 'sono' && <>{voltar('Pausar sozinho', 'mais')}{SONO.map(n => <Opcao key={n} nome={n ? `Em ${n} minutos` : 'Não pausar'} marcada={sono === n} agir={() => setSono(n)}/>)}</>}
+     {painel === 'marcas' && episodio && <>{voltar(`Marcar em ${tempo(agora)}`, 'mais')}{([['aberturaInicio', 'Início da abertura'], ['aberturaFim', 'Fim da abertura'], ['creditos', 'Início dos créditos']] as const).map(([campo, nome]) => <button key={campo} type="button" onClick={() => void marcar(campo)}><span>{nome}</span><small>{marcas?.[campo] != null ? tempo(marcas[campo]!) : '—'}</small></button>)}{marcas && <button type="button" onClick={() => void marcar(null)}><span>Limpar marcas</span></button>}{marcas && episodio.lista.length > 1 && <button type="button" className="yp-temporada" onClick={() => void guardarMarcas(episodio.id, marcas, true)}><span>Usar na temporada inteira</span></button>}</>}
     </div>}
     {painel === 'episodios' && episodio && <ol className="yt-episodios">{episodio.lista.map(e => <li key={e.id}><button type="button" aria-current={e.id === episodio.id || undefined} onClick={() => { if (e.id === episodio.id) setPainel(null); else { seguirPara(e.id); episodio.abrir(e.id); } }}>{e.poster ? <img src={e.poster} alt="" loading="lazy"/> : <span className="yp-semarte"><Play size={16}/></span>}<small>Episódio {e.numero}{e.visto ? ' · visto' : ''}</small><b>{e.titulo}</b></button></li>)}</ol>}
    </div>

@@ -16,6 +16,7 @@ import { obterConquista } from '@/lib/conquistas';
 import { abrirPlanos } from '@/lib/planos';
 import type { Marco } from '@/lib/categorias';
 import Celebracao from './celebracao';
+import BausJuntos from './baus-juntos';
 import Marcos, { EVENTO_PONTOS } from './marcos';
 import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel } from './emblema-nivel';
@@ -36,7 +37,7 @@ async function registrar(ids: string[], ler: boolean, celebrar = false) {
 /** O ícone diz de onde veio o aviso. */
 const ICONES: Record<string, [typeof Bell, string]> = { pagou: [Gem, '#4fd694'], falha: [TriangleAlert, '#e2566f'], 'plano-lembrete': [Gem, '#ffb45c'], episodio: [Clapperboard, '#5b9bff'], recado: [MessageSquareText, '#ff8fb8'], reacao: [Heart, '#ff6f91'], sala: [Tv, '#55d3c5'], playlist: [ListVideo, '#a98bff'], chat: [AtSign, '#5b9bff'], resposta: [Reply, '#7cc8ff'], comentario: [Reply, '#7cc8ff'], 'video-ok': [CircleCheck, '#4fd694'], desafio: [Trophy, '#ffc861'], apoio: [Gem, '#c08bff'], 'plano-fim': [Gem, '#ffb45c'], 'plano-acabou': [Gem, '#ff8a9b'], comunicado: [Megaphone, '#ffc861'], carta: [Gift, '#ff8fb8'] };
 function IconeAviso({ origem = '' }: { origem?: string }) { const [Icone, cor] = ICONES[origem] || [Bell, 'var(--accent)']; return <span style={{ color: cor, display: 'grid' }}><Icone size={20}/></span>; }
-type Cena = { evento: Notificacao; ids: string[]; antes?: number };
+type Cena = { evento: Notificacao; ids: string[]; antes?: number; todos?: Notificacao[] };
 const numero = (n: Notificacao) => Number(n.titulo.match(/\d+/)?.[0] || 0);
 const estagio = (n: Notificacao) => obterConquista(n.badgeId || '')?.estagio || 0;
 export default function Notificacoes(props: Props) {
@@ -91,14 +92,15 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  const pendentes = lista.filter(item => (item.tipo === 'nivel' || item.tipo === 'conquista') && item.celebradaEm === null && !vistas.has(item.id));
  const baus = pendentes.filter(item => item.tipo === 'conquista').length + (pendentes.some(item => item.tipo === 'nivel') ? 1 : 0);
  useEffect(() => {
-  // O baú só abre quando a pessoa toca no botão; depois disso, os seguintes vêm em sequência.
+  // O baú só abre quando a pessoa toca no botão. Havendo mais de um, abrem todos juntos.
   if (!chamou || !chave || pronto !== chave || cena || !pendentes.length || document.visibilityState !== 'visible' || document.fullscreenElement) return;
+  if (baus > 1) { const todos = pendentes; queueMicrotask(() => setCena(atual => atual || { evento: todos[0], ids: todos.map(p => p.id), todos })); return; }
   // Vários níveis de uma vez cabem em um baú só: sai o emblema antigo e entra o do nível mais alto.
   const niveis = pendentes.filter(item => item.tipo === 'nivel').sort((a, b) => numero(b) - numero(a));
   const proxima: Cena = niveis.length ? { evento: niveis[0], ids: niveis.map(n => n.id), antes: numero(niveis[niveis.length - 1]) - 1 } : { evento: [...pendentes].sort((a, b) => estagio(a) - estagio(b))[0], ids: [] };
   if (!proxima.ids.length) proxima.ids = [proxima.evento.id];
   queueMicrotask(() => setCena(atual => atual || proxima));
- }, [pendentes, cena, pronto, chave, chamou]);
+ }, [pendentes, baus, cena, pronto, chave, chamou]);
  useEffect(() => { if (chamou && !cena && !pendentes.length) queueMicrotask(() => setChamou(false)); }, [chamou, cena, pendentes]);
  useEffect(() => {
   if (!cena) { dialogo.current?.close(); return; }
@@ -157,7 +159,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   {!!pendentes.length && pronto === chave && !cena && !chamou && createPortal(<button type="button" className="bau-solto" onClick={() => setChamou(true)} aria-label={baus > 1 ? `Abrir ${baus} baús` : 'Abrir seu baú'}><i aria-hidden="true"/><img src="/emblemas/bau-mini.webp" alt="" width={76} height={62}/>{baus > 1 && <em>{baus}</em>}</button>, document.body)}
   <dialog ref={dialogo} className="notificacoes-celebracao" aria-labelledby="notificacoes-celebracao-titulo" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} onCancel={e => e.preventDefault()}
    onClose={() => { if (cena && !dialogo.current?.open) dialogo.current?.showModal(); }}>
-   {cena && <Celebracao key={cena.evento.id} usar evento={cena.evento} antes={cena.antes} restantes={baus - 1} fechar={() => guardar(cena.ids)} pular={() => guardar(pendentes.map(p => p.id))}/>}
+   {cena?.todos ? <BausJuntos eventos={cena.todos} guardar={() => guardar(cena.ids)}/> : cena && <Celebracao key={cena.evento.id} usar evento={cena.evento} antes={cena.antes} restantes={baus - 1} fechar={() => guardar(cena.ids)} pular={() => guardar(pendentes.map(p => p.id))}/>}
   </dialog>
  </div>;
 }

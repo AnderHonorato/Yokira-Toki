@@ -10,13 +10,13 @@ export function Explosao({ cor, absorve }: { cor: string; absorve: boolean }) {
  const tela = useRef<HTMLCanvasElement>(null);
  useEffect(() => {
   const c = tela.current, x = c?.getContext('2d'); if (!c || !x) return;
-  const px = Math.min(devicePixelRatio || 1, 2), L = c.clientWidth, U = L / 2; c.width = c.height = Math.round(L * px); x.scale(px, px); x.translate(U, U);
+  const px = Math.min(devicePixelRatio || 1, 1.25), L = c.clientWidth, U = L / 2; c.width = c.height = Math.round(L * px); x.scale(px, px); x.translate(U, U);
   let s = 7; const ale = (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * (s / 2147483647); };
   const inicio = absorve ? .88 : 0, ps: P[] = [];
-  if (absorve) for (let i = 0; i < 64; i++) ps.push({ t: ale(0, .5), vida: ale(.32, .5), tipo: 0, a: ale(0, 6.283), r: ale(.55, .98), v: -1, g: 0, giro: ale(.5, 1.1), fase: 0, tam: ale(1, 2.4), cor: i % 3 ? cor : '#ffffff' });
-  for (let i = 0; i < 84; i++) ps.push({ t: inicio + ale(0, .08), vida: ale(.6, 1.25), tipo: 0, a: ale(0, 6.283), r: ale(.12, .22), v: ale(.35, .95), g: ale(.02, .14), giro: 0, fase: 0, tam: ale(1, 2.8), cor: ['#ffffff', cor, cor, '#ffe2a0'][i % 4] });
-  for (let i = 0; i < 20; i++) ps.push({ t: inicio + ale(0, .1), vida: ale(.95, 1.6), tipo: 1, a: ale(0, 6.283), r: .16, v: ale(.4, .85), g: ale(.25, .45), giro: ale(-7, 7), fase: ale(0, 6), tam: ale(5, 11), cor });
-  for (let i = 0; i < 30; i++) ps.push({ t: inicio + ale(0, .22), vida: ale(1.9, 3), tipo: 2, a: ale(0, 6.283), r: .14, v: ale(.35, .8), g: ale(.12, .2), giro: ale(-2.4, 2.4), fase: ale(0, 6), tam: ale(6, 12), cor: ['#ffb7d5', '#ff8fc0', '#ffe0ee'][i % 3] });
+  if (absorve) for (let i = 0; i < 36; i++) ps.push({ t: ale(0, .5), vida: ale(.32, .5), tipo: 0, a: ale(0, 6.283), r: ale(.55, .98), v: -1, g: 0, giro: ale(.5, 1.1), fase: 0, tam: ale(1, 2.4), cor: i % 3 ? cor : '#ffffff' });
+  for (let i = 0; i < 46; i++) ps.push({ t: inicio + ale(0, .08), vida: ale(.6, 1.25), tipo: 0, a: ale(0, 6.283), r: ale(.12, .22), v: ale(.35, .95), g: ale(.02, .14), giro: 0, fase: 0, tam: ale(1, 2.8), cor: ['#ffffff', cor, cor, '#ffe2a0'][i % 4] });
+  for (let i = 0; i < 14; i++) ps.push({ t: inicio + ale(0, .1), vida: ale(.95, 1.6), tipo: 1, a: ale(0, 6.283), r: .16, v: ale(.4, .85), g: ale(.25, .45), giro: ale(-7, 7), fase: ale(0, 6), tam: ale(5, 11), cor });
+  for (let i = 0; i < 18; i++) ps.push({ t: inicio + ale(0, .22), vida: ale(1.9, 3), tipo: 2, a: ale(0, 6.283), r: .14, v: ale(.35, .8), g: ale(.12, .2), giro: ale(-2.4, 2.4), fase: ale(0, 6), tam: ale(6, 12), cor: ['#ffb7d5', '#ff8fc0', '#ffe0ee'][i % 3] });
   const flor = new Path2D('M0-1C.75-.7.8.25.12 1 .06.9-.06.9-.12 1-.8.25-.75-.7 0-1Z');
   let q = 0, t0 = 0;
   const quadro = (agora: number) => {

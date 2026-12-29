@@ -34,3 +34,7 @@ html[data-efeitos=suave] .vitrine-cenario *{animation:none!important}
 @keyframes cena-nuvem{to{transform:translateX(330%)}}
 @keyframes cena-petala{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:.95}85%{opacity:.8}100%{opacity:0;transform:translate(-150px,300px) rotate(560deg)}}
 @media(prefers-reduced-motion:reduce){.vitrine-podio li{animation:none}}
+
+/* Estante baixa: a pirâmide inteira cabe na tela junto com as abas. */
+.vitrine-destaques{height:220px;border-radius:30px 30px 30px 12px}.vitrine-podio .emblema-3d{--e-tam:80px!important}.vitrine-podio :is([data-lugar="2"],[data-lugar="3"]) .emblema-3d{--e-tam:104px!important}.vitrine-podio [data-lugar="1"] .emblema-3d{--e-tam:134px!important}.vitrine-podio li[data-lugar="1"]{padding-bottom:42px}.vitrine-podio :is(li[data-lugar="2"],li[data-lugar="3"]){padding-bottom:21px}[data-lugar="1"] .vitrine-base{height:46px}:is([data-lugar="2"],[data-lugar="3"]) .vitrine-base{height:25px}
+@media(max-width:600px){.vitrine-destaques{height:152px;border-radius:26px 26px 26px 10px}.vitrine-podio{padding-bottom:10px}.vitrine-podio .emblema-3d{--e-tam:56px!important}.vitrine-podio :is([data-lugar="2"],[data-lugar="3"]) .emblema-3d{--e-tam:72px!important}.vitrine-podio [data-lugar="1"] .emblema-3d{--e-tam:94px!important}.vitrine-podio li[data-lugar="1"]{padding-bottom:30px}.vitrine-podio :is(li[data-lugar="2"],li[data-lugar="3"]){padding-bottom:15px}[data-lugar="1"] .vitrine-base{height:34px}:is([data-lugar="2"],[data-lugar="3"]) .vitrine-base{height:19px}.cena-lua{width:150px}}

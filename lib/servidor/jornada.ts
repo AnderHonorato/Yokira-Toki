@@ -7,14 +7,14 @@ import { missoesProntas } from './eventos';
 import { registrarNivelAlcancado } from './notificacoes';
 import { requisito } from './personalizacao-perfil';
 import { loteAtomico, type Db } from './permissoes';
-import { ativoSocial, normalizarHandle } from './social-base';
+import { ativoSocial, lerHandle } from './social-base';
 import { ErroApi } from './validacao';
 
 const DIA = 86_400_000, HORA = 3_600_000;
 /** Dia no horário de Brasília, como em `presencas`. */
 const diaDe = (quando: number) => new Date(quando - 3 * HORA).toISOString().slice(0, 10);
 /** Dias seguidos até hoje; quem ainda não resgatou hoje mantém a sequência que terminou ontem. */
-async function sequenciaDe(db: Db, id: string, agora: number) {
+export async function sequenciaDe(db: Db, id: string, agora: number) {
  const linhas = await db.all<{ dia: string }>(sql`select alvo_id dia from primeira_vez where usuario_id=${id} and tipo='dia' order by alvo_id desc limit 400`);
  const dias = new Set(linhas.map(l => l.dia)), hoje = dias.has(diaDe(agora));
  let total = 0;
@@ -62,7 +62,7 @@ const lerAlbum: Leitura = async (db, visitante) => ({ cartas: await db.all(sql`s
  where usuario_id=${entrar(visitante).id} and modo='gacha' and json_valid(dados) group by 1 having tituloId is not null`) });
 /** Só entre amigos, e só quando a outra pessoa mostra as conquistas. */
 const compararEstante: Leitura = async (db, visitante, busca) => {
- const eu = entrar(visitante).id, handle = normalizarHandle(busca.get('handle'));
+ const eu = entrar(visitante).id, handle = lerHandle(busca.get('handle'));
  const [alvo] = await db.all<{ id: string; nome: string }>(sql`select u.id,case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end nome from perfis_sociais p join usuarios u on u.id=p.usuario_id
   where p.handle=${handle} and u.suspenso=0 and p.mostrar_conquistas=1 and u.id<>${eu}
   and exists(select 1 from amizades where estado='aceita' and usuario_a=min(${eu},u.id) and usuario_b=max(${eu},u.id))`);

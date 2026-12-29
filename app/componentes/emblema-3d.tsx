@@ -10,7 +10,7 @@ type Props = { arquivo: string; asas: boolean; tamanho: number; animado: boolean
  */
 export default function Emblema3D({ arquivo, asas, tamanho, animado, cor, brilho = .5, rotulo, classe = '', dados, children }: Props) {
  const { referencia, ativo } = useMovimentoVisivel<HTMLSpanElement>(animado), leve = tamanho < 64, base = `/emblemas/${arquivo}`;
- return <span ref={referencia} className={`emblema-3d ${classe}`} data-animado={ativo} data-leve={leve} {...dados}
+ return <span ref={referencia} className={`emblema-3d ${classe}`} data-animado={ativo} data-leve={leve} data-grande={tamanho >= 120} {...dados}
   style={{ '--e-cor': cor, '--e-tam': `${tamanho}px`, '--e-brilho': brilho } as CSSProperties} role={rotulo ? 'img' : undefined} aria-label={rotulo} aria-hidden={!rotulo || undefined}>
   {!leve && <span className="e3-aura"/>}
   {leve ? <img className="e3-camada" src={`${base}-p.webp`} alt="" width={tamanho} height={tamanho} loading="lazy" decoding="async"/> : <>

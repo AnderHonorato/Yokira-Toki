@@ -19,10 +19,16 @@ export const relacaoSql = (id: string): SQL => sql`case when u.id=${id} then 'pr
 export function pessoa(linha: PessoaSocial): PessoaSocial {
  return { id: linha.id, nome: nomeSeguro(linha.nome), handle: linha.handle, nivel: Number(linha.nivel), relacao: linha.relacao as RelacaoSocial };
 }
-export function normalizarHandle(valor: unknown) {
+/** Para abrir um perfil que já existe: só confere o formato. Um @ antigo continua valendo mesmo que hoje seja reservado. */
+export function lerHandle(valor: unknown) {
  const handle = texto(valor, 'Identificador @', 3, 25).replace(/^@/, '').toLowerCase();
- if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(handle) || handle === 'api' || nomeReservado(handle.replaceAll('_', ' ')) || nomeReservado(handle.replaceAll('_', '')))
-  throw new ErroApi('Use de 3 a 24 letras, números ou sublinhado no @.');
+ if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(handle)) throw new ErroApi('Use de 3 a 24 letras, números ou sublinhado no @.');
+ return handle;
+}
+/** Para escolher um @ novo: além do formato, barra os nomes da equipe. Quem já usa o seu continua com ele. */
+export function normalizarHandle(valor: unknown, meu = '') {
+ const handle = lerHandle(valor);
+ if (handle !== meu && (handle === 'api' || nomeReservado(handle.replaceAll('_', ' ')) || nomeReservado(handle.replaceAll('_', '')))) throw new ErroApi('Este @ é reservado para a equipe. Escolha outro.');
  return handle;
 }
 /** Backfill seguro para qualquer provedor: o identificador não deriva de emails. */
@@ -46,7 +52,8 @@ export async function sugestaoHandle(db: Db, base: string, usuarioId: string) {
 }
 export async function consultarHandle(db: Db, usuario: Usuario, valor: unknown) {
  await limitarSocial(db, usuario, 90);
- const handle = normalizarHandle(valor);
+ const [eu] = await db.all<{ handle: string }>(sql`select handle from perfis_sociais where usuario_id=${usuario.id}`);
+ const handle = normalizarHandle(valor, eu?.handle);
  const [ocupado] = await db.all(sql`select 1 from perfis_sociais where handle=${handle} and usuario_id<>${usuario.id}`);
  return { handle, disponivel: !ocupado, sugestao: ocupado ? await sugestaoHandle(db, handle, usuario.id) : handle };
 }

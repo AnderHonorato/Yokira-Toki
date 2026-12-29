@@ -13,6 +13,6 @@ export default function ProblemaVideo({ episodioId, servidor, logado, entrar }: 
   setOcupado(true);
   try { await requisicaoSocial(null, { acao: 'video-problema', episodioId, tipo, servidor }); avisarPortal('Valeu! A equipe já foi avisada.'); setAberto(false); } catch (e) { avisarPortal(mensagemErro(e)); } finally { setOcupado(false); }
  }
- return <div className="problema-video" data-aberto={aberto}><button type="button" aria-expanded={aberto} onClick={() => logado ? setAberto(!aberto) : entrar()}><TriangleAlert size={16}/>Vídeo com problema?</button>
-  {aberto && <div role="group" aria-label="O que houve?">{Object.entries(PROBLEMAS_VIDEO).map(([id, nome]) => <button key={id} type="button" disabled={ocupado} onClick={() => void avisar(id)}>{nome}</button>)}</div>}</div>;
+ return <div className="problema-video" data-aberto={aberto}><button type="button" aria-label="Vídeo com problema" aria-expanded={aberto} onClick={() => logado ? setAberto(!aberto) : entrar()}><TriangleAlert size={21}/><span>Problema</span></button>
+  {aberto && <div className="vidro" ref={e => e?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })} role="group" aria-label="O que houve?">{Object.entries(PROBLEMAS_VIDEO).map(([id, nome]) => <button key={id} type="button" disabled={ocupado} onClick={() => void avisar(id)}>{nome}</button>)}</div>}</div>;
 }

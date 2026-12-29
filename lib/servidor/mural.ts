@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
-import { normalizarHandle, semBloqueio } from './social-base';
+import { lerHandle, semBloqueio } from './social-base';
 import { acessoPerfil } from './perfis-ricos';
 import { obterAcervo } from './catalogo-administrativo';
 import { ErroApi, identificador } from './validacao';
@@ -10,7 +10,7 @@ import { contaReal } from './primeira-vez';
 import { compararGostos, type ItemGosto } from '../compatibilidade';
 import { REACOES, type FeedItem } from '../comunidade';
 
-async function acessivel(db: Db, eu: string, coluna: 'handle' | 'usuario_id', valor: string) {
+export async function acessivel(db: Db, eu: string, coluna: 'handle' | 'usuario_id', valor: string) {
  const [linha] = await db.all<{ id: string; handle: string; amigo: number }>(sql`select u.id,p.handle,exists(select 1 from amizades where estado='aceita'
   and usuario_a=min(${eu},u.id) and usuario_b=max(${eu},u.id)) amigo from perfis_sociais p join usuarios u on u.id=p.usuario_id
   where p.${sql.raw(coluna)}=${valor} and ${visivelPara(eu)} and (u.id=${eu} or ${acessoPerfil(eu, sql`u.id`)}) limit 1`);
@@ -18,7 +18,7 @@ async function acessivel(db: Db, eu: string, coluna: 'handle' | 'usuario_id', va
  return { ...linha, amigo: !!linha.amigo };
 }
 export const lerMural: Leitura = async (db, usuario, busca) => {
- const eu = usuario?.id || '', alvo = await acessivel(db, eu, 'handle', normalizarHandle(busca.get('handle')));
+ const eu = usuario?.id || '', alvo = await acessivel(db, eu, 'handle', lerHandle(busca.get('handle')));
  const antes = Number(busca.get('antes')) || 0;
  const [recados, reacoes, minha, favoritos, gostos] = await loteAtomico(db, [
   sql`select r.id,r.corpo,r.criado_em criadoEm,${autorSql} from recados r join usuarios u on u.id=r.autor_id where r.alvo_id=${alvo.id} and ${visivelPara(eu)} ${antes ? sql`and r.criado_em<${antes}` : sql``} order by r.criado_em desc limit 21`,

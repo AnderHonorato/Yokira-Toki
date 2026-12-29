@@ -23,6 +23,8 @@ type Episodio = {id:string;titulo:string;videoUrl:string;poster:string;numero:nu
 type Props = {anime?:{nome:string;sinopse:string};tituloId:string;episodioId:string;idioma:string;usuario:Record<string,unknown>|null;
  progresso:{tituloId:string;segundos:number}[];navegar:(pagina:string,parametros?:Record<string,string>)=>void};
 
+/** Duas linhas; um toque mostra o resto. */
+function Sinopse({texto}:{texto:string}){const [aberta,setAberta]=useState(false);return <button type="button" className="ep-sinopse" aria-expanded={aberta} onClick={()=>setAberta(!aberta)}><span>{texto}</span></button>;}
 export default function Reproducao({anime,tituloId,episodioId,idioma,usuario,progresso,navegar}:Props) {
  const [episodios,setEpisodios]=useState<Episodio[]>([]);
  const [posicoes,setPosicoes]=useState<Record<string,number>>({});
@@ -112,11 +114,10 @@ export default function Reproducao({anime,tituloId,episodioId,idioma,usuario,pro
   {!carregando&&!erro&&atual&&<>
    {audios.length>1&&<div className="ep-audio" role="group" aria-label="Áudio">{(['legendado','dublado'] as const).map(a=><button key={a} type="button" aria-pressed={audio===a} onClick={()=>trocarAudio(a)}>{a==='dublado'?'Dublado':'Legendado'}</button>)}</div>}
    {!escolhendo&&fontes.length>1&&<TrocarServidor fontes={fontes} atual={fonte.id} escolher={qualidades.escolher}/>}
-   <AcoesEpisodio key={'a'+episodioId} tituloId={tituloId} episodio={atual} anterior={episodios[indice-1]} proximo={proximo} visto={vistos.includes(episodioId)} faltam={!!usuario&&indice>0&&episodios.slice(0,indice+1).some(e=>!vistos.includes(e.id))} aoMudar={()=>setVersaoVisto(v=>v+1)} navegar={navegar}/>
+   <AcoesEpisodio key={'a'+episodioId} tituloId={tituloId} episodio={atual} anterior={episodios[indice-1]} proximo={proximo} visto={vistos.includes(episodioId)} faltam={!!usuario&&indice>0&&episodios.slice(0,indice+1).some(e=>!vistos.includes(e.id))} aoMudar={()=>setVersaoVisto(v=>v+1)} navegar={navegar} extra={<ProblemaVideo key={'p'+episodioId} episodioId={episodioId} servidor={Math.max(0,todas.findIndex(f=>f.id===fonte?.id))+1} logado={!!usuario} entrar={()=>navegar('perfil')}/>}/>
    {erroProgresso&&<p role="status">{erroProgresso}</p>}
-   {(atual.sinopse||anime?.sinopse)&&<p className="ep-sinopse">{atual.sinopse||anime!.sinopse}</p>}
+   {(atual.sinopse||anime?.sinopse)&&<Sinopse key={'s'+episodioId} texto={atual.sinopse||anime!.sinopse}/>}
    {!usuario&&<p className="ep-guardado">Seu ponto fica salvo neste aparelho. <button type="button" onClick={()=>navegar('perfil')}>Entre</button> para continuar em qualquer lugar.</p>}
-   <ProblemaVideo key={'p'+episodioId} episodioId={episodioId} servidor={Math.max(0,todas.findIndex(f=>f.id===fonte?.id))+1} logado={!!usuario} entrar={()=>navegar('perfil')}/>
    <Modulo area="comunidade" compacto><ComentariosEpisodio key={episodioId} episodioId={episodioId} usuarioId={String(usuario?.id||'')} moderador={['moderador','administrador'].includes(String(usuario?.papel))} versao={versaoVisto} navegar={navegar}/></Modulo>
   </>}
  </section>;
