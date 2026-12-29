@@ -11,18 +11,24 @@ import { enviarImagem } from '@/lib/enviar-video';
 import { reconhecerVideo } from '@/lib/links-video';
 import { QUALIDADES } from '@/lib/qualidades';
 import { idYoutube } from '@/lib/youtube';
+import { useEdicaoAberta } from '@/lib/edicao-aberta';
+import { usePendencia } from '@/lib/guarda-saida';
+import { EdicaoDupla } from '../admin/edicao-dupla';
+import Versoes from '../admin/versoes';
 import CapaDoVideo from './capa';
 import Legendas from './legendas';
 import { conhecerArquivo, itemDoArquivo, publicarMidia, type Item } from './itens';
 
 export type DadosFicha = Pick<Episodio, 'numero' | 'titulo' | 'sinopse' | 'duracao' | 'poster' | 'publicado' | 'estreiaEm' | 'arquivado' | 'temporadaId'> & { fontes: FonteEpisodio[] };
-type Props = { episodio: Episodio & { fontes?: FonteEpisodio[] }; filme: boolean; temporadas: Temporada[]; armazenamento: boolean | null; fechar: () => void; salvar: (d: DadosFicha) => Promise<void>; onOcupado: (sim: boolean) => void };
+type Props = { episodio: Episodio & { fontes?: FonteEpisodio[] }; filme: boolean; temporadas: Temporada[]; armazenamento: boolean | null; fechar: () => void; salvar: (d: DadosFicha, abertoEm?: number) => Promise<void>; aoVoltarVersao: () => void; onOcupado: (sim: boolean) => void };
 const local = (v: number | null) => v ? new Date(v - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
 const origem = (f: FonteEpisodio) => { const r = reconhecerVideo(f.url); return f.url.startsWith('/api/midia/') ? 'Arquivo enviado' : 'video' in r ? r.video.origem : 'Link'; };
 
-export default function Ficha({ episodio, filme, temporadas, armazenamento, fechar, salvar, onOcupado }: Props) {
+export default function Ficha({ episodio, filme, temporadas, armazenamento, fechar, salvar, aoVoltarVersao, onOcupado }: Props) {
  const [d, setD] = useState<DadosFicha>(() => ({ numero: episodio.numero, titulo: episodio.titulo, sinopse: episodio.sinopse, duracao: episodio.duracao, poster: episodio.poster, publicado: episodio.publicado, estreiaEm: episodio.estreiaEm, arquivado: episodio.arquivado, temporadaId: episodio.temporadaId, fontes: episodio.fontes || [] }));
  const [vendo, setVendo] = useState(d.fontes[0]?.id || ''), [link, setLink] = useState(''), [erro, setErro] = useState(''), [salvando, setSalvando] = useState(false), [envio, setEnvio] = useState<Item | null>(null), [capa, setCapa] = useState<{ url: string; arquivo: Blob } | null>(null);
+ const [inicial] = useState(d), edicao = useEdicaoAberta(`episodio:${episodio.id}`), semDuracao = (x: DadosFicha) => JSON.stringify({ ...x, duracao: 0 });
+ usePendencia(envio ? 'Um vídeo está sendo enviado e o envio será cancelado.' : !salvando && (!!capa || !!link.trim() || semDuracao(d) !== semDuracao(inicial)) && 'As mudanças neste vídeo não foram salvas.');
  const campo = useRef<HTMLInputElement>(null), parar = useRef<AbortController | null>(null); useEffect(() => () => parar.current?.abort(), []);
  const mudar = (m: Partial<DadosFicha>) => setD(a => ({ ...a, ...m })), mudarFonte = (id: string, m: Partial<FonteEpisodio>) => setD(a => ({ ...a, fontes: a.fontes.map(f => f.id === id ? { ...f, ...m } : f) }));
  const por = (f: Pick<FonteEpisodio, 'tipo' | 'url' | 'nome'>) => { const id = crypto.randomUUID(); setD(a => a.fontes.length >= 12 ? a : { ...a, fontes: [...a.fontes, { ...f, id, ordem: a.fontes.length + 1, ativo: true }] }); setVendo(id); };
@@ -38,12 +44,13 @@ export default function Ficha({ episodio, filme, temporadas, armazenamento, fech
  async function guardar(publicado: boolean) {
   if (salvando || envio) return; if (publicado && !d.fontes.length) { setErro('Adicione um vídeo antes de publicar.'); return; }
   setSalvando(true); setErro('');
-  try { const poster = capa ? await enviarImagem(capa.arquivo, new AbortController().signal) : d.poster; await salvar({ ...d, poster, publicado, titulo: d.titulo.trim() || (filme ? 'Filme' : `Episódio ${d.numero}`), fontes: d.fontes.map((f, i) => ({ ...f, ordem: i + 1 })) }); }
+  try { const poster = capa ? await enviarImagem(capa.arquivo, new AbortController().signal) : d.poster; await salvar({ ...d, poster, publicado, titulo: d.titulo.trim() || (filme ? 'Filme' : `Episódio ${d.numero}`), fontes: d.fontes.map((f, i) => ({ ...f, ordem: i + 1 })) }, edicao.base()); }
   catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível salvar.'); setSalvando(false); }
  }
  const fonte = d.fontes.find(f => f.id === vendo) || d.fontes[0], yt = idYoutube(fonte?.url), so = { opcoes: [], atual: '', escolher: () => {} };
  return <section className="vd-ficha" aria-label="Editar vídeo">
-  <header><button type="button" className="vd-icone" aria-label="Voltar aos vídeos" onClick={fechar}><ArrowLeft size={20}/></button><h3>{filme ? d.titulo : `${d.numero}. ${d.titulo}`}</h3><span className="vd-selo" data-tipo={d.publicado ? 'no-ar' : 'rascunho'}>{d.publicado ? 'No ar' : 'Rascunho'}</span></header>
+  <header><button type="button" className="vd-icone" aria-label="Voltar aos vídeos" onClick={fechar}><ArrowLeft size={20}/></button><h3>{filme ? d.titulo : `${d.numero}. ${d.titulo}`}</h3><span className="vd-selo" data-tipo={d.publicado ? 'no-ar' : 'rascunho'}>{d.publicado ? 'No ar' : 'Rascunho'}</span><Versoes tipo="episodio" id={episodio.id} disabled={salvando || !!envio} aoVoltar={aoVoltarVersao}/></header>
+  <EdicaoDupla nomes={edicao.outros}/>
   <div className="vd-duas">
    <div className="vd-previa">{!fonte ? <div className="vd-vazia">Sem vídeo ainda</div> : yt ? <PlayerYoutube key={fonte.id} id={yt} titulo={d.titulo} poster={capa?.url || d.poster} aoConhecer={v => { if (v.duracao) mudar({ duracao: Math.max(1, Math.min(600, Math.round(v.duracao / 60))) }); }}/> : fonte.tipo === 'direto' ? <Player key={fonte.id} url={fonte.url} titulo={d.titulo} poster={capa?.url || d.poster}/> : <PlayerExterno key={fonte.id} url={fonte.url} titulo={d.titulo} poster={capa?.url || d.poster} qualidades={so} aoAbrir={() => {}}/>}</div>
    <div className="vd-dados">

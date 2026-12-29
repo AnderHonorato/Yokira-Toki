@@ -69,7 +69,7 @@ export const SITE_PADRAO: SiteConfig = {
  ocultas: [], inicio: { ordem: ['capa', 'banner', 'semana', 'jogos', 'catalogo', 'colunas'], ocultos: [] },
  novidades: { ligada: true, versao: VERSAO_NOVIDADES, abas: ABAS_PADRAO },
  rodape: { texto: '', links: [] }, anuncios: { paginas: PAGINAS_COM_ANUNCIO, pedirAdblock: true, cliente: '', bloco: '', meio: '' },
- buscadores: { google: '', bing: '', contato: '' }, cadastro: { aberto: true }, manutencao: { ligada: false, mensagem: MANUTENCAO_PADRAO }, apoio: { pix: '', link: '', preco: '', yokiraPreco: '', yokiraLink: '', lojas: [] },
+ buscadores: { google: '', bing: '', contato: '' }, cadastro: { aberto: true }, manutencao: { ligada: false, mensagem: MANUTENCAO_PADRAO }, apoio: { pix: '', pixNome: '', pixCidade: '', link: '', preco: '', yokiraPreco: '', yokiraLink: '', lojas: [] },
  recursos: { chat: true, comentarios: true, clubes: true, salas: true, mural: true, jogos: true }, atualizadoEm: 0,
 };
 export const LIMITES = { nome: 24, descricao: 200, capaTitulo: 60, capaTexto: 140, capaBotao: 28, abas: 5, aba: 24, abaTitulo: 60, abaTexto: 320, rodape: 240, links: 6, rotulo: 30, url: 300, mensagem: 240 };
@@ -121,7 +121,7 @@ export function normalizarSite(valor: unknown): SiteConfig {
   rodape: { texto: frase(rodape.texto, LIMITES.rodape), links: (Array.isArray(rodape.links) ? rodape.links : []).map(objeto).map(l => ({ rotulo: frase(l.rotulo, LIMITES.rotulo), url: frase(l.url, LIMITES.url) })).filter(l => l.rotulo && linkSeguro(l.url)).slice(0, LIMITES.links) },
   anuncios: { paginas: deLista(an.paginas, PAGINAS_COM_ANUNCIO, p.anuncios.paginas), pedirAdblock: ligado(an.pedirAdblock, true), cliente: editorAdsense(an.cliente), bloco: numeroDoBloco(an.bloco), meio: numeroDoBloco(an.meio) },
   buscadores: { google: codigoDaTag(busc.google), bing: codigoDaTag(busc.bing), contato: emailValido(busc.contato) ? String(busc.contato).trim() : '' },
-  apoio: { pix: pixValido(ap.pix) ? String(ap.pix).trim() : '', link: linkSeguro(ap.link) ? String(ap.link) : '', preco: frase(ap.preco, 24), yokiraPreco: frase(ap.yokiraPreco, 24), yokiraLink: linkSeguro(ap.yokiraLink) ? String(ap.yokiraLink) : '', lojas: (Array.isArray(ap.lojas) ? ap.lojas : []).map(objeto).map(l => ({ nome: frase(l.nome, LIMITES.rotulo), url: frase(l.url, LIMITES.url) })).filter(lojaValida).slice(0, MAX_LOJAS) },
+  apoio: { pix: pixValido(ap.pix) ? String(ap.pix).trim() : '', pixNome: frase(ap.pixNome, 25), pixCidade: frase(ap.pixCidade, 15), link: linkSeguro(ap.link) ? String(ap.link) : '', preco: frase(ap.preco, 24), yokiraPreco: frase(ap.yokiraPreco, 24), yokiraLink: linkSeguro(ap.yokiraLink) ? String(ap.yokiraLink) : '', lojas: (Array.isArray(ap.lojas) ? ap.lojas : []).map(objeto).map(l => ({ nome: frase(l.nome, LIMITES.rotulo), url: frase(l.url, LIMITES.url) })).filter(lojaValida).slice(0, MAX_LOJAS) },
   cadastro: { aberto: ligado(objeto(v.cadastro).aberto, true) }, manutencao: { ligada: ligado(man.ligada, false), mensagem: frase(man.mensagem, LIMITES.mensagem) || p.manutencao.mensagem },
   recursos: Object.fromEntries((Object.keys(RECURSOS) as Recurso[]).map(r => [r, ligado(rec[r], true)])) as Record<Recurso, boolean>,
   atualizadoEm: Number.isSafeInteger(v.atualizadoEm) ? v.atualizadoEm as number : 0,

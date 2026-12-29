@@ -11,6 +11,8 @@ import type { Mensagem } from '@/lib/servidor/conversas';
 import { AvatarComunidade } from '../cartao-perfil';
 import { EmblemaNivel } from '../emblema-nivel';
 import type { PropsAdmin } from './tipos';
+import { AREAS, type AreaEquipe } from '@/lib/areas-equipe';
+import { lerReais } from './caixa';
 import './pessoas.css';
 
 export const PAPEIS: Record<string, string> = { membro: 'Membro', editor: 'Editor', moderador: 'Moderador', administrador: 'Administrador' };
@@ -18,6 +20,8 @@ export type AlvoAcao = { id: string; nome: string; papel: string; plano?: Plano 
 export type TipoAcao = 'advertir' | 'suspender' | 'silenciar' | 'nome' | 'papel' | 'apoio';
 /** A mesma regra do servidor, para não oferecer um botão que seria recusado. */
 export const podeSobre = (alvo: AlvoAcao, eu: { id: string }, administrador: boolean) => alvo.id !== eu.id && (administrador || alvo.papel === 'membro' || alvo.papel === 'editor');
+const PAPEIS_ESCOLHA: [string, string, string][] = [['membro', 'Membro', 'Usa o site, sem acesso à equipe.'], ['editor', 'Editor', 'Escreve editoriais na comunidade.'], ['editor-videos', 'Editor de vídeos', 'Mexe só em animes e vídeos. Não vê pessoas nem pagamentos.'], ['moderador', 'Moderador', 'Cuida das áreas marcadas abaixo.'], ['administrador', 'Administrador', 'Muda tudo, inclusive a equipe e o caixa.']];
+const TODAS = Object.keys(AREAS) as AreaEquipe[];
 const MOTIVOS = ['Ofensa a outra pessoa', 'Spoiler sem aviso', 'Propaganda ou spam', 'Conteúdo impróprio'];
 const PRAZOS: [number, string][] = [[1, '1 dia'], [3, '3 dias'], [7, '7 dias'], [30, '30 dias'], [0, 'Sem prazo']];
 const APOIOS: [number, string][] = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [365, '1 ano'], [0, 'Sem prazo'], [-1, 'Tirar plano']];
@@ -33,10 +37,12 @@ const JANELAS: Record<TipoAcao, { titulo: (nome: string) => string; Icone: Lucid
 /** Janela única das ações sobre uma pessoa. Usada na ficha e nas conversas. */
 export function JanelaAcao({ tipo, alvo, notificar, aoFechar, aoConcluir }: { tipo: TipoAcao; alvo: AlvoAcao; notificar: (m: string) => void; aoFechar: () => void; aoConcluir: () => void }) {
  const janela = useRef<HTMLDialogElement>(null), id = useId(), j = JANELAS[tipo];
- const [plano, setPlano] = useState<Plano>(alvo.plano || 'yokira'), [motivo, setMotivo] = useState(''), [prazo, setPrazo] = useState(tipo === 'silenciar' ? 60 : tipo === 'apoio' ? 30 : 3), [nome, setNome] = useState(alvo.nome), [papel, setPapel] = useState(alvo.papel);
+ const [plano, setPlano] = useState<Plano>(alvo.plano || 'yokira'), [motivo, setMotivo] = useState(''), [prazo, setPrazo] = useState(tipo === 'silenciar' ? 60 : tipo === 'apoio' ? 30 : 3), [nome, setNome] = useState(alvo.nome), [papel, setPapel] = useState(alvo.papel), [atual, setAtual] = useState<{ papel: string; areas: AreaEquipe[] }>({ papel: alvo.papel, areas: TODAS }), [areas, setAreas] = useState<AreaEquipe[]>(TODAS), [valor, setValor] = useState('');
  const [enviando, setEnviando] = useState(false), [erro, setErro] = useState('');
  useEffect(() => { const d = janela.current; if (d && !d.open) d.showModal(); }, []);
- const pronto = (!j.motivo || motivo.trim().length >= 3) && (tipo !== 'nome' || (nome.trim().length >= 2 && nome.trim() !== alvo.nome)) && (tipo !== 'papel' || papel !== alvo.papel);
+ useEffect(() => { if (tipo !== 'papel') return; const c = new AbortController(); void requisicaoSocial<{ papel: string; areas: AreaEquipe[] | null }>({ acao: 'equipe-pessoa', id: alvo.id }, undefined, c.signal).then(r => { const p = r.papel === 'editor' && r.areas?.includes('videos') ? 'editor-videos' : r.papel, a = r.areas && r.papel === 'moderador' ? r.areas : TODAS; setAtual({ papel: p, areas: a }); setPapel(p); setAreas(a); }).catch(() => {}); return () => c.abort(); }, [tipo, alvo.id]);
+ const mudouEquipe = papel !== atual.papel || (papel === 'moderador' && areas.join() !== atual.areas.join()), recebido = lerReais(valor);
+ const pronto = (!j.motivo || motivo.trim().length >= 3) && (tipo !== 'nome' || (nome.trim().length >= 2 && nome.trim() !== alvo.nome)) && (tipo !== 'papel' || (mudouEquipe && (papel !== 'moderador' || areas.length > 0))) && (tipo !== 'apoio' || !Number.isNaN(recebido));
  async function enviar(e: FormEvent) {
   e.preventDefault(); if (!pronto || enviando) return;
   if (tipo === 'papel' && papel === 'administrador' && !await confirmar({ titulo: `Tornar ${alvo.nome} administrador?`, texto: 'Vai poder mudar o site inteiro, a equipe e as contas.', acao: 'Promover', perigo: true, frase: 'PROMOVER' })) return;
@@ -44,7 +50,7 @@ export function JanelaAcao({ tipo, alvo, notificar, aoFechar, aoConcluir }: { ti
   setEnviando(true); setErro('');
   const base = { usuarioId: alvo.id, motivo: motivo.trim() };
   const dados = { advertir: { acao: 'pessoa-advertir', ...base }, suspender: { acao: 'suspender-usuario', suspenso: true, dias: prazo || null, ...base }, silenciar: { acao: 'chat-comando', comando: 'silenciar', alvoId: alvo.id, minutos: prazo },
-   apoio: { acao: 'pessoa-apoio', usuarioId: alvo.id, plano, dias: prazo < 0 ? null : prazo }, nome: { acao: 'editar-usuario', nome: nome.trim(), ...base }, papel: { acao: 'alterar-papel', papel, ...base } }[tipo];
+   apoio: { acao: 'pessoa-apoio', usuarioId: alvo.id, plano, dias: prazo < 0 ? null : prazo, valor: recebido }, nome: { acao: 'editar-usuario', nome: nome.trim(), ...base }, papel: { acao: 'equipe-definir', papel, areas, ...base } }[tipo];
   try { await requisicaoSocial(null, dados); notificar(j.feito); aoConcluir(); aoFechar(); }
   catch (f) { setErro(mensagemErro(f)); setEnviando(false); }
  }
@@ -53,7 +59,9 @@ export function JanelaAcao({ tipo, alvo, notificar, aoFechar, aoConcluir }: { ti
    <header><j.Icone size={22} aria-hidden="true"/><h2 id={id}>{j.titulo(alvo.nome)}</h2><button type="button" aria-label="Fechar" disabled={enviando} onClick={aoFechar}><X size={19}/></button></header>
    {tipo === 'apoio' && <div className="ps-opcoes" role="group" aria-label="Plano">{(['yokira', 'apoio'] as const).map(p => <button type="button" key={p} aria-pressed={plano === p} onClick={() => setPlano(p)}>{NOMES_PLANO[p]}</button>)}</div>}
    {(tipo === 'suspender' || tipo === 'silenciar' || tipo === 'apoio') && <div className="ps-opcoes" role="group" aria-label="Por quanto tempo">{(tipo === 'suspender' ? PRAZOS : tipo === 'apoio' ? APOIOS : SILENCIOS).map(([v, r]) => <button type="button" key={v} aria-pressed={prazo === v} onClick={() => setPrazo(v)}>{r}</button>)}</div>}
-   {tipo === 'papel' && <div className="ps-opcoes" role="group" aria-label="Papel">{Object.entries(PAPEIS).map(([v, r]) => <button type="button" key={v} aria-pressed={papel === v} onClick={() => setPapel(v)}>{r}</button>)}</div>}
+   {tipo === 'papel' && <><div className="ps-opcoes" role="group" aria-label="Papel">{PAPEIS_ESCOLHA.map(([v, r]) => <button type="button" key={v} aria-pressed={papel === v} onClick={() => setPapel(v)}>{r}</button>)}</div><p className="ps-dica">{PAPEIS_ESCOLHA.find(([v]) => v === papel)?.[2]}</p>
+    {papel === 'moderador' && <div className="ps-opcoes ps-areas" role="group" aria-label="Áreas">{TODAS.map(a => <button type="button" key={a} aria-pressed={areas.includes(a)} onClick={() => setAreas(l => TODAS.filter(x => x === a ? !l.includes(a) : l.includes(x)))}>{AREAS[a]}</button>)}</div>}</>}
+   {tipo === 'apoio' && prazo >= 0 && <label>Valor recebido (opcional)<input inputMode="decimal" value={valor} maxLength={14} placeholder="14,90" aria-invalid={Number.isNaN(recebido)} onChange={e => setValor(e.target.value)}/></label>}
    {tipo === 'nome' && <label>Nome novo<input value={nome} maxLength={60} autoFocus onChange={e => setNome(e.target.value)}/></label>}
    {j.motivo && <label>{j.motivo}<textarea value={motivo} rows={3} maxLength={500} onChange={e => setMotivo(e.target.value)}/></label>}
    {(tipo === 'advertir' || tipo === 'suspender') && <div className="ps-sugestoes" role="group" aria-label="Motivos prontos">{MOTIVOS.map(m => <button type="button" key={m} onClick={() => setMotivo(m)}>{m}</button>)}</div>}

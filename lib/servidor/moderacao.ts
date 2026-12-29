@@ -149,7 +149,7 @@ export async function moderar(db: Db, usuario: Usuario, p: Record<string, unknow
         const alvo = identificador(p.usuarioId);
         if (!papeis.includes(p.papel as typeof papeis[number])) throw new ErroApi('Papel inválido.');
         return executar(db, usuario, sql`update usuarios set papel=${String(p.papel)} where id=${alvo}
-            and ${equipeAtiva(usuario.id, true)} returning id`, acao, 'usuario', alvo, `${String(p.papel)}: ${motivo}`);
+            and ${equipeAtiva(usuario.id, true)} returning id`, acao, 'usuario', alvo, `${String(p.papel)}: ${motivo}`, [sql`delete from equipe_areas where usuario_id=${alvo} and ${equipeAtiva(usuario.id, true)}`]);
     }
     if (acao === 'moderar-conteudo') {
         const tipo = tipoAlvo(p.alvoTipo), alvo = identificador(p.alvoId), oculto = booleano(p.oculto);

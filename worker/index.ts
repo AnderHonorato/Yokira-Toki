@@ -4,6 +4,7 @@ import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { paginaPronta } from "./paginas-prontas";
 import { getDb } from "../db";
 import { avisarEpisodios } from "../lib/servidor/aparelho";
+import { limparTecnico } from "../lib/servidor/painel-equipe";
 
 /** Proteções do navegador em toda resposta: ninguém embute o site em outra página, e só o próprio Yōkira pode pedir a câmera. */
 const PROTECAO: Record<string, string> = {
@@ -50,6 +51,9 @@ const worker = {
   /** A cada 15 minutos: avisa no aparelho quem salvou um anime que ganhou episódio. */
   async scheduled(evento: ScheduledController) {
     await avisarEpisodios(getDb(), evento.scheduledTime, 15 * 60_000).catch(() => {});
+    const hora = new Date(evento.scheduledTime);
+    // Uma vez por dia, de madrugada: contadores e sobras que já não servem.
+    if (hora.getUTCHours() === 7 && hora.getUTCMinutes() < 15) await limparTecnico(getDb(), evento.scheduledTime).catch(() => {});
   },
 };
 

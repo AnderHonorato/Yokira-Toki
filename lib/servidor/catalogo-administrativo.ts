@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { catalogo, editoriais, type Anime, type Editorial } from '../catalogo';
-import { equipeAtiva, loteAtomico, type Db, type Usuario } from './permissoes';
+import { podeVideos, talvezVideos, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
 import { validarAlteracaoAcervo } from './validacao-acervo';
 
@@ -28,7 +28,7 @@ export async function obterAcervo(db: Db, incluirOcultos = false): Promise<{ cat
         editoriais: [...textos.values()].filter(item => incluirOcultos || !item.oculto) };
 }
 export async function salvarAcervo(db: Db, usuario: Usuario, payload: Record<string, unknown>) {
-    if (usuario.suspenso || usuario.papel !== 'administrador') throw new ErroApi('Somente administradores ativos podem editar o acervo.', 403);
+    if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode editar o acervo.', 403);
     const p = validarAlteracaoAcervo(payload);
     const atual = await obterAcervo(db, true);
     const base = p.tipo === 'titulo' ? atual.catalogo : atual.editoriais;
@@ -39,16 +39,16 @@ export async function salvarAcervo(db: Db, usuario: Usuario, payload: Record<str
     // A data de entrada é do servidor: vale a da criação, e editar não faz o anime voltar a ser novo.
     if (p.tipo === 'titulo') { const antes = atual.catalogo.find(item => item.id === p.alvoId)?.adicionadoEm; delete p.dados.adicionadoEm; if (!p.alvoId) p.dados.adicionadoEm = Date.now(); else if (antes) p.dados.adicionadoEm = antes; }
     const alterar = sql`insert into sobreposicoes_conteudo(tipo,alvo_id,dados,oculto)
-        select ${p.tipo},${id},${JSON.stringify(p.dados)},${p.oculto ? 1 : 0} where ${equipeAtiva(usuario.id, true)}
+        select ${p.tipo},${id},${JSON.stringify(p.dados)},${p.oculto ? 1 : 0} where ${podeVideos(usuario.id)}
         on conflict(tipo,alvo_id) do update set dados=excluded.dados,oculto=excluded.oculto returning alvo_id as id`;
     const auditar = sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em)
         select ${crypto.randomUUID()},${usuario.id},'salvar-acervo',${p.tipo},${id},${p.motivo},${Date.now()} where changes()>0`;
     const disponibilidade = sql`insert into catalogo_disponibilidade(titulo_id,oculto)
-        select ${id},${p.oculto ? 1 : 0} where ${equipeAtiva(usuario.id, true)}
+        select ${id},${p.oculto ? 1 : 0} where ${podeVideos(usuario.id)}
         on conflict(titulo_id) do update set oculto=excluded.oculto`;
     try {
         const [alterados] = await loteAtomico(db, p.tipo === 'titulo' ? [alterar, auditar, disponibilidade] : [alterar, auditar]);
-        if (!alterados.results.length) throw new ErroApi('Sua permissão de administrador não está mais ativa.', 403);
+        if (!alterados.results.length) throw new ErroApi('Sua permissão não está mais ativa.', 403);
         return { ok: true, id };
     } catch (erro) {
         let causa: unknown = erro;

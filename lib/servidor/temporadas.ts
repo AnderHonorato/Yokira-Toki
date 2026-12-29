@@ -1,6 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { obterAcervo } from './catalogo-administrativo';
-import { equipeAtiva, loteAtomico, type Db, type Usuario } from './permissoes';
+import { podeVideos, talvezVideos, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, identificador } from './validacao';
 import { validarEpisodio, validarTemporada } from './validacao-temporadas';
 import { enderecoMidia } from './validacao-acervo';
@@ -14,7 +14,7 @@ type EpisodioDb = { id: string; titulo_id: string; temporada_id: string | null; 
 const temporada = (p: TemporadaDb): Temporada => ({ id: p.id, tituloId: p.titulo_id, numero: p.numero, nome: p.nome, ordem: p.ordem, arquivado: !!p.arquivado });
 const episodio = (p: EpisodioDb): Episodio => ({ id: p.id, tituloId: p.titulo_id, temporadaId: p.temporada_id, numero: p.numero, titulo: p.titulo, sinopse: p.sinopse, duracao: p.duracao, videoUrl: p.video_url, poster: p.poster, publicado: !!p.publicado, estreiaEm: p.estreia_em, arquivado: !!p.arquivado });
 function exigirAdministrador(usuario: Usuario) {
-    if (usuario.suspenso || usuario.papel !== 'administrador') throw new ErroApi('Somente administradores ativos podem editar temporadas e vídeos.', 403);
+    if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode editar temporadas e vídeos.', 403);
 }
 async function tituloExistente(db: Db, tituloId: string, publico = false) {
     const acervo = await obterAcervo(db, true);
@@ -24,8 +24,8 @@ async function tituloExistente(db: Db, tituloId: string, publico = false) {
 }
 export async function obterTemporadasAdmin(db: Db, usuario: Usuario, valor: unknown) {
     exigirAdministrador(usuario);
-    const [autorizado] = await db.all<{ ativo: number }>(sql`select 1 as ativo where ${equipeAtiva(usuario.id, true)}`);
-    if (!autorizado) throw new ErroApi('Sua permissão de administrador não está mais ativa.', 403);
+    const [autorizado] = await db.all<{ ativo: number }>(sql`select 1 as ativo where ${podeVideos(usuario.id)}`);
+    if (!autorizado) throw new ErroApi('Sua permissão não está mais ativa.', 403);
     const tituloId = identificador(valor);
     await tituloExistente(db, tituloId);
     const [temporadas, episodios] = await Promise.all([
@@ -57,7 +57,7 @@ function auditoria(usuario: Usuario, acao: string, tipo: string, id: string, mot
 async function executar(db: Db, usuario: Usuario, comando: SQL, acao: string, tipo: string, id: string, motivo: string, consultas: SQL[] = []) {
     try {
         const [resultado] = await loteAtomico(db, [comando, auditoria(usuario, acao, tipo, id, motivo), ...consultas]);
-        if (!resultado.results?.length) throw new ErroApi('Sua permissão de administrador não está mais ativa ou o conteúdo mudou. Atualize a página.', 403);
+        if (!resultado.results?.length) throw new ErroApi('Sua permissão não está mais ativa ou o conteúdo mudou. Atualize a página.', 403);
         return { ok: true, id };
     } catch (erro) {
         let causa: unknown = erro;
@@ -79,7 +79,7 @@ export async function salvarTemporada(db: Db, usuario: Usuario, payload: Record<
     }
     const id = p.id || crypto.randomUUID(); const agora = Date.now();
     const comando = sql`insert into temporadas(id,titulo_id,numero,nome,ordem,arquivado,criado_em,atualizado_em)
-        select ${id},${p.tituloId},${p.numero},${p.nome},${p.ordem},${p.arquivado ? 1 : 0},${agora},${agora} where ${equipeAtiva(usuario.id, true)}
+        select ${id},${p.tituloId},${p.numero},${p.nome},${p.ordem},${p.arquivado ? 1 : 0},${agora},${agora} where ${podeVideos(usuario.id)}
         on conflict(id) do update set numero=excluded.numero,nome=excluded.nome,ordem=excluded.ordem,arquivado=excluded.arquivado,atualizado_em=excluded.atualizado_em
         where temporadas.titulo_id=excluded.titulo_id returning id`;
     return executar(db, usuario, comando, 'salvar-temporada', 'temporada', id, p.motivo);
@@ -103,7 +103,7 @@ export async function salvarEpisodio(db: Db, usuario: Usuario, payload: Record<s
     }
     const id = p.id || crypto.randomUUID(); const agora = Date.now();
     const comando = sql`insert into episodios(id,temporada_id,titulo_id,numero,titulo,sinopse,duracao,video_url,poster,publicado,estreia_em,arquivado,criado_em,atualizado_em)
-        select ${id},${p.temporadaId},${p.tituloId},${p.numero},${p.titulo},${p.sinopse},${p.duracao},${p.videoUrl},${p.poster},${p.publicado ? 1 : 0},${p.estreiaEm},${p.arquivado ? 1 : 0},${agora},${agora} where ${equipeAtiva(usuario.id, true)}
+        select ${id},${p.temporadaId},${p.tituloId},${p.numero},${p.titulo},${p.sinopse},${p.duracao},${p.videoUrl},${p.poster},${p.publicado ? 1 : 0},${p.estreiaEm},${p.arquivado ? 1 : 0},${agora},${agora} where ${podeVideos(usuario.id)}
         on conflict(id) do update set temporada_id=excluded.temporada_id,numero=excluded.numero,titulo=excluded.titulo,sinopse=excluded.sinopse,duracao=excluded.duracao,video_url=excluded.video_url,poster=excluded.poster,publicado=excluded.publicado,estreia_em=excluded.estreia_em,arquivado=excluded.arquivado,atualizado_em=excluded.atualizado_em
         where episodios.titulo_id=excluded.titulo_id returning id`;
     return executar(db, usuario, comando, 'salvar-episodio', 'episodio', id, p.motivo, consultasSalvarFontes(usuario.id, id, fontes));

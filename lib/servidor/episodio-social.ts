@@ -1,7 +1,7 @@
 import { EPISODIOS_POR_DIA, XP_EPISODIO } from '../jornada';
 import { registrarNivelAlcancado } from './notificacoes';
 import { sql } from 'drizzle-orm';
-import { exigirAtivo, loteAtomico, type Db, type Usuario } from './permissoes';
+import { exigirAtivo, loteAtomico, type Db, type Usuario, podeVideos, talvezVideos } from './permissoes';
 import { episodioSalaPublico } from './salas-base';
 import { ErroApi, identificador, inteiro } from './validacao';
 import { exigirVoz } from './chat-regras';
@@ -76,12 +76,12 @@ export const marcarVisto: Escrita = async (db, usuario, p) => {
 };
 export const salvarMarcas: Escrita = async (db, usuario, p) => {
  exigirAtivo(usuario);
- if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem marcar a abertura.', 403);
+ if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode marcar a abertura.', 403);
  const id = identificador(p.episodioId), ler = (v: unknown) => v === null ? null : inteiro(v, 'Tempo', 0, 86400);
  const inicio = ler(p.aberturaInicio), fim = ler(p.aberturaFim), creditos = ler(p.creditos);
  if ((inicio === null) !== (fim === null) || (inicio !== null && fim! <= inicio)) throw new ErroApi('O fim da abertura precisa vir depois do início.');
  const [r] = await loteAtomico(db, [sql`insert into marcas_episodio(episodio_id,abertura_inicio,abertura_fim,creditos)
-  select id,${inicio},${fim},${creditos} from episodios where ${p.temporada === true ? sql`arquivado=0 and titulo_id=(select titulo_id from episodios where id=${id}) and temporada_id is (select temporada_id from episodios where id=${id})` : sql`id=${id}`}
+  select id,${inicio},${fim},${creditos} from episodios where ${podeVideos(usuario.id)} and ${p.temporada === true ? sql`arquivado=0 and titulo_id=(select titulo_id from episodios where id=${id}) and temporada_id is (select temporada_id from episodios where id=${id})` : sql`id=${id}`}
   on conflict(episodio_id) do update set abertura_inicio=excluded.abertura_inicio,abertura_fim=excluded.abertura_fim,creditos=excluded.creditos returning episodio_id`]);
  return { ok: true, episodios: r.results?.length || 0 };
 };

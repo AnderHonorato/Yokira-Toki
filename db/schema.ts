@@ -14,3 +14,4 @@ export * from './esquema-administracao';
 export * from './esquema-eventos';
 export * from './esquema-melhorias';
 export * from './esquema-conversas';
+export * from './esquema-equipe';

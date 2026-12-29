@@ -15,10 +15,12 @@ import { obterAcervo, salvarAcervo } from '../../../lib/servidor/catalogo-admini
 import { paginaNotificacoes, verNotificacoes } from '../../../lib/servidor/notificacoes';
 import { obterTemporadasAdmin, obterEpisodiosPublicos, salvarTemporada, salvarEpisodio } from '../../../lib/servidor/temporadas';
 import { salvarProgressoEpisodio, obterProgressoEpisodio } from '../../../lib/servidor/progresso-episodios';
-import { exigirAtivo } from '../../../lib/servidor/permissoes';
+import { exigirAtivo, loteAtomico } from '../../../lib/servidor/permissoes';
+import { avisarAdministradores, lerAreas } from '../../../lib/servidor/equipe';
+import { salvarComVersao } from '../../../lib/servidor/versoes';
 import { acaoDaEquipe, escritasAbertas, escritasEquipe, exigirEquipe, exigirEscrita, leiturasAbertas, leiturasEquipe } from '../../../lib/servidor/acesso-equipe';
 import { obterAparencia, salvarAparencia } from '../../../lib/servidor/aparencia';
-import { areaDaAcao, codigoErro, erroCompleto } from '../../../lib/erros';
+import { areaDaAcao, codigoErro, erroCompleto, textoErro } from '../../../lib/erros';
 import { novoCaptcha, turnstileLigado } from '../../../lib/servidor/captcha';
 import { conferirLeitura, conferirSite } from '../../../lib/servidor/site';
 import { excluirConta } from '../../../lib/servidor/excluir-conta';
@@ -48,7 +50,7 @@ async function falha(erro: unknown, acao = '') {
     const detalhe = detalharErro(erro);
     console.error(codigoErro(area, 3), acao, detalhe, erro instanceof Error ? limparErro(erro.stack || '') : '');
     // Fica no painel da equipe; a pessoa só vê o texto amigável.
-    await registrarFalhaSite(getDb(), { codigo: codigoErro(area, 3), detalhe: `${acao}: ${detalhe}`.slice(0, 200) }).catch(() => {});
+    await registrarFalhaSite(getDb(), { codigo: codigoErro(area, 3), detalhe: `${acao}: ${detalhe}`.slice(0, 200) }).then(() => loteAtomico(getDb(), [avisarAdministradores(`falha:${codigoErro(area, 3)}:${new Date(Date.now() - 10_800_000).toISOString().slice(0, 10)}`, 'Falha no site', `${codigoErro(area, 3)}: ${textoErro(area, 3)}`, '/?p=admin')])).catch(() => {});
     return resposta({ erro: mensagem, error: mensagem, codigo: codigoErro(area, 3) }, 500);
 }
 export async function GET(request: Request) {
@@ -56,7 +58,7 @@ export async function GET(request: Request) {
         const url = new URL(request.url), acao = url.searchParams.get('acao') || 'estado';
         if (acaoDaEquipe(acao)) {
             const { db, usuario } = await contexto(request);
-            exigirEquipe(usuario, acao);
+            exigirEquipe(usuario, acao, await lerAreas(db, usuario));
             if (acao in leiturasEquipe) return resposta(await leiturasEquipe[acao](db, usuario, url.searchParams));
         }
         await conferirLeitura(getDb(), () => usuarioOpcional(request), acao);
@@ -101,7 +103,6 @@ export async function GET(request: Request) {
         if (acao === 'temporadas-admin') return resposta(await obterTemporadasAdmin(db, usuario, identificador(url.searchParams.get('tituloId'))));
         if (acao === 'acervo-admin') {
             exigirAtivo(usuario);
-            if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem editar o acervo.', 403);
             return resposta(await obterAcervo(db, true));
         }
         if (acao === 'resumo-admin') {
@@ -120,8 +121,8 @@ export async function GET(request: Request) {
         }
         if (acao === 'moderacao') return resposta(await listarModeracao(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'estado') {
-            const [pessoal, acervo, aparencia] = await Promise.all([estado(db, usuario), obterAcervo(db), obterAparencia(db)]);
-            return resposta({...pessoal, ...acervo, aparencia});
+            const [pessoal, acervo, aparencia, areas] = await Promise.all([estado(db, usuario), obterAcervo(db), obterAparencia(db), lerAreas(db, usuario)]);
+            return resposta({...pessoal, ...(areas ? { usuario: { ...pessoal.usuario, areas } } : {}), ...acervo, aparencia});
         }
         throw new ErroApi('Ação desconhecida.');
     }
@@ -143,7 +144,7 @@ async function escrever(request: Request, feita: { acao: string; autor: string }
         if (acao === 'registrar-falha') return resposta(await registrarFalhaSite(getDb(), payload));
         const { db, usuario } = await contexto(request);
         feita.acao = acao; feita.autor = usuario.id;
-        exigirEscrita(usuario, acao);
+        exigirEscrita(usuario, acao, acaoDaEquipe(acao) ? await lerAreas(db, usuario) : null);
         await conferirSite(db, usuario, acao, payload);
         const escrita = escritasEquipe[acao] || escritasAbertas[acao];
         if (escrita) return resposta(await escrita(db, usuario, payload));
@@ -163,9 +164,9 @@ async function escrever(request: Request, feita: { acao: string; autor: string }
         if (typeof payload.acao === 'string' && payload.acao.startsWith('sala-')) return resposta(await mutarSala(db, usuario, payload, new URL(request.url).origin));
         if (payload.acao === 'salvar-aparencia') return resposta(await salvarAparencia(db, usuario, payload));
         if (payload.acao === 'notificacoes-ver') return resposta(await verNotificacoes(db, usuario, payload));
-        if (payload.acao === 'salvar-acervo') return resposta(await salvarAcervo(db, usuario, payload));
+        if (payload.acao === 'salvar-acervo') return resposta(await salvarComVersao(db, usuario, payload.tipo === 'editorial' ? 'editorial' : 'titulo', payload, p => salvarAcervo(db, usuario, p)));
         if (payload.acao === 'salvar-temporada') return resposta(await salvarTemporada(db, usuario, payload));
-        if (payload.acao === 'salvar-episodio') return resposta(await salvarEpisodio(db, usuario, payload, new URL(request.url).origin));
+        if (payload.acao === 'salvar-episodio') return resposta(await salvarComVersao(db, usuario, 'episodio', payload, p => salvarEpisodio(db, usuario, p, new URL(request.url).origin)));
         if (payload.acao === 'progresso-episodio') return resposta(await salvarProgressoEpisodio(db, usuario, payload));
         return resposta(await mutar(db, usuario, payload));
     }

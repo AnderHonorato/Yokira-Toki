@@ -82,3 +82,5 @@
 @keyframes cv-abre{from{opacity:0;transform:translateX(24px)}}
 @keyframes cv-barra{from{opacity:0;transform:translateY(40px)}}
 @keyframes cv-achada{40%{box-shadow:0 0 0 9px color-mix(in srgb,var(--accent) 30%,transparent)}}
+
+.cv-editar{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:var(--dim);opacity:.75}@media(hover:hover){.cv-editar:hover{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--text);opacity:1}}

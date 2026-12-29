@@ -1,4 +1,5 @@
 'use client';
+import { usePendencia } from '@/lib/guarda-saida';
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { Check, FileVideo, Link2, Loader2, Scissors, Search, Trash2, UploadCloud, X } from 'lucide-react';
 import { Seletor } from '../seletor';
@@ -21,6 +22,7 @@ export default function AdicionarVideos({ filme, nome, proximo, usados, armazena
  const arquivos = useRef<HTMLInputElement>(null), parar = useRef<AbortController | null>(null), atuais = useRef(itens);
  useEffect(() => { atuais.current = itens; }, [itens]);
  useEffect(() => () => { parar.current?.abort(); atuais.current.forEach(i => { if (i.capa.startsWith('blob:')) URL.revokeObjectURL(i.capa); }); }, []);
+ usePendencia(ocupado ? 'Os vídeos ainda estão sendo enviados e o envio será cancelado.' : itens.some(i => i.fase !== 'salvo') && 'Os vídeos escolhidos ainda não foram salvos.');
  const mudar = (id: string, m: Partial<Item>) => setItens(l => l.map(i => i.id === id ? { ...i, ...m } : i));
  /** Usa o número do nome do arquivo quando está livre; senão, o próximo da fila. */
  const entrar = (novos: Item[]) => {

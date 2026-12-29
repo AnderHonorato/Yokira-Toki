@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Ban, Check, Flag, MessageCircleHeart, MessageSquareWarning, MicOff, Search, Trash2, Undo2, UserRound, X } from 'lucide-react';
+import { ArrowLeft, Ban, Check, Flag, MessageCircleHeart, PenLine, MessageSquareWarning, MicOff, Search, Trash2, Undo2, UserRound, X } from 'lucide-react';
 import type { Anime } from '@/lib/catalogo';
 import { haQuanto } from '@/lib/comunidade';
 import { confirmar } from '@/lib/confirmar';
@@ -10,6 +10,7 @@ import type { Mensagem } from '@/lib/servidor/conversas';
 import { AvatarComunidade } from '../cartao-perfil';
 import { JanelaAcao, PAPEIS, podeSobre, type TipoAcao } from './pessoas';
 import type { PropsAdmin } from './tipos';
+import { EditarMensagem } from './editar-mensagem';
 import './conversas.css';
 
 const LUGARES = [['', 'Tudo'], ['chat', 'Chat'], ['sala', 'Salas'], ['clube', 'Clubes'], ['episodio', 'Episódios'], ['mural', 'Murais'], ['forum', 'Fórum']];
@@ -90,7 +91,7 @@ export default function Conversas({ usuario, administrador, catalogo, notificar,
     {lista.proximo && !trocando && <button type="button" className="button button-subtle cv-mais" disabled={carregandoMais} onClick={() => void verMais()}>{carregandoMais ? 'Carregando…' : 'Ver mais antigas'}</button>}
    </div>
   </section>
-  {aberta ? <Janela key={chaveDe(aberta)} alvo={aberta} eu={usuario.id} catalogo={catalogo} marcadas={marcadas} mudancas={mudancas} ocupado={ocupado} aoMarcar={marcar} aoRestaurar={m => void restaurar(m)} aoVoltar={() => setAberta(null)} aoVerPessoa={id => abrir('usuarios', id)} notificar={notificar}/>
+  {aberta ? <Janela key={chaveDe(aberta)} alvo={aberta} eu={usuario.id} catalogo={catalogo} marcadas={marcadas} mudancas={mudancas} ocupado={ocupado} aoMarcar={marcar} aoRestaurar={m => void restaurar(m)} aoVoltar={() => setAberta(null)} aoVerPessoa={id => abrir('usuarios', id)} notificar={notificar} administrador={administrador}/>
    : <section className="cv-janela cv-convite" aria-hidden="true"><MessageCircleHeart size={54}/><p>Toque numa mensagem para ver a conversa inteira</p></section>}
   {escolhidas.length > 0 && <div className="cv-barra" role="toolbar" aria-label="Ações para as mensagens escolhidas">
    <button type="button" aria-label="Limpar seleção" onClick={() => setEscolhidas([])}><X size={18}/></button><b role="status">{escolhidas.length}<span className="sr-only"> escolhidas</span></b>
@@ -101,9 +102,9 @@ export default function Conversas({ usuario, administrador, catalogo, notificar,
   {janela && autor && <JanelaAcao tipo={janela} alvo={autor} notificar={notificar} aoFechar={() => setJanela(null)} aoConcluir={() => setEscolhidas([])}/>}
  </div>;
 }
-type PropsJanela = { alvo: Alvo; eu: string; catalogo: Anime[]; marcadas: Set<string>; mudancas: Mudancas; ocupado: boolean; aoMarcar: (m: Mensagem) => void; aoRestaurar: (m: Mensagem) => void; aoVoltar: () => void; aoVerPessoa: (id: string) => void; notificar: (m: string) => void };
-function Janela({ alvo, eu, catalogo, marcadas, mudancas, ocupado, aoMarcar, aoRestaurar, aoVoltar, aoVerPessoa, notificar }: PropsJanela) {
- const [fio, setFio] = useState<Fio | null>(null), [erro, setErro] = useState(''), [vez, setVez] = useState(0), [buscando, setBuscando] = useState(false);
+type PropsJanela = { alvo: Alvo; eu: string; catalogo: Anime[]; marcadas: Set<string>; mudancas: Mudancas; ocupado: boolean; aoMarcar: (m: Mensagem) => void; aoRestaurar: (m: Mensagem) => void; aoVoltar: () => void; aoVerPessoa: (id: string) => void; notificar: (m: string) => void; administrador: boolean };
+function Janela({ alvo, eu, catalogo, marcadas, mudancas, ocupado, aoMarcar, aoRestaurar, aoVoltar, aoVerPessoa, notificar, administrador }: PropsJanela) {
+ const [fio, setFio] = useState<Fio | null>(null), [erro, setErro] = useState(''), [vez, setVez] = useState(0), [buscando, setBuscando] = useState(false), [editando, setEditando] = useState<Mensagem | null>(null);
  const caixa = useRef<HTMLDivElement>(null), distancia = useRef<number | null>(null), posicionada = useRef(false), { lugar, id } = alvo;
  useEffect(() => {
   const c = new AbortController();
@@ -128,22 +129,23 @@ function Janela({ alvo, eu, catalogo, marcadas, mudancas, ocupado, aoMarcar, aoR
    setFio(f => f && { ...f, mensagens: sentido === 'antes' ? [...r.mensagens, ...f.mensagens] : [...f.mensagens, ...r.mensagens], [sentido]: r[sentido] });
   } catch (e) { notificar(mensagemErro(e)); } finally { setBuscando(false); }
  }
- const base = fio?.cabeca || fio?.mensagens[0], comum = { alvo: chaveDe(alvo), eu, marcadas, mudancas, ocupado, aoMarcar, aoRestaurar, aoVerPessoa };
+ const base = fio?.cabeca || fio?.mensagens[0], comum = { alvo: chaveDe(alvo), eu, marcadas, mudancas, ocupado, aoMarcar, aoRestaurar, aoVerPessoa, aoEditar: administrador ? setEditando : undefined };
  return <section className="cv-janela" aria-label="Conversa" aria-busy={!fio && !erro}>
   <header><button type="button" aria-label="Voltar para a lista" onClick={aoVoltar}><ArrowLeft size={19}/></button><h2>{base ? lugarDe(base, catalogo) : 'Conversa'}</h2></header>
   <div className="cv-fio" ref={caixa} tabIndex={-1}>
    {erro ? <div className="cv-vazio" role="alert"><p>{erro}</p><button type="button" className="button button-subtle" onClick={() => setVez(v => v + 1)}>Tentar de novo</button></div>
     : !fio ? Array.from({ length: 5 }, (_, i) => <i key={i} className="cv-fantasma cv-fantasma-balao"/>)
-    : <>{fio.cabeca && <ul><Balao m={fio.cabeca} novoDia primeira {...comum}/></ul>}
+     : <>{fio.cabeca && <ul><Balao m={fio.cabeca} novoDia primeira {...comum}/></ul>}
      {fio.antes && <button type="button" className="cv-crescer" disabled={buscando} onClick={() => void crescer('antes')}>Ver o que veio antes</button>}
      <ul>{fio.mensagens.map((m, i) => { const ant = fio.mensagens[i - 1], novoDia = !ant || dia(ant.criadoEm) !== dia(m.criadoEm); return <Balao key={chaveDe(m)} m={m} novoDia={novoDia} primeira={novoDia || ant.autor.id !== m.autor.id} {...comum}/>; })}</ul>
      {fio.cabeca && !fio.mensagens.length && <p className="cv-vazio">Ninguém respondeu ainda.</p>}
      {fio.depois && <button type="button" className="cv-crescer" disabled={buscando} onClick={() => void crescer('depois')}>Ver o que veio depois</button>}</>}
   </div>
+  {editando && <EditarMensagem mensagem={editando} aoFechar={() => setEditando(null)} aoSalvar={corpo => { const k = chaveDe(editando); setFio(f => f && { ...f, mensagens: f.mensagens.map(m => chaveDe(m) === k ? { ...m, corpo } : m) }); setEditando(null); notificar('Texto corrigido.'); }}/>}
  </section>;
 }
-type PropsBalao = { m: Mensagem; novoDia: boolean; primeira: boolean; alvo: string } & Pick<PropsJanela, 'eu' | 'marcadas' | 'mudancas' | 'ocupado' | 'aoMarcar' | 'aoRestaurar' | 'aoVerPessoa'>;
-function Balao({ m, novoDia, primeira, alvo, eu, marcadas, mudancas, ocupado, aoMarcar, aoRestaurar, aoVerPessoa }: PropsBalao) {
+type PropsBalao = { aoEditar?: (m: Mensagem) => void; m: Mensagem; novoDia: boolean; primeira: boolean; alvo: string } & Pick<PropsJanela, 'eu' | 'marcadas' | 'mudancas' | 'ocupado' | 'aoMarcar' | 'aoRestaurar' | 'aoVerPessoa'>;
+function Balao({ m, novoDia, primeira, alvo, eu, marcadas, mudancas, ocupado, aoMarcar, aoRestaurar, aoVerPessoa, aoEditar }: PropsBalao) {
  const k = chaveDe(m), apagada = estaApagada(m, mudancas), [semFoto, setSemFoto] = useState(false);
  return <>{novoDia && <li className="cv-dia"><span>{dia(m.criadoEm)}</span></li>}
   <li className="cv-msg" data-alvo={k === alvo} data-minha={m.autor.id === eu} data-primeira={primeira} data-apagada={apagada} data-cabeca={m.lugar === 'publicacao'}>
@@ -154,6 +156,7 @@ function Balao({ m, novoDia, primeira, alvo, eu, marcadas, mudancas, ocupado, ao
     {m.corpo && <span>{m.corpo}</span>}{m.imagemId && (semFoto ? <small>A foto não está mais disponível.</small> : <img src={'/api/comunidade/imagens/' + encodeURIComponent(m.imagemId)} alt={`Foto enviada por ${m.autor.nome}`} loading="lazy" onError={() => setSemFoto(true)}/>)}{m.convite && <span>Convite para uma sala</span>}
     <time dateTime={new Date(m.criadoEm).toISOString()}>{hora(m.criadoEm)}</time><i aria-hidden="true"><Check size={13}/></i></button>
     {m.denuncias.length > 0 && <p className="cv-motivos"><Flag size={13} aria-hidden="true"/>{m.denuncias.join(' · ')}</p>}
+    {aoEditar && !apagada && ['chat', 'sala'].includes(m.lugar) && <button type="button" className="cv-editar" aria-label={`Editar texto de ${m.autor.nome}`} title="Editar texto" onClick={() => aoEditar(m)}><PenLine size={15}/></button>}
     {apagada && <p className="cv-apagada">Apagada para todos{VOLTAM.has(m.lugar) && <button type="button" disabled={ocupado} onClick={() => aoRestaurar(m)}><Undo2 size={14}/>Trazer de volta</button>}</p>}
    </div></li></>;
 }

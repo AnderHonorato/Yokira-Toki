@@ -70,3 +70,6 @@ body:has(.vd-final) .chat-abrir{display:none}
 .vd-qualidades .seletor{flex:0 0 auto}.vd-leve{margin-top:12px}.vd-ver svg{vertical-align:-3px;margin-right:6px}.vd-mais .seletor{flex:0 1 190px;min-width:0}
 .vd-qualidades li:has(.seletor){flex-wrap:wrap;gap:4px 6px}.vd-qualidades li:has(.seletor) .vd-ver{flex:1 1 calc(100% - 150px);max-width:calc(100% - 140px)}.vd-qualidades li:has(.seletor) .seletor{order:2;flex:1 1 calc(50% - 6px);margin:0}span.vd-ver{display:flex;align-items:center}
 @media(max-width:640px){.vd-qualidades .seletor>button{padding-inline:10px 8px;font-size:13px}}
+
+.vd-agendar label{display:grid;gap:7px;color:var(--dim);font-size:13px}.vd-agendar h2{font-size:19px}.vd-agendar footer{display:flex;gap:9px}.vd-agendar footer .button{flex:1}
+.vd-agendar ol{display:grid;gap:2px;max-height:210px;margin:0;padding:0;overflow-y:auto;list-style:none}.vd-agendar li{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-top:1px solid var(--border);font-size:13.5px}.vd-agendar li span{color:var(--dim)}

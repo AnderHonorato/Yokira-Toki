@@ -1,5 +1,6 @@
 'use client';
 
+import {editaVideos} from '@/lib/areas-equipe';
 import { usePlayerExterno } from '@/lib/som';
 import { useEffect, useRef, useState } from 'react';
 import Player from './player';
@@ -76,7 +77,7 @@ export default function Reproducao({anime,tituloId,episodioId,idioma,usuario,pro
  usePlayerExterno(!!fonte&&!escolhendo&&incorporado===fonte.id);
  const indice=episodios.findIndex(item=>item.id===episodioId),proximo=indice>=0?episodios[indice+1]:undefined;
  const qualidades:EscolhaQualidade={opcoes:rotularQualidades(fontes),atual:fonte?.id||'',escolher:id=>{if(id===fonte?.id&&!escolhendo)return;const n=Math.max(0,fontes.findIndex(f=>f.id===id));setEscolha(id);setServidor(n);guardarFonte({servidor:n});setTrocou(id);setIncorporado(fontes.find(f=>f.id===id)?.tipo==='direto'?'':id);}};
- const contexto={id:episodioId,logado:!!usuario,admin:usuario?.papel==='administrador',abrir:(id:string)=>navegar('player',{id:tituloId,episodio:id}),aoVer:()=>setVersaoVisto(v=>v+1),lista:episodios.map(e=>({id:e.id,numero:e.numero,titulo:e.titulo,poster:e.poster,visto:vistos.includes(e.id)}))};
+ const contexto={id:episodioId,logado:!!usuario,admin:editaVideos(usuario as Parameters<typeof editaVideos>[0]),abrir:(id:string)=>navegar('player',{id:tituloId,episodio:id}),aoVer:()=>setVersaoVisto(v=>v+1),lista:episodios.map(e=>({id:e.id,numero:e.numero,titulo:e.titulo,poster:e.poster,visto:vistos.includes(e.id)}))};
  async function salvar(segundos:number){
   posicoesLocais.current.add(chavePosicao);
   setPosicoes(anteriores=>({...anteriores,[chavePosicao]:segundos}));

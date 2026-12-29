@@ -7,6 +7,8 @@ import { requisicaoSocial } from '@/lib/social-cliente';
 import { BordaCapa } from './borda-capa';
 import BotaoCopiar from './botao-copiar';
 import { SeloApoiador } from './selo-apoiador';
+import { centavosDoPreco, pixCopiaECola } from '@/lib/pix';
+import { reaisDe } from '@/lib/reais';
 import { EVENTO_PLANOS, NOMES_PLANO, type MeuPlano, type Pagamento, type Plano } from '@/lib/planos';
 import { AvatarComunidade } from './cartao-perfil';
 import { ContadorPlano } from './contador-plano';
@@ -43,6 +45,7 @@ export function Apoiar({ apoio, nome, usuario }: { apoio?: Apoio; nome: string; 
  const acabou = useCallback(() => { setMeu(m => m && { ...m, ativo: false, plano: null }); window.dispatchEvent(new Event('yokira:plano-acabou')); }, []);
  async function avisar() { setOcupado(true); setErro(''); try { await requisicaoSocial(null, { acao: 'apoio-avisar', plano }); setMeu(m => m && { ...m, avisou: true, pagamento: { plano, estado: 'enviado', criadoEm: Date.now(), conferindoEm: null, resolvidoEm: null } }); } catch (e) { setErro(mensagemErro(e)); } finally { setOcupado(false); } }
  const pode = !!(apoio?.pix || apoio?.link || apoio?.yokiraLink), yokira = plano === 'yokira', link = yokira ? apoio?.yokiraLink : apoio?.link, preco = yokira ? apoio?.yokiraPreco : apoio?.preco, este = meu?.ativo && meu.plano === plano;
+ const valorPix = centavosDoPreco(preco || '');
  return <>{pode && <button type="button" className="apoiar" onClick={() => setAberto(true)}><HeartHandshake size={17} aria-hidden="true"/>Planos</button>}
   {aberto && <dialog ref={janela} className="apoio-janela" data-plano={plano} aria-labelledby="apoio-titulo" onClose={() => setAberto(false)} onClick={e => { if (e.target === e.currentTarget) janela.current?.close(); }}><div>
    <button type="button" className="apoio-fechar" aria-label="Fechar" onClick={() => janela.current?.close()}><X size={19}/></button>
@@ -54,7 +57,8 @@ export function Apoiar({ apoio, nome, usuario }: { apoio?: Apoio; nome: string; 
    {este && <div className="apoio-prazo">{meu.ate ? <><small>Seu plano termina em</small><ContadorPlano key={meu.ate} ate={meu.ate} servidorEm={meu.servidorEm} recebidoEm={meu.recebidoEm} aoAcabar={acabou}/></> : <b>Seu plano não tem prazo. Obrigado!</b>}</div>}
    {este && meu.depois !== 0 && <p>Depois dele, {meu.depois < 0 ? 'o Apoiador continua sem prazo' : `seus ${Math.ceil(meu.depois / 86_400_000)} dias de Apoiador começam sozinhos`}.</p>}
    {meu?.ativo && !este && <p>{yokira ? 'Seus dias de Apoiador ficam guardados para depois do Yokira.' : 'Os dias de Apoiador começam quando o Yokira terminar.'}</p>}
-   {apoio?.pix && <div className="apoio-pix"><span><small>Chave Pix</small><b>{apoio.pix}</b></span><BotaoCopiar texto={apoio.pix}/></div>}
+   {apoio?.pix && (meu?.codigos ? <div className="apoio-pix"><span><small>Pix copia e cola{valorPix > 0 && ` · ${reaisDe(valorPix)}`}</small><b>Pedido {meu.codigos[plano]}</b></span><BotaoCopiar texto={pixCopiaECola({ chave: apoio.pix, nome: apoio.pixNome || nome, cidade: apoio.pixCidade || 'BRASIL', centavos: valorPix, codigo: meu.codigos[plano] })}/></div>
+    : <div className="apoio-pix"><span><small>Chave Pix</small><b>{apoio.pix}</b></span><BotaoCopiar texto={apoio.pix}/></div>)}
    {link && <a className="button button-primary" href={link} target="_blank" rel="noopener noreferrer">{este ? 'Renovar' : 'Assinar'}<ExternalLink size={15} aria-hidden="true"/></a>}
    {!pode ? !este && <p>Em breve.</p> : !logado ? <p>Entre na sua conta para receber.</p> : meu?.avisou ? <p className="apoio-ok">A equipe confere e avisa no sino.</p> : meu && <button type="button" className="button button-subtle" disabled={ocupado} onClick={() => void avisar()}>{este ? 'Já renovei' : 'Já paguei'}</button>}
    {meu?.pagamento && (meu.pagamento.estado !== 'ativado' || (meu.pagamento.resolvidoEm || 0) > meu.servidorEm - 3 * 86_400_000) && <Acompanhar p={meu.pagamento}/>}

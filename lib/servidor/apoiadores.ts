@@ -4,6 +4,8 @@ import { visualPerfilPadrao } from '../personalizacao-perfil';
 import { avisar, entrar, preparar, type Escrita, type Leitura } from './comunidade-base';
 import { podeAgir } from './moderacao';
 import { equipeAtiva, loteAtomico, type Db } from './permissoes';
+import { avisarAdministradores } from './equipe';
+import { codigoPedido } from '../pix';
 import { ErroApi, identificador, inteiro } from './validacao';
 
 const DIA = 86_400_000;
@@ -40,7 +42,8 @@ const meu: Leitura = async (db, usuario) => {
  const id = entrar(usuario).id, agora = Date.now(), l = await lerLinha(db, id), vale = agoraVale(l, agora), fim = l?.ate ? l.ate + l.depois : 0;
  const [p] = await db.all<{ plano: Plano; estado: EstadoPagamento; criadoEm: number; conferindoEm: number | null; resolvidoEm: number | null }>(sql`select plano,estado,criado_em criadoEm,conferindo_em conferindoEm,resolvido_em resolvidoEm
   from pagamentos where usuario_id=${id} and (resolvido_em is null or resolvido_em>${agora - RENOVAR}) order by criado_em desc limit 1`);
- return { ativo: !!vale, plano: vale?.plano || null, desde: l?.desde || 0, ate: vale?.ate || 0, depois: vale?.depois || 0, acabouEm: !vale && fim > agora - RENOVAR ? fim : 0, avisou: !!l?.avisouEm, servidorEm: agora,
+ const [codigoYokira, codigoApoio] = await Promise.all([codigoPedido(id, 'yokira'), codigoPedido(id, 'apoio')]);
+ return { codigos: { yokira: codigoYokira, apoio: codigoApoio }, ativo: !!vale, plano: vale?.plano || null, desde: l?.desde || 0, ate: vale?.ate || 0, depois: vale?.depois || 0, acabouEm: !vale && fim > agora - RENOVAR ? fim : 0, avisou: !!l?.avisouEm, servidorEm: agora,
   pagamento: p || (l?.avisouEm ? { plano: l.plano, estado: 'enviado', criadoEm: l.avisouEm, conferindoEm: null, resolvidoEm: null } : null) };
 };
 const ABERTO = sql`estado in ('enviado','conferindo')`;
@@ -55,13 +58,15 @@ const avisei: Escrita = async (db, usuario, p) => {
   sql`insert into apoiadores(usuario_id,avisou_em,avisou_plano) values(${usuario.id},${agora},${plano}) on conflict(usuario_id) do update set avisou_em=excluded.avisou_em,avisou_plano=excluded.avisou_plano`,
   sql`update pagamentos set plano=${plano} where usuario_id=${usuario.id} and ${ABERTO}`,
   sql`insert into pagamentos(id,usuario_id,plano,estado,criado_em) select ${crypto.randomUUID()},${usuario.id},${plano},'enviado',${agora} where not exists(select 1 from pagamentos where usuario_id=${usuario.id} and ${ABERTO})`,
+  // Um aviso por dia para cada pessoa: insistir no botão não enche o sino.
+  avisarAdministradores(`pagou:${usuario.id}:${new Date(agora - 10_800_000).toISOString().slice(0, 10)}`, 'Pagamento esperando', `diz que pagou o plano ${NOMES_PLANO[plano]}.`, '/?p=admin&s=caixa', usuario.id),
  ]);
  return { ok: true };
 };
 /** `dias`: 0 é sem prazo e null tira o plano. No mesmo plano os dias somam. Entre planos nada se perde: o Yokira vale primeiro e os dias de Apoiador ficam guardados para depois dele. */
 const definir: Escrita = async (db, usuario, p) => {
  await preparar(db, usuario);
- const alvo = identificador(p.usuarioId), agora = Date.now(), dias = p.dias === null ? null : inteiro(p.dias, 'Prazo', 0, 3660), plano = planoValido(p.plano ?? 'apoio'), nome = NOMES_PLANO[plano];
+ const alvo = identificador(p.usuarioId), agora = Date.now(), dias = p.dias === null ? null : inteiro(p.dias, 'Prazo', 0, 3660), plano = planoValido(p.plano ?? 'apoio'), nome = NOMES_PLANO[plano], valor = p.valor === undefined || p.valor === null ? null : inteiro(p.valor, 'Valor recebido', 0, 10_000_000);
  // Diferente das punições, aqui o administrador também pode agir sobre a própria conta.
  const pode = sql`${equipeAtiva(usuario.id, true)} and exists(select 1 from usuarios where id=${alvo}) and (${alvo}=${usuario.id} or ${podeAgir(usuario.id, alvo)})`;
  const registro = sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em) select ${crypto.randomUUID()},${usuario.id},'apoiador','usuario',${alvo},${dias === null ? 'Plano encerrado.' : dias ? `Plano ${nome} ativado por ${dias} dias.` : `Plano ${nome} ativado sem prazo.`},${agora} where changes()>0`;
@@ -84,7 +89,7 @@ const definir: Escrita = async (db, usuario, p) => {
   avisar(alvo, `apoio:${agora}`, guarda ? 'Seus dias de Apoiador estão guardados' : plano === 'yokira' ? 'Seu plano Yokira está ativo!' : 'Obrigado por apoiar!', guarda ? 'Eles começam quando o seu plano Yokira terminar.' : plano === 'yokira' ? 'Sua moldura, seu cartão, seu nome e seu chat acabaram de mudar.' : 'Seu perfil ganhou borda, moldura, tema e selo exclusivos, e o site ficou sem anúncios para você.', '/?p=perfil', null, sql`changes()>0`),
   sql`insert into pagamentos(id,usuario_id,plano,estado,criado_em) select ${crypto.randomUUID()},${alvo},${plano},'enviado',${agora} where exists(select 1 from apoiadores where usuario_id=${alvo} and autor_id=${usuario.id} and ate=${novo.ate} and depois=${novo.depois})
    and not exists(select 1 from pagamentos where usuario_id=${alvo} and ${ABERTO})`,
-  sql`update pagamentos set estado='ativado',plano=${plano},dias=${dias},autor_id=${usuario.id},resolvido_em=${agora} where usuario_id=${alvo} and ${ABERTO} and exists(select 1 from apoiadores where usuario_id=${alvo} and autor_id=${usuario.id} and ate=${novo.ate} and depois=${novo.depois})`,
+  sql`update pagamentos set estado='ativado',valor=${valor},plano=${plano},dias=${dias},autor_id=${usuario.id},resolvido_em=${agora} where usuario_id=${alvo} and ${ABERTO} and exists(select 1 from apoiadores where usuario_id=${alvo} and autor_id=${usuario.id} and ate=${novo.ate} and depois=${novo.depois})`,
  ]);
  if (!resultados[dias === null ? 0 : vestir.length].results?.length) throw new ErroApi(dias === null ? 'Essa pessoa não tem plano para tirar.' : 'Você não pode fazer isso com esta pessoa.', dias === null ? 409 : 403);
  return { ok: true };

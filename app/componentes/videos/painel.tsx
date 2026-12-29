@@ -4,8 +4,11 @@ import { Check, ChevronRight, Film, Pencil, Plus, Search } from 'lucide-react';
 import type { Episodio, Temporada } from '../../../lib/servidor/temporadas';
 import type { FonteEpisodio } from '../../../lib/servidor/fontes-episodio';
 import { confirmar } from '@/lib/confirmar';
+import { salvarSemAtropelar } from '@/lib/edicao-aberta';
+import { confirmarSaida } from '@/lib/guarda-saida';
 import { rotularQualidades } from '@/lib/qualidades';
 import AdicionarVideos, { type Pronto } from './adicionar';
+import Agendar from './agendar';
 import Ficha, { type DadosFicha } from './ficha';
 import { acaoAcervo, minutos } from './itens';
 import './videos.css';
@@ -17,7 +20,7 @@ type Props = { tituloId: string; nome: string; tipo: 'Série' | 'Filme'; duracao
 export default function PainelVideos({ tituloId, nome, tipo, duracao, oculto, bloqueado = false, notificar, onOcupado, aoMostrar }: Props) {
  const filme = tipo === 'Filme';
  const [acervo, setAcervo] = useState<Acervo | null>(null), [erro, setErro] = useState(''), [versao, setVersao] = useState(0), [agora, setAgora] = useState(0), [armazenamento, setArmazenamento] = useState<boolean | null>(null);
- const [temporadaId, setTemporadaId] = useState(''), [modo, setModo] = useState<'lista' | 'adicionar'>('lista'), [fichaId, setFichaId] = useState(''), [marcados, setMarcados] = useState<string[]>([]), [ocupado, setOcupado] = useState(false), [busca, setBusca] = useState('');
+ const [temporadaId, setTemporadaId] = useState(''), [modo, setModo] = useState<'lista' | 'adicionar'>('lista'), [fichaId, setFichaId] = useState(''), [marcados, setMarcados] = useState<string[]>([]), [agendando, setAgendando] = useState(false), [ocupado, setOcupado] = useState(false), [busca, setBusca] = useState('');
  const [nomeTemporada, setNomeTemporada] = useState<{ id?: string; nome: string; numero: number; arquivado: boolean } | null>(null), topo = useRef<HTMLDivElement>(null);
  useEffect(() => {
   const c = new AbortController();
@@ -28,7 +31,7 @@ export default function PainelVideos({ tituloId, nome, tipo, duracao, oculto, bl
  const temporadas = acervo?.temporadas || [], atual = temporadas.find(t => t.id === temporadaId), episodios = (acervo?.episodios || []).filter(e => filme ? e.temporadaId === null : e.temporadaId === temporadaId).sort((a, b) => a.numero - b.numero);
  const visiveis = busca.trim() ? episodios.filter(e => `${e.numero} ${e.titulo}`.toLowerCase().includes(busca.trim().toLowerCase())) : episodios, preso = bloqueado || ocupado, ficha = episodios.find(e => e.id === fichaId);
  const ocupar = (sim: boolean) => { setOcupado(sim); onOcupado(sim); }, recarregar = () => setVersao(v => v + 1), subir = () => requestAnimationFrame(() => topo.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
- const gravar = (e: Partial<Ep>, d: DadosFicha, motivo: string) => acaoAcervo({ acao: 'salvar-episodio', ...(e.id ? { id: e.id } : {}), tituloId, ...d, temporadaId: filme ? null : d.temporadaId, numero: filme ? 1 : d.numero, motivo });
+ const gravar = (e: Partial<Ep>, d: DadosFicha, motivo: string, abertoEm?: number) => salvarSemAtropelar<{ id: string }>({ acao: 'salvar-episodio', ...(abertoEm ? { abertoEm } : {}), ...(e.id ? { id: e.id } : {}), tituloId, ...d, temporadaId: filme ? null : d.temporadaId, numero: filme ? 1 : d.numero, motivo });
  const novaTemporada = useRef<Promise<string> | null>(null);
  async function destino() {
   if (filme) return null; if (temporadaId) return temporadaId;
@@ -53,7 +56,7 @@ export default function PainelVideos({ tituloId, nome, tipo, duracao, oculto, bl
  }
  const estado = (e: Ep) => e.arquivado ? ['Arquivado', 'arquivado'] : !e.publicado ? ['Rascunho', 'rascunho'] : e.estreiaEm && e.estreiaEm > agora ? ['Agendado', 'agendado'] : ['No ar', 'no-ar'];
  if (!acervo) return <div className="vd" aria-busy={!erro}>{erro ? <p className="vd-erro" role="alert">{erro} <button type="button" className="button button-subtle" onClick={recarregar}>Tentar de novo</button></p> : <p role="status" className="vd-carregando">Carregando vídeos…</p>}</div>;
- if (ficha) return <div className="vd" ref={topo}><Ficha key={ficha.id} episodio={ficha} filme={filme} temporadas={temporadas} armazenamento={armazenamento} onOcupado={ocupar} fechar={() => setFichaId('')} salvar={async d => { await gravar(ficha, d, 'Vídeo editado'); notificar(d.publicado ? 'Vídeo salvo e no ar.' : 'Rascunho salvo.'); setFichaId(''); recarregar(); }}/></div>;
+ if (ficha) return <div className="vd" ref={topo}><Ficha key={ficha.id} episodio={ficha} filme={filme} temporadas={temporadas} armazenamento={armazenamento} onOcupado={ocupar} fechar={() => void confirmarSaida().then(ok => { if (ok) setFichaId(''); })} aoVoltarVersao={() => { setFichaId(''); recarregar(); notificar('Versão de volta!'); }} salvar={async (d, abertoEm) => { await gravar(ficha, d, 'Vídeo editado', abertoEm); notificar(d.publicado ? 'Vídeo salvo e no ar.' : 'Rascunho salvo.'); setFichaId(''); recarregar(); }}/></div>;
  return <div className="vd" ref={topo}>
   {oculto && <p className="vd-aviso" role="status"><span><b>Este título está escondido.</b> Os vídeos só aparecem quando ele estiver no site.</span><button type="button" className="button button-subtle" disabled={preso} onClick={aoMostrar}>Mostrar no site</button></p>}
   {!filme && <div className="vd-temporadas"><div role="tablist" aria-label="Temporadas">{temporadas.map(t => <button key={t.id} type="button" role="tab" aria-selected={t.id === temporadaId} disabled={preso} onClick={() => { setTemporadaId(t.id); setMarcados([]); setNomeTemporada(null); }}>{t.nome}{t.arquivado && ' · arquivada'}</button>)}
@@ -63,7 +66,8 @@ export default function PainelVideos({ tituloId, nome, tipo, duracao, oculto, bl
   {erro && <p className="vd-erro" role="alert">{erro}</p>}
   {modo === 'adicionar' ? <AdicionarVideos filme={filme} nome={nome} proximo={Math.max(0, ...episodios.map(e => e.numero)) + 1} usados={episodios.map(e => e.numero)} armazenamento={armazenamento} onOcupado={ocupar} fechar={() => { setModo('lista'); recarregar(); }} salvar={adicionar} concluir={(n, publicado) => { setModo('lista'); recarregar(); subir(); notificar(`${n} ${n > 1 ? 'vídeos' : 'vídeo'} ${publicado ? 'no ar' : 'em rascunho'}.`); }}/>
   : <button type="button" className="vd-grande" disabled={preso} onClick={() => setModo('adicionar')}><Plus size={22}/>{filme && episodios.length ? 'Adicionar outra qualidade' : filme ? 'Adicionar o filme' : 'Adicionar vídeos'}</button>}
-  {marcados.length > 0 && <div className="vd-grupo" role="toolbar" aria-label="Ações nos escolhidos"><b>{marcados.length} {marcados.length > 1 ? 'escolhidos' : 'escolhido'}</b><button type="button" disabled={preso} onClick={() => void emGrupo('Publicados', { publicado: true, arquivado: false })}>Publicar</button><button type="button" disabled={preso} onClick={() => void emGrupo('Em rascunho', { publicado: false })}>Tirar do ar</button><button type="button" disabled={preso} onClick={() => void emGrupo('Arquivados', { arquivado: true })}>Arquivar</button><button type="button" onClick={() => setMarcados([])}>Limpar</button></div>}
+  {marcados.length > 0 && <div className="vd-grupo" role="toolbar" aria-label="Ações nos escolhidos"><b>{marcados.length} {marcados.length > 1 ? 'escolhidos' : 'escolhido'}</b><button type="button" disabled={preso} onClick={() => void emGrupo('Publicados', { publicado: true, arquivado: false })}>Publicar</button><button type="button" disabled={preso} onClick={() => setAgendando(true)}>Agendar</button><button type="button" disabled={preso} onClick={() => void emGrupo('Em rascunho', { publicado: false })}>Tirar do ar</button><button type="button" disabled={preso} onClick={() => void emGrupo('Arquivados', { arquivado: true })}>Arquivar</button><button type="button" onClick={() => setMarcados([])}>Limpar</button></div>}
+  {agendando && <Agendar episodios={episodios.filter(e => marcados.includes(e.id))} fechar={() => setAgendando(false)} pronto={n => { setAgendando(false); setMarcados([]); notificar(`${n} ${n > 1 ? 'episódios agendados' : 'episódio agendado'}!`); recarregar(); }}/>}
   {episodios.length > 12 && <label className="vd-busca"><Search size={16}/><input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Número ou título" aria-label="Buscar episódio"/></label>}
   {!!episodios.length && !filme && <button type="button" className="vd-todos" onClick={() => setMarcados(m => m.length === visiveis.length ? [] : visiveis.map(e => e.id))}>{marcados.length === visiveis.length ? 'Desmarcar todos' : 'Escolher todos'}</button>}
   <ul className="vd-lista">{visiveis.map(e => { const [rotulo, tom] = estado(e), marcado = marcados.includes(e.id); return <li key={e.id} data-marcado={marcado}>

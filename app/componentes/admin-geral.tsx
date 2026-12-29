@@ -25,7 +25,7 @@ export default function AdminGeral({ abrir }: { abrir: (aba: string) => void }) 
  if (!dados) return <div className="geral-cartoes" aria-busy="true" aria-label="Carregando resumo">{Array.from({ length: 6 }, (_, i) => <span key={i} className="geral-cartao geral-vazio"/>)}</div>;
  const cartoes = [
   ['usuarios', 'Pessoas', dados.usuarios, Users], ['usuarios', 'Novas em 7 dias', dados.novos7, UserPlus], ['usuarios', 'Ativas hoje', dados.ativosHoje, Zap],
-  ['chat-global', 'Mensagens hoje', dados.mensagensHoje, MessageCircle], ['salas', 'Salas abertas', dados.salasAbertas, Tv], ['denuncias', 'Denúncias pendentes', dados.denuncias, Flag],
+  ['conversas', 'Mensagens hoje', dados.mensagensHoje, MessageCircle], ['conversas', 'Salas abertas', dados.salasAbertas, Tv], ['denuncias', 'Denúncias pendentes', dados.denuncias, Flag],
  ] as const;
  const teto = Math.max(1, ...dados.visitas.map(v => v.total)), faltam = dados.preparo.filter(p => !p.pronto).length;
  return <div className="geral">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AtSign, Bell, CheckCheck, CircleCheck, Clapperboard, Gem, Gift, Heart, ListVideo, Megaphone, MessageSquareText, Reply, Sparkles, Trash2, Trophy, Tv, X, ChevronRight, Users } from 'lucide-react';
+import { AtSign, Bell, CheckCheck, CircleCheck, Clapperboard, Gem, Gift, Heart, ListVideo, Megaphone, MessageSquareText, Reply, Sparkles, Trash2, Trophy, TriangleAlert, Tv, X, ChevronRight, Users } from 'lucide-react';
 import { ligarAparelho } from '@/lib/aparelho';
 import { confirmar } from '@/lib/confirmar';
 import { usePulso } from '@/lib/pulso';
@@ -32,7 +32,7 @@ async function registrar(ids: string[], ler: boolean, celebrar = false) {
 }
 
 /** O ícone diz de onde veio o aviso. */
-const ICONES: Record<string, [typeof Bell, string]> = { episodio: [Clapperboard, '#5b9bff'], recado: [MessageSquareText, '#ff8fb8'], reacao: [Heart, '#ff6f91'], sala: [Tv, '#55d3c5'], playlist: [ListVideo, '#a98bff'], chat: [AtSign, '#5b9bff'], resposta: [Reply, '#7cc8ff'], comentario: [Reply, '#7cc8ff'], 'video-ok': [CircleCheck, '#4fd694'], desafio: [Trophy, '#ffc861'], apoio: [Gem, '#c08bff'], 'plano-fim': [Gem, '#ffb45c'], 'plano-acabou': [Gem, '#ff8a9b'], comunicado: [Megaphone, '#ffc861'], carta: [Gift, '#ff8fb8'] };
+const ICONES: Record<string, [typeof Bell, string]> = { pagou: [Gem, '#4fd694'], falha: [TriangleAlert, '#e2566f'], 'plano-lembrete': [Gem, '#ffb45c'], episodio: [Clapperboard, '#5b9bff'], recado: [MessageSquareText, '#ff8fb8'], reacao: [Heart, '#ff6f91'], sala: [Tv, '#55d3c5'], playlist: [ListVideo, '#a98bff'], chat: [AtSign, '#5b9bff'], resposta: [Reply, '#7cc8ff'], comentario: [Reply, '#7cc8ff'], 'video-ok': [CircleCheck, '#4fd694'], desafio: [Trophy, '#ffc861'], apoio: [Gem, '#c08bff'], 'plano-fim': [Gem, '#ffb45c'], 'plano-acabou': [Gem, '#ff8a9b'], comunicado: [Megaphone, '#ffc861'], carta: [Gift, '#ff8fb8'] };
 function IconeAviso({ origem = '' }: { origem?: string }) { const [Icone, cor] = ICONES[origem] || [Bell, 'var(--accent)']; return <span style={{ color: cor, display: 'grid' }}><Icone size={20}/></span>; }
 type Cena = { evento: Notificacao; ids: string[]; antes?: number };
 const numero = (n: Notificacao) => Number(n.titulo.match(/\d+/)?.[0] || 0);
