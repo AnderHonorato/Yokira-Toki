@@ -3,6 +3,7 @@ import { confirmar } from '@/lib/confirmar';
 import {useCallback,useEffect,useState} from 'react';
 import {Bookmark,Eye,ListOrdered,LogOut,Palette,Trophy,Tv,Users,MessageCircleHeart,Layers} from 'lucide-react';
 import type {PerfilSocial as Perfil} from '@/lib/social';
+import MeuPlanoPerfil from './meu-plano';
 import PerfilVitrine from './perfil-vitrine';
 import type {HallConquistas as PainelConquistas} from '@/lib/conquistas';
 import PerfilSocial from './perfil-social';
@@ -51,6 +52,7 @@ function PerfilAutenticado({usuario,catalogo,navegar,recarregar,notificar}:Props
     <button type="button" className="perfil-icone" aria-label="Ver como os outros veem" title="Ver como os outros veem" onClick={()=>navegar('perfil-publico',{handle:(perfil||perfilExibido).handle})}><Eye size={18}/></button>
     {id.startsWith('conta:')?<button type="button" className="perfil-icone" aria-label="Sair da conta" title="Sair da conta" disabled={saindo} onClick={()=>void sair()}><LogOut size={18}/></button>:null}
    </>}/>:<header className="perfil-vitrine-esqueleto"><h1>Meu perfil</h1></header>}
+  <MeuPlanoPerfil/>
   {Boolean(usuario.suspenso)&&<p role="alert" className="perfil-erro">Sua conta está suspensa. Algumas ações estão indisponíveis.</p>}
   <nav className="perfil-barra" aria-label="Seções do perfil">
    <button type="button" aria-pressed={aba==='hall'} onClick={()=>setAba('hall')}><Trophy size={18}/><span>Emblemas</span></button>

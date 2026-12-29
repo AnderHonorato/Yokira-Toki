@@ -69,7 +69,7 @@ export const SITE_PADRAO: SiteConfig = {
  ocultas: [], inicio: { ordem: ['capa', 'banner', 'semana', 'jogos', 'catalogo', 'colunas'], ocultos: [] },
  novidades: { ligada: true, versao: VERSAO_NOVIDADES, abas: ABAS_PADRAO },
  rodape: { texto: '', links: [] }, anuncios: { paginas: PAGINAS_COM_ANUNCIO, pedirAdblock: true, cliente: '', bloco: '', meio: '' },
- buscadores: { google: '', bing: '', contato: '' }, cadastro: { aberto: true }, manutencao: { ligada: false, mensagem: MANUTENCAO_PADRAO }, apoio: { pix: '', link: '', lojas: [] },
+ buscadores: { google: '', bing: '', contato: '' }, cadastro: { aberto: true }, manutencao: { ligada: false, mensagem: MANUTENCAO_PADRAO }, apoio: { pix: '', link: '', preco: '', yokiraPreco: '', yokiraLink: '', lojas: [] },
  recursos: { chat: true, comentarios: true, clubes: true, salas: true, mural: true, jogos: true }, atualizadoEm: 0,
 };
 export const LIMITES = { nome: 24, descricao: 200, capaTitulo: 60, capaTexto: 140, capaBotao: 28, abas: 5, aba: 24, abaTitulo: 60, abaTexto: 320, rodape: 240, links: 6, rotulo: 30, url: 300, mensagem: 240 };
@@ -121,7 +121,7 @@ export function normalizarSite(valor: unknown): SiteConfig {
   rodape: { texto: frase(rodape.texto, LIMITES.rodape), links: (Array.isArray(rodape.links) ? rodape.links : []).map(objeto).map(l => ({ rotulo: frase(l.rotulo, LIMITES.rotulo), url: frase(l.url, LIMITES.url) })).filter(l => l.rotulo && linkSeguro(l.url)).slice(0, LIMITES.links) },
   anuncios: { paginas: deLista(an.paginas, PAGINAS_COM_ANUNCIO, p.anuncios.paginas), pedirAdblock: ligado(an.pedirAdblock, true), cliente: editorAdsense(an.cliente), bloco: numeroDoBloco(an.bloco), meio: numeroDoBloco(an.meio) },
   buscadores: { google: codigoDaTag(busc.google), bing: codigoDaTag(busc.bing), contato: emailValido(busc.contato) ? String(busc.contato).trim() : '' },
-  apoio: { pix: pixValido(ap.pix) ? String(ap.pix).trim() : '', link: linkSeguro(ap.link) ? String(ap.link) : '', lojas: (Array.isArray(ap.lojas) ? ap.lojas : []).map(objeto).map(l => ({ nome: frase(l.nome, LIMITES.rotulo), url: frase(l.url, LIMITES.url) })).filter(lojaValida).slice(0, MAX_LOJAS) },
+  apoio: { pix: pixValido(ap.pix) ? String(ap.pix).trim() : '', link: linkSeguro(ap.link) ? String(ap.link) : '', preco: frase(ap.preco, 24), yokiraPreco: frase(ap.yokiraPreco, 24), yokiraLink: linkSeguro(ap.yokiraLink) ? String(ap.yokiraLink) : '', lojas: (Array.isArray(ap.lojas) ? ap.lojas : []).map(objeto).map(l => ({ nome: frase(l.nome, LIMITES.rotulo), url: frase(l.url, LIMITES.url) })).filter(lojaValida).slice(0, MAX_LOJAS) },
   cadastro: { aberto: ligado(objeto(v.cadastro).aberto, true) }, manutencao: { ligada: ligado(man.ligada, false), mensagem: frase(man.mensagem, LIMITES.mensagem) || p.manutencao.mensagem },
   recursos: Object.fromEntries((Object.keys(RECURSOS) as Recurso[]).map(r => [r, ligado(rec[r], true)])) as Record<Recurso, boolean>,
   atualizadoEm: Number.isSafeInteger(v.atualizadoEm) ? v.atualizadoEm as number : 0,
@@ -140,6 +140,7 @@ export function problemasDoSite(s: SiteConfig): { secao: Secao; texto: string }[
  for (const b of [s.anuncios?.bloco, s.anuncios?.meio]) if (b && !numeroDoBloco(b)) erros.push({ secao: 'geral', texto: 'O bloco do AdSense é só o número, com 6 dígitos ou mais.' });
  if (s.buscadores?.contato && !emailValido(s.buscadores.contato)) erros.push({ secao: 'geral', texto: 'Confira o e-mail de contato.' });
  if (s.apoio?.pix && !pixValido(s.apoio.pix)) erros.push({ secao: 'geral', texto: 'Use uma chave Pix aleatória ou de e-mail. CPF e telefone ficariam públicos.' });
+ if (s.apoio?.yokiraLink && !linkSeguro(s.apoio.yokiraLink)) erros.push({ secao: 'geral', texto: 'O link do plano Yokira precisa começar com https://.' });
  if (s.apoio?.link && !linkSeguro(s.apoio.link)) erros.push({ secao: 'geral', texto: 'O link de apoio precisa começar com https://.' });
  (Array.isArray(s.apoio?.lojas) ? s.apoio.lojas : []).forEach((l, i) => { if (!lojaValida({ nome: String(l?.nome ?? ''), url: String(l?.url ?? '') })) erros.push({ secao: 'geral', texto: `Confira a loja ${i + 1}: nome, endereço https:// e seu código no lugar de SEU-CODIGO.` }); });
  ver('inicio', 'título da capa', s.capa?.titulo, 0, LIMITES.capaTitulo); ver('inicio', 'texto da capa', s.capa?.texto, 0, LIMITES.capaTexto); ver('inicio', 'botão da capa', s.capa?.botao, 0, LIMITES.capaBotao);

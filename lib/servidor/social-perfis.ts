@@ -6,7 +6,8 @@ import { mapaCategorias } from './categorias';
 import { validarVisualPerfil,podeEquiparVisual,inventarioPerfil,visualEquipado } from './personalizacao-perfil';
 import { imagemPerfil, imagemPropria, obterAtividadePerfil } from './perfis-ricos';
 import type { PerfilSocial } from '../social';
-import { ehApoiador } from './apoiadores';
+import { planoDe } from './apoiadores';
+import { fraseVisivel } from '../frases';
 import { ativoSocial, colunasPessoa, garantirPerfil, limitarSocial, nomeSeguro, normalizarHandle, pessoa, relacaoSql, sugestaoHandle } from './social-base';
 
 type LinhaPerfil = Omit<PerfilSocial, 'publico' | 'mostrarConquistas' | 'visual'> & { visual:string; publico: boolean | number; mostrarConquistas: boolean | number };
@@ -23,8 +24,9 @@ async function lerPerfil(db: Db, handle: string, usuario: Usuario | null): Promi
  const conquistas = linha.mostrarConquistas || linha.id === id ? await listarDestaquesConquistas(db, linha.id) : [];
  const frase = linha.mostrarConquistas || linha.id === id ? await obterFrasePerfil(db, linha.id) : '';
  const visual=await visualEquipado(db,linha.id,linha.visual);
+ const plano = await planoDe(db, linha.id);
  return { ...pessoa(linha), visual, avatar: linha.avatar, banner:linha.id===id||visual.capa==='pessoal'?linha.banner:'', compartilharAtividade: !!linha.compartilharAtividade,
-  xp: Number(linha.xp), criadoEm: Number(linha.criadoEm), atividade: await obterAtividadePerfil(db, linha.id, id), bio: linha.bio, publico: !!linha.publico, mostrarConquistas: !!linha.mostrarConquistas, atualizadoEm: Number(linha.atualizadoEm), frase, apoiador: await ehApoiador(db, linha.id), conquistas };
+  xp: Number(linha.xp), criadoEm: Number(linha.criadoEm), atividade: await obterAtividadePerfil(db, linha.id, id), bio: linha.bio, publico: !!linha.publico, mostrarConquistas: !!linha.mostrarConquistas, atualizadoEm: Number(linha.atualizadoEm), frase: fraseVisivel(frase, plano === 'yokira'), plano, conquistas };
 }
 export async function obterPerfilSocial(db: Db, usuario: Usuario) {
  const handle = await garantirPerfil(db, usuario);

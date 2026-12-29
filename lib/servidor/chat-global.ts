@@ -3,12 +3,24 @@ import {obterAcervo} from './catalogo-administrativo';
 import {apagarVencidas,lerRegras,limiteChat} from './chat-regras';
 import {exigirAtivo,podeModerar,type Db,type Usuario} from './permissoes';
 import {ErroApi} from './validacao';
+import {planoSql} from './apoiadores';
+import {visualComPlano} from '../personalizacao-perfil';
+import {fraseVisivel} from '../frases';
 import {relacaoSql,nomeSeguro} from './social-base';
 import type {AnuncioChat,MensagemChat,PainelChat} from '../chat';
 import {obterConquista,RARIDADES} from '../conquistas';
 import {episodioSalaPublico} from './salas-base';
 
-type Linha={id:string;corpo:string;criadoEm:number;autorId:string;nome:string;handle:string;nivel:number;avatar:string;relacao:MensagemChat['autor']['relacao'];imagemId:string|null;salaId:string|null;tituloId:string|null;participantes:number;trancada:number;encerrada:number;modo:string;disponivel:number;participante:number;moldura:string|null;progresso:number;papel:string};
+/** O visual do plano é conferido a cada leitura: acabou o prazo, some também das mensagens antigas. */
+type Vestido={moldura:string|null;efeito:string|null;destaque:string|null;plano:string|null;frase:string|null;emblema:string|null};
+const visualChat=()=>sql`json_extract(p.visual,'$.moldura') moldura,json_extract(p.visual,'$.nome') efeito,json_extract(p.visual,'$.chat') destaque,${planoSql(sql`u.id`)} plano,
+   case when p.mostrar_conquistas=1 and json_extract(p.visual,'$.chat')='frase' then (select frase from vitrine_perfil where usuario_id=u.id) end frase,
+   case when p.mostrar_conquistas=1 and json_extract(p.visual,'$.chat')='emblema' then (select badge_id from conquistas_destaques where usuario_id=u.id order by posicao limit 1) end emblema`;
+function vestir(l:Vestido):Pick<MensagemChat['autor'],'moldura'|'premium'|'destaque'>{
+ const premium=l.plano==='yokira',tipo=visualComPlano('chat',l.destaque,l.plano);
+ return {moldura:visualComPlano('moldura',l.moldura,l.plano),...(premium?{premium}:{}),...(premium&&tipo!=='discreto'?{destaque:{tipo,efeito:visualComPlano('nome',l.efeito,l.plano),...(l.frase?{frase:fraseVisivel(l.frase,true)}:{}),...(l.emblema?{badgeId:l.emblema}:{})}}:{})};
+}
+type Linha=Vestido&{id:string;corpo:string;criadoEm:number;autorId:string;nome:string;handle:string;nivel:number;avatar:string;relacao:MensagemChat['autor']['relacao'];imagemId:string|null;salaId:string|null;tituloId:string|null;participantes:number;trancada:number;encerrada:number;modo:string;disponivel:number;participante:number;progresso:number;papel:string};
 async function quemDigita(db:Db,id:string){
  const linhas=await db.all<{nome:string;total:number}>(sql`select u.nome,count(*) over() total from chat_digitando d join usuarios u on u.id=d.usuario_id
   where d.ate>${Date.now()} and u.id<>${id} and u.suspenso=0
@@ -16,11 +28,11 @@ async function quemDigita(db:Db,id:string){
   order by d.ate desc limit 2`);
  return {nomes:linhas.map(l=>nomeSeguro(l.nome)),total:Number(linhas[0]?.total||0)};
 }
-type Premio=Pick<Linha,'autorId'|'nome'|'handle'|'nivel'|'avatar'|'relacao'|'moldura'|'progresso'>&{tipo:string;titulo:string;badgeId:string|null;em:number};
+type Premio=Pick<Linha,'autorId'|'nome'|'handle'|'nivel'|'avatar'|'relacao'|'progresso'|keyof Vestido>&{tipo:string;titulo:string;badgeId:string|null;em:number};
 /** Prêmios revelados nos últimos dois dias, em um resumo por pessoa. Quem oculta as conquistas não é anunciado. */
 async function anunciosRecentes(db:Db,id:string,limite:number):Promise<AnuncioChat[]>{
  const linhas=await db.all<Premio>(sql`select n.tipo,n.titulo,n.badge_id badgeId,n.celebrada_em em,u.id autorId,u.nome,p.handle,p.avatar,
-   cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,json_extract(p.visual,'$.moldura') moldura,${relacaoSql(id)}
+   cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,${visualChat()},${relacaoSql(id)}
    from notificacoes n join usuarios u on u.id=n.usuario_id join perfis_sociais p on p.usuario_id=u.id
    left join amizades a on a.usuario_a=min(${id},u.id) and a.usuario_b=max(${id},u.id)
    where n.celebrada_em>${Math.max(limite,Date.now()-2*86400000)} and u.suspenso=0 and p.mostrar_conquistas=1
@@ -34,7 +46,7 @@ async function anunciosRecentes(db:Db,id:string,limite:number):Promise<AnuncioCh
   const nivel=Math.max(0,...itens.filter(l=>l.tipo==='nivel').map(numero)),emblemas=itens.filter(l=>peso(l)>=0).sort((a,b)=>peso(b)-peso(a)),l=itens[0],fim=itens[itens.length-1];
   if(!nivel&&!emblemas.length)return [];
   return [{id:`${l.autorId}:${l.em}`,criadoEm:fim.em,nivel:nivel||null,badgeId:emblemas[0]?.badgeId||null,mais:Math.max(0,emblemas.length-1),
-   autor:{id:l.autorId,nome:nomeSeguro(l.nome),handle:l.handle,nivel:l.nivel,relacao:l.relacao,avatar:l.avatar,moldura:l.moldura||'essencial',progresso:Number(l.progresso)}}];
+   autor:{id:l.autorId,nome:nomeSeguro(l.nome),handle:l.handle,nivel:l.nivel,relacao:l.relacao,avatar:l.avatar,...vestir(l),progresso:Number(l.progresso)}}];
  }).sort((a,b)=>b.criadoEm-a.criadoEm).slice(0,20);
 }
 /** O sinal dura poucos segundos: quem fecha a página some sozinho da lista. */
@@ -51,7 +63,7 @@ export async function listarChatGlobal(db:Db,usuario:Usuario|null,aoApagar?:(cha
  const id=usuario?.id||'',regras=await lerRegras(db),limite=limiteChat(regras);
  const chaves=await apagarVencidas(db,limite);if(chaves.length)aoApagar?.(chaves);
  const linhas=await db.all<Linha>(sql`select c.id,c.corpo,c.criado_em criadoEm,u.id autorId,u.nome,u.papel,p.handle,
-   cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,json_extract(p.visual,'$.moldura') moldura,p.avatar,${relacaoSql(id)},c.imagem_id imagemId,
+   cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,${visualChat()},p.avatar,${relacaoSql(id)},c.imagem_id imagemId,
    s.id salaId,s.titulo_id tituloId,s.trancada,s.encerrada,s.modo,${episodioSalaPublico()} disponivel,
    exists(select 1 from sala_membros meu where meu.sala_id=s.id and meu.usuario_id=${id} and meu.ativo=1 and meu.expulso=0) participante,
    (select count(*) from sala_membros m join usuarios membro on membro.id=m.usuario_id where m.sala_id=s.id and m.ativo=1 and membro.suspenso=0) participantes
@@ -64,7 +76,7 @@ export async function listarChatGlobal(db:Db,usuario:Usuario|null,aoApagar?:(cha
  const catalogo=linhas.some(c=>c.salaId)?(await obterAcervo(db)).catalogo:[];
  const mensagens:MensagemChat[]=linhas.reverse().map(c=>{
   const titulo=catalogo.find(t=>t.id===c.tituloId);
-  return {id:c.id,corpo:c.corpo,criadoEm:c.criadoEm,autor:{id:c.autorId,nome:nomeSeguro(c.nome),handle:c.handle,nivel:c.nivel,relacao:c.relacao,avatar:c.avatar,moldura:c.moldura||'essencial',progresso:Number(c.progresso),...(usuario&&podeModerar(usuario)&&['moderador','administrador'].includes(c.papel)?{papel:c.papel}:{})},
+  return {id:c.id,corpo:c.corpo,criadoEm:c.criadoEm,autor:{id:c.autorId,nome:nomeSeguro(c.nome),handle:c.handle,nivel:c.nivel,relacao:c.relacao,avatar:c.avatar,...vestir(c),progresso:Number(c.progresso),...(usuario&&podeModerar(usuario)&&['moderador','administrador'].includes(c.papel)?{papel:c.papel}:{})},
    imagem:c.imagemId?`/api/comunidade/imagens/${c.imagemId}`:null,
    sala:c.salaId?{id:c.salaId,titulo:titulo?.nome||'Título indisponível',participantes:c.participantes,capacidade:c.modo==='dupla'?2:12,trancada:!!c.trancada,encerrada:!!c.encerrada||!titulo||!c.disponivel,participante:!!c.participante}:null};
  });

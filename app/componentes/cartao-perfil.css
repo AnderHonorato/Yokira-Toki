@@ -17,3 +17,8 @@
 .cartao-perfil .anel-nivel+div{min-width:0;overflow:hidden}.cartao-perfil .anel-nivel+div>*{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .cartao-perfil[popover]{right:auto;bottom:auto;color:var(--text)}
+
+/* A rolagem fica por dentro, para a moldura do plano poder passar da borda. */
+.cartao-perfil.social-painel{padding:0;overflow:visible}.cartao-perfil-rolagem{position:relative;max-height:calc(100dvh - 18px);padding:20px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;border-radius:inherit}
+.cartao-perfil.social-painel[data-veneno]{width:min(326px,calc(100vw - 48px));border:0;border-radius:8px;background:linear-gradient(180deg,#1b0b3a,#0c0618 75%);color:#f3edff;--text:#f3edff;--dim:#c3b6dd;--muted:#a898c8;--card:#1d1036;--surface:#150a2a;--border:#4a2a86}
+.cartao-perfil[data-veneno] .cartao-perfil-rolagem{padding-bottom:28px}.cartao-perfil .frase-perfil{margin:10px 0 0;font-size:15px;white-space:normal}.cartao-perfil[data-veneno] .cartao-perfil-fechar{right:22px;top:20px}

@@ -1,12 +1,18 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, EyeOff, HeartHandshake, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ExternalLink, EyeOff, HeartHandshake, MessageCircle, Quote, Sparkles, X } from 'lucide-react';
 import { enderecoLoja, temAmazon, type Apoio } from '@/lib/lojas';
 import { mensagemErro } from '@/lib/favoritos';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import { BordaCapa } from './borda-capa';
 import BotaoCopiar from './botao-copiar';
 import { SeloApoiador } from './selo-apoiador';
+import { EVENTO_PLANOS, NOMES_PLANO, type MeuPlano, type Plano } from '@/lib/planos';
+import { AvatarComunidade } from './cartao-perfil';
+import { ContadorPlano } from './contador-plano';
+import { FrasePerfil } from './frase-perfil';
+import { AnelNivel } from './moldura-perfil';
+import { NomeVivo } from './nome-vivo';
 import './apoio.css';
 
 /** Onde ver com licença ou comprar. Só aparece se a equipe cadastrou alguma loja. */
@@ -17,24 +23,30 @@ export function Lojas({ apoio, anime }: { apoio?: Apoio; anime: string }) {
   <div>{lojas.map(l => <a key={l.nome + l.url} href={l.url} target="_blank" rel="sponsored noopener noreferrer">{l.nome}<ExternalLink size={14} aria-hidden="true"/></a>)}</div>
   {temAmazon(apoio!.lojas) && <p>Como Associado da Amazon, o site ganha por compras qualificadas.</p>}</section>;
 }
-/** Botão discreto do rodapé, para quem quiser ajudar a manter o site. */
-type MeuApoio = { ativo: boolean; ate: number; avisou: boolean };
-export function Apoiar({ apoio, nome, logado = false }: { apoio?: Apoio; nome: string; logado?: boolean }) {
- const [meu, setMeu] = useState<MeuApoio | null>(null), [erro, setErro] = useState(''), [ocupado, setOcupado] = useState(false);
- const [aberto, setAberto] = useState(false), janela = useRef<HTMLDialogElement>(null);
+type Situacao = MeuPlano & { recebidoEm: number };
+const GANHOS_YOKIRA = [[EyeOff, 'Zero anúncios'], [Sparkles, 'Nome animado'], [MessageCircle, 'Destaque no chat'], [Quote, 'Frases exclusivas']] as const;
+/** Botão discreto do rodapé e a janela dos planos, que também abre por `abrirPlanos()` ou `?plano=1`. */
+export function Apoiar({ apoio, nome, usuario }: { apoio?: Apoio; nome: string; usuario?: { nome?: string; avatar?: string } | null }) {
+ const [meu, setMeu] = useState<Situacao | null>(null), [erro, setErro] = useState(''), [ocupado, setOcupado] = useState(false);
+ const [aberto, setAberto] = useState(false), [plano, setPlano] = useState<Plano>('yokira'), janela = useRef<HTMLDialogElement>(null), logado = !!usuario;
+ useEffect(() => { const abrir = () => setAberto(true); addEventListener(EVENTO_PLANOS, abrir); const t = setTimeout(() => { if (new URLSearchParams(location.search).has('plano')) abrir(); }, 600); return () => { removeEventListener(EVENTO_PLANOS, abrir); clearTimeout(t); }; }, []);
  useEffect(() => { const d = janela.current; if (aberto && d && !d.open) d.showModal(); }, [aberto]);
- useEffect(() => { if (!aberto || !logado) return; let vivo = true; requisicaoSocial<MeuApoio>({ acao: 'meu-apoio' }).then(m => { if (vivo) setMeu(m); }).catch(() => { /* Sem a situação, a janela continua útil. */ }); return () => { vivo = false; }; }, [aberto, logado]);
- async function avisar() { setOcupado(true); setErro(''); try { await requisicaoSocial(null, { acao: 'apoio-avisar' }); setMeu(m => ({ ativo: false, ate: 0, ...m, avisou: true })); } catch (e) { setErro(mensagemErro(e)); } finally { setOcupado(false); } }
- if (!apoio?.pix && !apoio?.link) return null;
- return <><button type="button" className="apoiar" onClick={() => setAberto(true)}><HeartHandshake size={17} aria-hidden="true"/>Apoiar</button>
-  {aberto && <dialog ref={janela} className="apoio-janela" aria-labelledby="apoio-titulo" onClose={() => setAberto(false)} onClick={e => { if (e.target === e.currentTarget) janela.current?.close(); }}><div>
+ useEffect(() => { if (!aberto || !logado) return; let vivo = true; requisicaoSocial<MeuPlano>({ acao: 'meu-apoio' }).then(m => { if (vivo) { setMeu({ ...m, recebidoEm: performance.now() }); if (m.plano) setPlano(m.plano); } }).catch(() => { /* Sem a situação, a janela continua útil. */ }); return () => { vivo = false; }; }, [aberto, logado]);
+ const acabou = useCallback(() => { setMeu(m => m && { ...m, ativo: false, plano: null }); window.dispatchEvent(new Event('yokira:plano-acabou')); }, []);
+ async function avisar() { setOcupado(true); setErro(''); try { await requisicaoSocial(null, { acao: 'apoio-avisar', plano }); setMeu(m => m && { ...m, avisou: true }); } catch (e) { setErro(mensagemErro(e)); } finally { setOcupado(false); } }
+ const pode = !!(apoio?.pix || apoio?.link || apoio?.yokiraLink), yokira = plano === 'yokira', link = yokira ? apoio?.yokiraLink : apoio?.link, preco = yokira ? apoio?.yokiraPreco : apoio?.preco, este = meu?.ativo && meu.plano === plano;
+ return <>{pode && <button type="button" className="apoiar" onClick={() => setAberto(true)}><HeartHandshake size={17} aria-hidden="true"/>Planos</button>}
+  {aberto && <dialog ref={janela} className="apoio-janela" data-plano={plano} aria-labelledby="apoio-titulo" onClose={() => setAberto(false)} onClick={e => { if (e.target === e.currentTarget) janela.current?.close(); }}><div>
    <button type="button" className="apoio-fechar" aria-label="Fechar" onClick={() => janela.current?.close()}><X size={19}/></button>
-   <span className="apoio-arte" aria-hidden="true"><HeartHandshake size={44}/></span>
-   <h2 id="apoio-titulo">Ajude o {nome} a crescer</h2>{meu?.ativo ? <p className="apoio-ok">{meu.ate ? `Seu apoio vale até ${new Date(meu.ate).toLocaleDateString('pt-BR')}. Obrigado!` : 'Você apoia o site. Obrigado!'}</p> : <p>Quem apoia ganha:</p>}
-   <ul className="apoio-ganhos"><li><span><EyeOff size={34} aria-hidden="true"/></span>Site sem anúncios</li><li><span><span className="borda-mini"><i className="apoio-capa"/><BordaCapa id="apoiador" canto={24}/></span></span>Borda, moldura e tema</li><li><span><SeloApoiador tamanho={44}/></span>Selo no perfil</li></ul>
-   {apoio.pix && <div className="apoio-pix"><span><small>Chave Pix</small><b>{apoio.pix}</b></span><BotaoCopiar texto={apoio.pix}/></div>}
-   {apoio.link && <a className="button button-primary" href={apoio.link} target="_blank" rel="noopener noreferrer">Apoiar todo mês<ExternalLink size={15} aria-hidden="true"/></a>}
-   {!logado ? <p>Entre na sua conta para receber.</p> : meu?.avisou ? <p className="apoio-ok" role="status">Recebemos! A equipe confere e avisa no sino.</p> : meu && <button type="button" className="button button-subtle" disabled={ocupado} onClick={() => void avisar()}>{meu.ativo ? 'Renovei meu apoio' : 'Já apoiei'}</button>}
+   <nav className="segmentos apoio-planos" aria-label="Planos">{(['yokira', 'apoio'] as const).map(p => <button type="button" key={p} aria-pressed={plano === p} onClick={() => setPlano(p)}>{NOMES_PLANO[p]}</button>)}</nav>
+   <div className="apoio-vitrine" key={plano}>{yokira ? <><AnelNivel moldura="yokira" nivel={100} progresso={72} tamanho={104} premium><AvatarComunidade nome={usuario?.nome || 'Y'} avatar={usuario?.avatar}/></AnelNivel><strong><NomeVivo nome={usuario?.nome || 'Seu nome'} efeito="veneno"/></strong><FrasePerfil texto="O veneno corre em mim."/><BordaCapa id="yokira" canto={54}/></>
+    : <><AnelNivel moldura="apoiador" nivel={30} progresso={72} tamanho={84}><AvatarComunidade nome={usuario?.nome || 'Y'} avatar={usuario?.avatar}/></AnelNivel><strong>{usuario?.nome || 'Seu nome'}<SeloApoiador tamanho={26}/></strong></>}</div>
+   <h2 id="apoio-titulo">{yokira ? 'Plano Yokira' : `Apoie o ${nome}`}{preco && <small>{preco}</small>}</h2>
+   {yokira ? <ul className="apoio-lista">{GANHOS_YOKIRA.map(([Icone, t]) => <li key={t}><Icone size={17} aria-hidden="true"/>{t}</li>)}</ul> : <ul className="apoio-lista"><li><EyeOff size={17} aria-hidden="true"/>Zero anúncios</li><li><HeartHandshake size={17} aria-hidden="true"/>Selo e moldura</li></ul>}
+   {este && <div className="apoio-prazo">{meu.ate ? <><small>Seu plano termina em</small><ContadorPlano key={meu.ate} ate={meu.ate} servidorEm={meu.servidorEm} recebidoEm={meu.recebidoEm} aoAcabar={acabou}/></> : <b>Seu plano não tem prazo. Obrigado!</b>}</div>}
+   {apoio?.pix && <div className="apoio-pix"><span><small>Chave Pix</small><b>{apoio.pix}</b></span><BotaoCopiar texto={apoio.pix}/></div>}
+   {link && <a className="button button-primary" href={link} target="_blank" rel="noopener noreferrer">{este ? 'Renovar' : 'Assinar'}<ExternalLink size={15} aria-hidden="true"/></a>}
+   {!pode ? !este && <p>Em breve.</p> : !logado ? <p>Entre na sua conta para receber.</p> : meu?.avisou ? <p className="apoio-ok" role="status">Recebemos! A equipe confere e avisa no sino.</p> : meu && <button type="button" className="button button-subtle" disabled={ocupado} onClick={() => void avisar()}>{este ? 'Já renovei' : 'Já paguei'}</button>}
    {erro && <p role="alert">{erro}</p>}
   </div></dialog>}</>;
 }

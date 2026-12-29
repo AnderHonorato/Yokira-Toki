@@ -6,7 +6,8 @@ import type { Notificacao } from '@/lib/notificacoes';
 import { conquistas, nomesRaridades, obterConquista } from '@/lib/conquistas';
 import { fraseEmblema, fraseNivel } from '@/lib/emblemas';
 import { EmblemaConquista } from './emblema-conquista';
-import { EmblemaNivel, NomeNivel, perfilNivel } from './emblema-nivel';
+import { EmblemaNivel, NivelTexto, NomeNivel, perfilNivel } from './emblema-nivel';
+import { Explosao } from './explosao';
 import { Gema } from './gema';
 import './celebracao.css';
 
@@ -30,7 +31,7 @@ export default function Celebracao({ evento, fechar, antes, restantes = 0, pular
  useEffect(() => {
   // A abertura só fica disponível com os quadros na memória, senão a tampa piscaria.
   let vivo = true;
-  const fontes = ['/emblemas/bau-abre.webp', '/emblemas/bau-frente.webp'];
+  const fontes = ['/emblemas/bau-abre.webp', '/emblemas/bau-frente.webp', '/emblemas/onda.webp'];
   void Promise.all(fontes.map(src => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })).then(() => { if (vivo) setCarregado(true); });
   return () => { vivo = false; };
  }, []);
@@ -55,15 +56,15 @@ export default function Celebracao({ evento, fechar, antes, restantes = 0, pular
    {passo >= 2 && <div className="cel-emblema" aria-hidden="true">
     {velho && passo < 4 && <div className="cel-velho">{velho}</div>}
     <div className="cel-novo">{novo}</div>
-    {velho && passo >= 3 && <><i className="cel-clarao"/><i className="cel-onda"/><i className="cel-onda"/></>}
+    {passo >= 3 && <><i className="cel-clarao"/><i className="cel-onda"/><i className="cel-onda"/><i className="cel-lente"/></>}
    </div>}
    <span className="cel-frente" aria-hidden="true"/>
    {(fase === 'abrindo' || fase === 'saindo') && <div className="cel-joias" aria-hidden="true">{Array.from({ length: 22 }, (_, i) => <span key={i} style={{ '--x': `${Math.sin(i * 2.4) * (70 + (i * 37) % 120)}px`, '--y': `${-150 - (i * 53) % 170}px`, '--g': `${(i * 97) % 720 - 360}deg`, '--d': `${(i * 31) % 420}ms` } as CSSProperties}><Gema corte={CORTES[i % 5]} cor={CORES[(i * 3) % 5]} tamanho={13 + (i * 7) % 13}/></span>)}</div>}
-   {passo >= 3 && <div className="cel-fagulhas" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--a': `${i * 15 + (i % 3) * 5}deg`, '--r': `${150 + (i * 41) % 110}px`, '--d': `${(i % 6) * 40}ms` } as CSSProperties}/>)}</div>}
+   {passo >= 3 && <Explosao cor={cor} absorve={temAntes}/>}
    {fase === 'fechado' && <p className="cel-toque" aria-hidden="true">Toque no baú</p>}
   </div>
   <div className="cel-texto" aria-live="polite">
-   <h2 id={idTitulo}>{fase === 'pronto' ? numero ? <>Nível {numero}</> : conquista?.titulo || evento.titulo : <span className="sr-only">Você tem uma recompensa</span>}</h2>
+   <h2 id={idTitulo}>{fase === 'pronto' ? numero ? <NivelTexto nivel={numero} rotulo/> : conquista?.titulo || evento.titulo : <span className="sr-only">Você tem uma recompensa</span>}</h2>
    {fase === 'pronto' && <>
     <small>{numero ? <NomeNivel nivel={numero}/> : conquista && nomesRaridades[conquista.raridade]}</small>
     <p>{numero ? fraseNivel(perfil.tier) : fraseEmblema(conquista?.familia || '')}</p>

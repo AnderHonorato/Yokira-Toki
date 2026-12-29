@@ -1,3 +1,5 @@
+import { planoSql } from './apoiadores';
+import { comoGanhar, FRASES, fraseLiberada, fraseVisivel } from '../frases';
 import { sql } from 'drizzle-orm';
 import { conquistas, melhoresEmblemas, VAGAS_DESTAQUE, type ConquistaProgresso, type HallConquistas, type ModoVitrine } from '../conquistas';
 import { exigirAtivo, loteAtomico, type Db, type Usuario } from './permissoes';
@@ -69,7 +71,7 @@ function escolhidos(modo: ModoVitrine, obtidas: Obtida[], manuais: string[]) {
 }
 const ATIVIDADES = ['colecao','concluidos','avaliados','publicacoes','respostas','votos','jogos','amizades','chat'];
 /** Frase de perfil: liberada para quem volta sempre e usa quase tudo. */
-async function frasesLiberadas(db: Db, id: string, fatos: Record<string, number>): Promise<string[]> {
+async function frasesDaRotina(db: Db, id: string, fatos: Record<string, number>): Promise<string[]> {
  if ((fatos.dias || 0) < 7 || ATIVIDADES.filter(a => (fatos[a] || 0) > 0).length < 5) return [];
  const { catalogo } = await obterAcervo(db, true);
  const [favoritos] = await loteAtomico(db, [sql`select titulo_id tituloId from lista where usuario_id=${id}
@@ -77,6 +79,13 @@ async function frasesLiberadas(db: Db, id: string, fatos: Record<string, number>
  const nomes = ((favoritos.results || []) as { tituloId: string }[])
   .flatMap(f => catalogo.find(t => t.id === f.tituloId)?.nome ?? []);
  return [...nomes.map(nome => `Eu amo assistir ${nome}!`), 'Sempre cabe mais um episódio.', 'Vivo de maratona!', 'Bora conversar sobre anime!'];
+}
+/** As da rotina saem do que a pessoa assiste; as de efeito, do catálogo. */
+async function listarFrases(db: Db, id: string, fatos: Record<string, number>, obtidas: Set<string>, salva: string) {
+ const [l] = await db.all<{ nivel: number; plano: string | null }>(sql`select cast(max(0,xp)/100 as integer)+1 nivel,${planoSql(id)} plano from usuarios where id=${id}`);
+ const estado = { nivel: Number(l?.nivel || 1), yokira: l?.plano === 'yokira', obtidas };
+ return { frase: fraseVisivel(salva, estado.yokira), frases: [...FRASES.filter(f => fraseLiberada(f, estado)).map(f => f.texto), ...await frasesDaRotina(db, id, fatos)],
+  trancadas: FRASES.filter(f => !fraseLiberada(f, estado)).map(f => ({ texto: f.texto, efeito: f.efeito, como: comoGanhar(f) })) };
 }
 export async function listarConquistas(db: Db, usuario: Usuario): Promise<HallConquistas> {
  const antes = sincronizarConquistas(usuario.id, await mapaCategorias(db));
@@ -98,7 +107,7 @@ export async function listarConquistas(db: Db, usuario: Usuario): Promise<HallCo
     progresso: oculta ? 0 : Math.min(item.meta, fatos[feito] || 0), obtidaEm };
   }),
   destaques: escolhidos(vitrine.modo, lista, ((resultados[2].results || []) as { badgeId: string }[]).map(c => c.badgeId)),
-  modo: vitrine.modo, frase: vitrine.frase, frases: await frasesLiberadas(db, usuario.id, fatos),
+  modo: vitrine.modo, ...await listarFrases(db, usuario.id, fatos, new Set(obtidas.keys()), vitrine.frase),
  };
 }
 export async function equiparConquistas(db: Db, usuario: Usuario, dados: Record<string, unknown>): Promise<HallConquistas> {

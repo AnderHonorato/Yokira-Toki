@@ -1,6 +1,6 @@
 /** Links de apoio e de lojas que a equipe cadastra. `{anime}` vira o nome do título. */
 export type Loja = { nome: string; url: string };
-export type Apoio = { pix: string; link: string; lojas: Loja[] };
+export type Apoio = { pix: string; link: string; preco: string; yokiraPreco: string; yokiraLink: string; lojas: Loja[] };
 export const MAX_LOJAS = 6;
 export const MODELOS_LOJA: (Loja & { dica: string })[] = [
  { nome: 'Crunchyroll', url: 'https://www.crunchyroll.com/search?q={anime}', dica: 'Assistir com licença' },

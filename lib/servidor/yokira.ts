@@ -1,4 +1,4 @@
-import { ehApoiador } from './apoiadores';
+import { avisarFimDoPlano, planoDe } from './apoiadores';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '../../db';
 import * as s from '../../db/schema';
@@ -75,7 +75,9 @@ export async function estado(db: Db, usuario: Usuario) {
         db.select({ total: sql<number> `count(*)` }).from(s.usuarios),
         db.select({ total: sql<number> `(select count(*) from publicacoes)+(select count(*) from respostas)+(select count(*) from jogos)` }).from(s.usuarios).limit(1)
     ]);
-    return { usuario: { ...publico(usuario), apoiador: await ehApoiador(db, usuario.id) }, titulosOcultos: await titulosOcultos(db), estatisticas: { membros: totalMembros[0]?.total || 0, atividades: totalAtividades[0]?.total || 0 }, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
+    const plano = await planoDe(db, usuario.id);
+    if (plano) await avisarFimDoPlano(db, usuario.id);
+    return { usuario: { ...publico(usuario), apoiador: !!plano, plano }, titulosOcultos: await titulosOcultos(db), estatisticas: { membros: totalMembros[0]?.total || 0, atividades: totalAtividades[0]?.total || 0 }, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
 }
 export async function publicacoes(db: Db, usuarioId: string, id?: string) {
     const posts = await db.select({ id: s.publicacoes.id, tipo: s.publicacoes.tipo, titulo: s.publicacoes.titulo, corpo: s.publicacoes.corpo, criadoEm: s.publicacoes.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.publicacoes).innerJoin(s.usuarios, eq(s.usuarios.id, s.publicacoes.autorId)).where(and(eq(s.publicacoes.oculto, false), id ? eq(s.publicacoes.id, id) : undefined)).orderBy(desc(s.publicacoes.criadoEm)).limit(id ? 1 : 50);

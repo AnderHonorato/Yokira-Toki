@@ -1,18 +1,18 @@
 import {sql,type SQL} from 'drizzle-orm';
-import {recompensasPerfil,recompensaPerfil,visualPerfilPadrao,type VisualPerfil,type RecompensaPerfil,type ItemInventarioPerfil} from '../personalizacao-perfil';
+import {TIPOS_VISUAL,recompensasPerfil,recompensaPerfil,visualPerfilPadrao,type VisualPerfil,type RecompensaPerfil,type ItemInventarioPerfil} from '../personalizacao-perfil';
 import {ErroApi} from './validacao';
 import {ativoSocial} from './social-base';
 import type {Db} from './permissoes';
-import {apoioAtivo} from './apoiadores';
+import {apoioAtivo,planoSql,yokiraAtivo} from './apoiadores';
 
-const tipos=['capa','moldura','aura','tema','borda'] as const;
+const tipos=TIPOS_VISUAL,antigos=['capa','moldura','aura'];
 export function validarVisualPerfil(valor:unknown):VisualPerfil{
  if(!valor||typeof valor!=='object'||Array.isArray(valor)
   ||Object.keys(valor).some(k=>!tipos.includes(k as typeof tipos[number]))
   ||tipos.some(tipo=>{const item=(valor as VisualPerfil)[tipo];
-   // Perfis salvos antes dos temas e das bordas não têm essas chaves.
-   return !Object.hasOwn(valor,tipo)?tipo!=='tema'&&tipo!=='borda':typeof item!=='string'||item.length>30||!recompensaPerfil(tipo,item);}))
-  throw new ErroApi('Escolha capa, borda, moldura, aura e tema válidos.');
+   // Perfis salvos antes de cada novidade não têm as chaves novas.
+   return !Object.hasOwn(valor,tipo)?antigos.includes(tipo):typeof item!=='string'||item.length>30||!recompensaPerfil(tipo,item);}))
+  throw new ErroApi('Escolha itens válidos para o perfil.');
  return {...visualPerfilPadrao,...valor};
 }
 const imagemPessoal=(id:string,banner:SQL)=>sql`exists(select 1 from chat_imagens where usuario_id=${id}
@@ -22,6 +22,7 @@ function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
  if(item.conquista)return sql`exists(select 1 from conquistas_usuario where usuario_id=${id} and badge_id=${item.conquista})`;
  if(item.temporada)return sql`exists(select 1 from desafios_temporada where usuario_id=${id} and etapa='_borda' and substr(temporada,-2)=${item.temporada})`;
  if(item.apoiador)return apoioAtivo(id);
+ if(item.yokira)return yokiraAtivo(id);
  if(item.nivel)return sql`exists(select 1 from usuarios where id=${id} and cast(max(0,xp)/100 as integer)+1>=${item.nivel})`;
  return sql`1=1`;
 }
@@ -29,19 +30,19 @@ function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
 export function podeEquiparVisual(id:string,visual:VisualPerfil,banner:SQL):SQL{
  return sql`${ativoSocial(id)} and ${sql.join(tipos.map(tipo=>requisito(recompensaPerfil(tipo,visual[tipo]||visualPerfilPadrao[tipo]!)!,id,banner)),sql` and `)}`;
 }
-type Estado={xp:number;pessoal:number;obtidas:string;temporadas:string;apoiador:number};
+type Estado={xp:number;pessoal:number;obtidas:string;temporadas:string;plano:string|null};
 async function estadoVisual(db:Db,id:string){
  const [estado]=await db.all<Estado>(sql`select max(0,u.xp) xp,
  ${imagemPessoal(id,sql`p.banner`)} pessoal,
  (select json_group_array(badge_id) from conquistas_usuario where usuario_id=u.id) obtidas,
- (select json_group_array(substr(temporada,-2)) from desafios_temporada where usuario_id=u.id and etapa='_borda') temporadas,${apoioAtivo(sql`u.id`)} apoiador
+ (select json_group_array(substr(temporada,-2)) from desafios_temporada where usuario_id=u.id and etapa='_borda') temporadas,${planoSql(sql`u.id`)} plano
  from usuarios u join perfis_sociais p on p.usuario_id=u.id where u.id=${id} and u.suspenso=0`);
  return estado;
 }
 function inventario(estado:Estado):ItemInventarioPerfil[]{
  const obtidas=new Set<string>(JSON.parse(estado.obtidas||'[]')),temporadas=new Set<string>(JSON.parse(estado.temporadas||'[]'));
  return recompensasPerfil.map(item=>({...item,liberada:item.id==='pessoal'&&item.tipo==='capa'?!!estado.pessoal:
-  item.conquista?obtidas.has(item.conquista):item.temporada?temporadas.has(item.temporada):item.apoiador?!!estado.apoiador:item.nivel?Math.floor(Math.max(0,estado.xp)/100)+1>=item.nivel:true}));
+  item.conquista?obtidas.has(item.conquista):item.temporada?temporadas.has(item.temporada):item.apoiador?!!estado.plano:item.yokira?estado.plano==='yokira':item.nivel?Math.floor(Math.max(0,estado.xp)/100)+1>=item.nivel:true}));
 }
 export async function inventarioPerfil(db:Db,id:string):Promise<ItemInventarioPerfil[]>{
  const estado=await estadoVisual(db,id);if(!estado)throw new ErroApi('Perfil indisponível.',404);

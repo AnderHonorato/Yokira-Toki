@@ -4,7 +4,8 @@ import { ErroApi, identificador } from './validacao';
 import { ativoSocial, colunasPessoa, pessoa, relacaoSql, semBloqueio } from './social-base';
 import { obterAcervo } from './catalogo-administrativo';
 import { listarDestaquesConquistas, obterFrasePerfil } from './conquistas';
-import {ehApoiador} from './apoiadores';
+import { planoDe } from './apoiadores';
+import { fraseVisivel } from '../frases';
 import {visualEquipado} from './personalizacao-perfil';
 import {visualPerfilPadrao} from '../personalizacao-perfil';
 import type { AtividadePerfil, CartaoPerfil, PessoaSocial } from '../social';
@@ -50,6 +51,7 @@ export async function obterCartaoPerfil(db: Db, valor: unknown, usuario: Usuario
  const conquistas = linha.acessivel && (linha.mostrar || linha.id === id) ? await listarDestaquesConquistas(db, alvoId) : [];
  const frase = linha.acessivel && (linha.mostrar || linha.id === id) ? await obterFrasePerfil(db, alvoId) : '';
  const visual=linha.acessivel?await visualEquipado(db,alvoId,linha.visual):{...visualPerfilPadrao};
+ const plano = linha.acessivel ? await planoDe(db, alvoId) : null;
  return { perfil: { ...pessoa(linha), visual, avatar: linha.avatar, banner:visual.capa==='pessoal'?linha.banner:'', acessivel: !!linha.acessivel,
-  conquistas, frase, apoiador: linha.acessivel ? await ehApoiador(db, alvoId) : false, atividade: linha.acessivel ? await obterAtividadePerfil(db, alvoId, id) : null } };
+  conquistas, frase: fraseVisivel(frase, plano === 'yokira'), plano, atividade: linha.acessivel ? await obterAtividadePerfil(db, alvoId, id) : null } };
 }

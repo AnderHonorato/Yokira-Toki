@@ -17,7 +17,7 @@ type Props={usuarioId:string;aoSalvar?:()=>void|Promise<void>;navegar?:(pagina:s
 type Resposta={perfil:Perfil;inventario?:ItemInventarioPerfil[]};
 const PARTES=[['imagens','Imagens',ImageIcon],['visual','Visual',Sparkles],['dados','Dados',UserRound],['conta','Conta',ShieldCheck]] as const;
 const editar=(p:Perfil):EdicaoPerfil=>({nome:p.nome,handle:p.handle,bio:p.bio,publico:p.publico,mostrarConquistas:p.mostrarConquistas,avatar:p.avatar,banner:p.banner,compartilharAtividade:p.compartilharAtividade,visual:visualDoPerfil(p)});
-const basicos=()=>recompensasPerfil.map(item=>({...item,liberada:!item.conquista&&!item.nivel}));
+const basicos=()=>recompensasPerfil.map(item=>({...item,liberada:!item.conquista&&!item.nivel&&!item.temporada&&!item.apoiador&&!item.yokira}));
 export default function PerfilSocial(props:Props){return <EditorPerfil key={props.usuarioId} {...props}/>;}
 function EditorPerfil({aoSalvar,navegar,aoPerfil,aoPrevia}:Props){
  const [perfil,setPerfil]=useState<Perfil|null>(null),[edicao,setEdicao]=useState<EdicaoPerfil|null>(null),[inventario,setInventario]=useState<ItemInventarioPerfil[]>([]);

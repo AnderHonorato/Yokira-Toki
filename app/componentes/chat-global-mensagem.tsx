@@ -5,7 +5,11 @@ import type { MensagemChat } from '../../lib/chat';
 import CartaoPerfil, { AvatarComunidade } from './cartao-perfil';
 import { Icone } from './icones';
 import { AnelNivel } from './moldura-perfil';
-import { perfilNivel } from './emblema-nivel';
+import { NivelTexto, perfilNivel } from './emblema-nivel';
+import { EmblemaConquista } from './emblema-conquista';
+import { BordaCapa } from './borda-capa';
+import { FrasePerfil } from './frase-perfil';
+import { NomeVivo } from './nome-vivo';
 
 export type ComandoChat = { tipo: 'apagar' | 'apagar-pessoa' | 'silenciar'; minutos?: number };
 type Props = { mensagem: MensagemChat; continua: boolean; ultima: boolean; equipe: boolean; moderar: (c: ComandoChat) => void; usuarioId?: string; ativo: boolean; entrando: boolean; bloqueado: boolean; navegar: (pagina: string, params?: Record<string, string>) => void; entrarSala: () => void; imagemCarregada: () => void };
@@ -14,11 +18,14 @@ const SILENCIOS: [number, string][] = [[10, '10 min'], [60, '1 hora'], [1440, '1
 export default function ChatGlobalMensagem({ mensagem: m, continua, ultima, equipe, moderar, usuarioId, ativo, entrando, bloqueado, navegar, entrarSala, imagemCarregada }: Props) {
  const sala = m.sala, indisponivel = sala && (sala.encerrada || (!sala.participante && (sala.trancada || sala.participantes >= sala.capacidade)));
  const status = sala?.encerrada ? 'Sala encerrada' : sala?.trancada ? 'Sala trancada' : sala && sala.participantes >= sala.capacidade ? 'Sala lotada' : `${sala?.participantes}/${sala?.capacidade}`;
- const quando = new Date(m.criadoEm), propria = m.autor.id === usuarioId, daEquipe = !!m.autor.papel;
- return <article className="chat-msg" data-propria={propria} data-continua={continua} data-ultima={ultima} style={{ '--n-cor': perfilNivel(m.autor.nivel).cor } as CSSProperties}>
-  {!propria && <span className="chat-msg-foto">{ultima && <CartaoPerfil pessoa={m.autor} usuarioId={usuarioId} navegar={navegar}><AnelNivel moldura={m.autor.moldura} progresso={m.autor.progresso} tamanho={36}><AvatarComunidade nome={m.autor.nome} avatar={m.autor.avatar} pequeno/></AnelNivel></CartaoPerfil>}</span>}
+ const quando = new Date(m.criadoEm), propria = m.autor.id === usuarioId, daEquipe = !!m.autor.papel, d = m.autor.destaque;
+ return <article className="chat-msg" data-propria={propria} data-continua={continua} data-ultima={ultima} data-balao={d?.tipo === 'balao' || undefined} data-destaque={!!d || undefined} style={{ '--n-cor': perfilNivel(m.autor.nivel).cor } as CSSProperties}>
+  {!propria && <span className="chat-msg-foto">{ultima && <CartaoPerfil pessoa={m.autor} usuarioId={usuarioId} navegar={navegar}><AnelNivel moldura={m.autor.moldura} progresso={m.autor.progresso} premium={m.autor.premium} tamanho={36}><AvatarComunidade nome={m.autor.nome} avatar={m.autor.avatar} pequeno/></AnelNivel></CartaoPerfil>}</span>}
   <div className="chat-msg-balao">
-   {!propria && !continua && <CartaoPerfil pessoa={m.autor} usuarioId={usuarioId} navegar={navegar}><span className="chat-msg-autor"><strong>{m.autor.nome}</strong>{daEquipe && <ShieldCheck size={14} aria-label="Equipe"/>}<small aria-label={`Nível ${m.autor.nivel}`}>{m.autor.nivel}</small></span></CartaoPerfil>}
+   {!propria && !continua && <CartaoPerfil pessoa={m.autor} usuarioId={usuarioId} navegar={navegar}><span className="chat-msg-autor"><strong><NomeVivo nome={m.autor.nome} efeito={d?.efeito} compacto/></strong>{d?.badgeId && <EmblemaConquista badgeId={d.badgeId} tamanho={24} rotulo={false}/>}{daEquipe && <ShieldCheck size={14} aria-label="Equipe"/>}<small aria-label={`Nível ${m.autor.nivel}`}><NivelTexto nivel={m.autor.nivel}/></small></span></CartaoPerfil>}
+   {propria && !continua && d && <span className="chat-msg-autor"><strong><NomeVivo nome={m.autor.nome} efeito={d.efeito} compacto/></strong>{d.badgeId && <EmblemaConquista badgeId={d.badgeId} tamanho={24} rotulo={false}/>}</span>}
+   {!continua && d?.frase && <FrasePerfil texto={d.frase} compacta/>}
+   {d?.tipo === 'balao' && <BordaCapa id="yokira" canto={24}/>}
    {m.imagem && /^\/api\/comunidade\/imagens\/[a-zA-Z0-9-]+$/.test(m.imagem) && <img className="chat-global-foto" src={m.imagem} alt={`Foto compartilhada por ${m.autor.nome}`} loading="lazy" onLoad={imagemCarregada}/>}
    {m.corpo && <p>{m.corpo}</p>}
    {sala && <div className="chat-global-sala"><div><Icone nome="play" tamanho={17}/><span><strong>{sala.titulo}</strong><small>{status}</small></span></div><button type="button" disabled={!ativo || !!indisponivel || bloqueado} onClick={entrarSala}>{entrando ? 'Entrando…' : indisponivel ? status : ativo ? (sala.participante ? 'Abrir sala' : 'Assistir junto') : 'Entre para participar'}<Icone nome="seta" tamanho={14}/></button></div>}

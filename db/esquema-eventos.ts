@@ -36,4 +36,5 @@ export const desafiosTemporada = sqliteTable('desafios_temporada', {
 /** `ate` vazio: ainda não ativado; 0: sem prazo. `avisouEm` guarda quem disse que apoiou e espera a equipe conferir. */
 export const apoiadores = sqliteTable('apoiadores', {
  usuarioId: pessoa('usuario_id').primaryKey(), desde: integer('desde'), ate: integer('ate'), avisouEm: integer('avisou_em'), autorId: text('autor_id'),
+ plano: text('plano').notNull().default('apoio'), avisouPlano: text('avisou_plano'),
 }, t => [index('apoiadores_avisos').on(t.avisouEm)]);

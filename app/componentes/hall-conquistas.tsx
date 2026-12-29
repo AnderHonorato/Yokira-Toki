@@ -1,7 +1,7 @@
 'use client';
-import { Seletor } from './seletor';
+import EscolherFrase from './escolher-frase';
 import {useState,type CSSProperties} from 'react';
-import {ArrowLeft,ArrowRight,Check,ChevronDown,Pencil,X} from 'lucide-react';
+import {ArrowLeft,ArrowRight,Check,ChevronDown,Pencil,Quote,X} from 'lucide-react';
 import {melhoresEmblemas,VAGAS_DESTAQUE,type ConquistaProgresso,type HallConquistas as PainelConquistas,type ModoVitrine} from '@/lib/conquistas';
 import {abrirEmblema} from '@/lib/emblemas';
 import {CATEGORIAS} from '@/lib/categorias';
@@ -14,7 +14,7 @@ type Escolha={destaques:string[];modo:ModoVitrine;frase:string};
 type Props={painel:PainelConquistas;onSalvar:(escolha:Escolha)=>Promise<void>};
 
 export default function HallConquistas({painel,onSalvar}:Props){
- const [editando,setEditando]=useState(false),[escolha,setEscolha]=useState<Escolha>({destaques:[],modo:'manual',frase:''});
+ const [editando,setEditando]=useState(false),[frases,setFrases]=useState(false),[escolha,setEscolha]=useState<Escolha>({destaques:[],modo:'manual',frase:''});
  const [marcado,setMarcado]=useState(''),[todas,setTodas]=useState(false),[aba,setAba]=useState<'jornada'|'categorias'>('jornada'),[salvando,setSalvando]=useState(false),[erro,setErro]=useState('');
  const obtidas=painel.conquistas.filter(c=>c.obtidaEm!==null);
  const destaques=editando?escolha.destaques:painel.destaques;
@@ -59,7 +59,7 @@ export default function HallConquistas({painel,onSalvar}:Props){
   {editando&&<div className="hall-edicao">
    <div className="hall-segmentos" role="group" aria-label="Ordem da estante">{([['manual','Minha'],['raridade','Raridade'],['estagio','Nível']] as const).map(([modo,nome])=><button key={modo} type="button" aria-pressed={escolha.modo===modo} onClick={()=>ordenar(modo)}>{nome}</button>)}</div>
    {posicao>=0&&<div className="hall-ordem" role="group" aria-label="Mover emblema marcado"><button type="button" disabled={salvando||posicao===0} onClick={()=>mover(posicao,-1)} aria-label="Subir na pirâmide"><ArrowLeft size={16}/></button><button type="button" disabled={salvando} onClick={()=>alternar(marcado)} aria-label="Tirar da pirâmide"><X size={16}/></button><button type="button" disabled={salvando||posicao===destaques.length-1} onClick={()=>mover(posicao,1)} aria-label="Descer na pirâmide"><ArrowRight size={16}/></button></div>}
-   {!!painel.frases.length&&<Seletor aria-label="Frase do perfil" value={escolha.frase} onChange={e=>setEscolha({...escolha,frase:e.target.value})}><option value="">Sem frase</option>{painel.frases.map(f=><option key={f}>{f}</option>)}</Seletor>}
+   <button type="button" className="hall-acao" onClick={()=>setFrases(true)}><Quote size={15} aria-hidden="true"/>{escolha.frase||'Escolher frase'}</button>{frases&&<EscolherFrase frases={painel.frases} trancadas={painel.trancadas||[]} valor={escolha.frase} escolher={frase=>setEscolha(e=>({...e,frase}))} fechar={()=>setFrases(false)}/>}
    <div className="hall-final"><button type="button" className="hall-acao" disabled={salvando} onClick={()=>{setEditando(false);setErro('');}}>Cancelar</button><button type="button" className="hall-acao hall-salvar" disabled={salvando} onClick={()=>void salvar()}>{salvando?'Salvando…':'Salvar'}</button></div>
    {erro&&<p className="hall-erro" role="alert">{erro}</p>}
   </div>}

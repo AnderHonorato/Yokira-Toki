@@ -1,0 +1,34 @@
+.nome-vivo{position:relative;display:inline-block;max-width:100%}
+.nome-vivo[data-compacto]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.nome-vivo-texto{position:relative;background-clip:text;-webkit-background-clip:text;color:transparent}
+.nome-vivo[data-efeito=brisa] .nome-vivo-texto{background-image:linear-gradient(105deg,var(--text) 42%,#fff 47%,var(--accent) 50%,#fff 53%,var(--text) 58%);background-size:280% 100%}
+.nome-vivo[data-efeito=infinito] .nome-vivo-texto{background-image:linear-gradient(100deg,#7fb2ff,#c49bff,#ff9ccb,#ffd9a0,#7df5e2,#7fb2ff);background-size:250% 100%;filter:drop-shadow(0 0 7px #b48bff66)}
+/* Veneno: escorre de lilás para roxo profundo, com clarões verdes passando por dentro das letras. */
+.nome-vivo[data-efeito=veneno] .nome-vivo-texto{background-image:radial-gradient(ellipse 14% 70% at 50% 62%,#d9ffd0 0,#4dff62 38%,transparent),radial-gradient(ellipse 9% 60% at 50% 40%,#b7ffb0 0,#35f04e 40%,transparent),linear-gradient(180deg,#f0dcff 6%,#bd7bff 38%,#7a2cf0 74%,#5a16c2);background-size:260% 100%,340% 100%,100% 100%;background-position:120% 0,-60% 0,0 0;filter:drop-shadow(0 0 7px #8d3cffaa)}
+.nome-vivo-gotas{position:absolute;inset:0;pointer-events:none}
+.nome-vivo-gotas i{position:absolute;top:calc(100% - .34em);left:9%;width:.13em;height:.46em;background:linear-gradient(90deg,#fff8 0 18%,transparent 34%),linear-gradient(180deg,#7a2cf0,#3c0b8c);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 34' preserveAspectRatio='none'%3E%3Cpath d='M3.6 0h2.8c0 12 .2 15 1.6 19 1.300 3.600 2 5.500 2 8.500C10 31.500 7.800 34 5 34s-5-2.500-5-6.500c0-3 .7-4.900 2-8.500C3.400 15 3.600 12 3.600 0Z'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 34' preserveAspectRatio='none'%3E%3Cpath d='M3.6 0h2.8c0 12 .2 15 1.6 19 1.300 3.600 2 5.500 2 8.500C10 31.500 7.800 34 5 34s-5-2.500-5-6.500c0-3 .7-4.900 2-8.500C3.400 15 3.600 12 3.600 0Z'/%3E%3C/svg%3E") 0 0/100% 100%;transform-origin:50% 0}
+.nome-vivo-gotas i:nth-child(2){left:36%;width:.1em;height:.34em}.nome-vivo-gotas i:nth-child(3){left:63%;width:.14em;height:.54em}.nome-vivo-gotas i:nth-child(4){left:89%;width:.1em;height:.38em}
+.nome-vivo[data-efeito=chama] .nome-vivo-texto{background-image:linear-gradient(0deg,#ff3d1f,#ff8a1f 30%,#ffd84a 58%,#fff6d0 82%,#ff8a1f);background-size:100% 220%;filter:drop-shadow(0 -1px 5px #ff7a1f99)}
+.nome-vivo[data-efeito=neon] .nome-vivo-texto{color:#fff;text-shadow:0 0 .08em #fff,0 0 .28em #ff4fd8,0 0 .6em #b03cff,0 0 1.1em #6d3cff}
+:root[data-theme=light] .nome-vivo[data-efeito=neon] .nome-vivo-texto{color:#a3168a;text-shadow:0 0 .3em #ff7fe0}
+.nome-vivo[data-efeito=holograma] .nome-vivo-texto{background-image:repeating-linear-gradient(180deg,#0000 0 2px,#0a1a3355 2px 3px),linear-gradient(115deg,#5cf0ff,#9d8bff 30%,#ff8be0 50%,#8bffd9 72%,#5cf0ff);background-size:auto,240% 100%}
+.nome-vivo[data-efeito=holograma] .nome-vivo-texto::before,.nome-vivo[data-efeito=holograma] .nome-vivo-texto::after{content:attr(data-nome);position:absolute;inset:0;color:#ff4fbf;mix-blend-mode:screen;opacity:0;clip-path:inset(20% 0 55% 0)}.nome-vivo[data-efeito=holograma] .nome-vivo-texto::after{color:#3cf4ff;clip-path:inset(58% 0 14% 0)}
+@media(prefers-reduced-motion:no-preference){
+.nome-vivo[data-efeito=brisa] .nome-vivo-texto{animation:nv-corre 5s ease-in-out infinite}
+.nome-vivo[data-efeito=infinito] .nome-vivo-texto{animation:nv-aurora 7s linear infinite}
+.nome-vivo[data-efeito=veneno] .nome-vivo-texto{animation:nv-veneno 4.6s ease-in-out infinite}
+.nome-vivo-gotas i{animation:nv-gota 3.8s cubic-bezier(.5,0,.7,1) infinite}.nome-vivo-gotas i:nth-child(2){animation-delay:-1.3s;animation-duration:4.6s}.nome-vivo-gotas i:nth-child(3){animation-delay:-2.4s;animation-duration:4.2s}.nome-vivo-gotas i:nth-child(4){animation-delay:-.6s;animation-duration:5.1s}
+.nome-vivo[data-efeito=chama] .nome-vivo-texto{animation:nv-chama 1.7s linear infinite,nv-tremula 1.1s ease-in-out infinite}
+.nome-vivo[data-efeito=neon] .nome-vivo-texto{animation:nv-neon 5.2s linear infinite}
+.nome-vivo[data-efeito=holograma] .nome-vivo-texto{animation:nv-holo 6s linear infinite}
+.nome-vivo[data-efeito=holograma] .nome-vivo-texto::before{animation:nv-falha 4.2s steps(1) infinite}.nome-vivo[data-efeito=holograma] .nome-vivo-texto::after{animation:nv-falha 4.2s steps(1) .06s infinite reverse}
+}
+html[data-efeitos=suave] .nome-vivo *{animation:none!important}
+@keyframes nv-corre{0%,20%{background-position:110% 0}80%,100%{background-position:-10% 0}}
+@keyframes nv-aurora{to{background-position:-250% 0}}
+@keyframes nv-veneno{0%{background-position:125% 0,-70% 0,0 0;filter:drop-shadow(0 0 7px #8d3cffaa)}50%{filter:drop-shadow(0 0 10px #42f0579c)}100%{background-position:-25% 0,170% 0,0 0;filter:drop-shadow(0 0 7px #8d3cffaa)}}
+@keyframes nv-gota{0%{transform:scaleY(0);opacity:1}58%{transform:scaleY(1);opacity:1}70%{transform:scaleY(1.12);opacity:1}100%{transform:translateY(1.1em) scale(.7,.55);opacity:0}}
+@keyframes nv-chama{to{background-position:0 220%}}@keyframes nv-tremula{50%{filter:drop-shadow(0 -2px 8px #ffb13dcc)}}
+@keyframes nv-neon{0%,41%,45%,71%,73%,100%{opacity:1}43%{opacity:.45}72%{opacity:.6}}
+@keyframes nv-holo{to{background-position:0 0,-240% 0}}
+@keyframes nv-falha{0%,86%{opacity:0;translate:0}88%{opacity:.85;translate:-.06em 0}91%{opacity:.6;translate:.07em 0}94%{opacity:.8;translate:-.03em .02em}96%,100%{opacity:0}}

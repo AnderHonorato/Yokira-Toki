@@ -10,3 +10,12 @@
 @keyframes infinito-cor{to{background-position:-250% 0}}
 html[data-efeitos=suave] .palavra-infinito :is(path,b){animation:none}
 @media(prefers-reduced-motion:reduce){.palavra-infinito :is(path,b){animation:none}}
+/* A partir do nível 100 só o infinito aparece; o número troca de lugar com ele ao passar o mouse ou focar. */
+.nivel-infinito{display:inline-grid;place-items:center;vertical-align:-.08em;line-height:1}.nivel-infinito>*{grid-area:1/1;transition:opacity .25s,scale .35s cubic-bezier(.2,1.4,.4,1)}
+.nivel-infinito svg{width:1.95em;height:1em;overflow:visible;fill:none;filter:drop-shadow(0 0 .22em var(--n-cor,#b48bff))}.nivel-infinito path{stroke-linecap:round}.nivel-infinito .ni-base{stroke:color-mix(in srgb,var(--n-cor,#c79bff) 72%,#fff);stroke-width:4.2}.nivel-infinito .ni-luz{stroke:#fff;stroke-width:3;stroke-dasharray:20 80}
+/* `visibility`: título com degradê recortado pinta até letra com opacidade zero. */
+.nivel-infinito b{visibility:hidden;opacity:0;scale:.5;font:inherit;font-variant-numeric:tabular-nums;color:var(--ni-num,inherit)}
+.emblema-3d:hover .nivel-infinito>svg,.nivel-infinito:hover>svg,:is(button,a):is(:hover,:focus-visible) .nivel-infinito>svg{opacity:0;scale:.5}
+.nivel-infinito:hover>b,.emblema-3d:hover .nivel-infinito>b,:is(button,a):is(:hover,:focus-visible) .nivel-infinito>b{visibility:visible;opacity:1;scale:1}
+.nivel-numero.nivel-infinito{display:inline-grid;text-shadow:none}.nivel-numero.nivel-infinito b{text-shadow:0 0 .6em var(--e-cor),0 1px 2px #000}.nivel-numero.nivel-infinito svg{--n-cor:var(--e-cor)}
+@media(prefers-reduced-motion:no-preference){.nivel-infinito .ni-luz{animation:infinito-correr 2.4s linear infinite}}html[data-efeitos=suave] .nivel-infinito .ni-luz{animation:none}

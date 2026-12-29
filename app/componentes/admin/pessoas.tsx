@@ -2,6 +2,7 @@
 import { Seletor } from '../seletor';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ArrowLeft, Ban, CircleUserRound, Eraser, HeartHandshake, LogOut, MessageSquareWarning, MessagesSquare, MicOff, MoreHorizontal, PenLine, Search, ShieldCheck, Trash2, Undo2, UserRoundSearch, VolumeX, X, type LucideIcon } from 'lucide-react';
+import { NOMES_PLANO, type Plano } from '@/lib/planos';
 import { haQuanto } from '@/lib/comunidade';
 import { confirmar } from '@/lib/confirmar';
 import { mensagemErro } from '@/lib/favoritos';
@@ -13,26 +14,26 @@ import type { PropsAdmin } from './tipos';
 import './pessoas.css';
 
 export const PAPEIS: Record<string, string> = { membro: 'Membro', editor: 'Editor', moderador: 'Moderador', administrador: 'Administrador' };
-export type AlvoAcao = { id: string; nome: string; papel: string };
+export type AlvoAcao = { id: string; nome: string; papel: string; plano?: Plano };
 export type TipoAcao = 'advertir' | 'suspender' | 'silenciar' | 'nome' | 'papel' | 'apoio';
 /** A mesma regra do servidor, para não oferecer um botão que seria recusado. */
 export const podeSobre = (alvo: AlvoAcao, eu: { id: string }, administrador: boolean) => alvo.id !== eu.id && (administrador || alvo.papel === 'membro' || alvo.papel === 'editor');
 const MOTIVOS = ['Ofensa a outra pessoa', 'Spoiler sem aviso', 'Propaganda ou spam', 'Conteúdo impróprio'];
 const PRAZOS: [number, string][] = [[1, '1 dia'], [3, '3 dias'], [7, '7 dias'], [30, '30 dias'], [0, 'Sem prazo']];
-const APOIOS: [number, string][] = [[30, '30 dias'], [90, '90 dias'], [365, '1 ano'], [0, 'Sem prazo'], [-1, 'Tirar apoio']];
+const APOIOS: [number, string][] = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [365, '1 ano'], [0, 'Sem prazo'], [-1, 'Tirar plano']];
 const SILENCIOS: [number, string][] = [[10, '10 min'], [60, '1 hora'], [1440, '1 dia'], [10080, '7 dias']];
 const JANELAS: Record<TipoAcao, { titulo: (nome: string) => string; Icone: LucideIcon; acao: string; feito: string; motivo?: string }> = {
  advertir: { titulo: n => `Advertir ${n}`, Icone: MessageSquareWarning, acao: 'Enviar', feito: 'Advertência enviada!', motivo: 'O que aconteceu? A pessoa vai ler.' },
  suspender: { titulo: n => `Suspender ${n}`, Icone: Ban, acao: 'Suspender', feito: 'Conta suspensa.', motivo: 'Por quê? A pessoa vai ler.' },
  silenciar: { titulo: n => `Silenciar ${n}`, Icone: MicOff, acao: 'Silenciar', feito: 'Silenciada no chat.' },
  nome: { titulo: n => `Mudar o nome de ${n}`, Icone: PenLine, acao: 'Salvar', feito: 'Nome salvo!', motivo: 'Motivo (só a equipe vê)' },
- apoio: { titulo: n => `Apoio de ${n}`, Icone: HeartHandshake, acao: 'Salvar', feito: 'Apoio atualizado!' },
+ apoio: { titulo: n => `Plano de ${n}`, Icone: HeartHandshake, acao: 'Salvar', feito: 'Plano atualizado!' },
  papel: { titulo: n => `Papel de ${n}`, Icone: ShieldCheck, acao: 'Salvar', feito: 'Papel salvo!', motivo: 'Motivo (só a equipe vê)' },
 };
 /** Janela única das ações sobre uma pessoa. Usada na ficha e nas conversas. */
 export function JanelaAcao({ tipo, alvo, notificar, aoFechar, aoConcluir }: { tipo: TipoAcao; alvo: AlvoAcao; notificar: (m: string) => void; aoFechar: () => void; aoConcluir: () => void }) {
  const janela = useRef<HTMLDialogElement>(null), id = useId(), j = JANELAS[tipo];
- const [motivo, setMotivo] = useState(''), [prazo, setPrazo] = useState(tipo === 'silenciar' ? 60 : tipo === 'apoio' ? 30 : 3), [nome, setNome] = useState(alvo.nome), [papel, setPapel] = useState(alvo.papel);
+ const [plano, setPlano] = useState<Plano>(alvo.plano || 'yokira'), [motivo, setMotivo] = useState(''), [prazo, setPrazo] = useState(tipo === 'silenciar' ? 60 : tipo === 'apoio' ? 30 : 3), [nome, setNome] = useState(alvo.nome), [papel, setPapel] = useState(alvo.papel);
  const [enviando, setEnviando] = useState(false), [erro, setErro] = useState('');
  useEffect(() => { const d = janela.current; if (d && !d.open) d.showModal(); }, []);
  const pronto = (!j.motivo || motivo.trim().length >= 3) && (tipo !== 'nome' || (nome.trim().length >= 2 && nome.trim() !== alvo.nome)) && (tipo !== 'papel' || papel !== alvo.papel);
@@ -42,13 +43,14 @@ export function JanelaAcao({ tipo, alvo, notificar, aoFechar, aoConcluir }: { ti
   setEnviando(true); setErro('');
   const base = { usuarioId: alvo.id, motivo: motivo.trim() };
   const dados = { advertir: { acao: 'pessoa-advertir', ...base }, suspender: { acao: 'suspender-usuario', suspenso: true, dias: prazo || null, ...base }, silenciar: { acao: 'chat-comando', comando: 'silenciar', alvoId: alvo.id, minutos: prazo },
-   apoio: { acao: 'pessoa-apoio', usuarioId: alvo.id, dias: prazo < 0 ? null : prazo }, nome: { acao: 'editar-usuario', nome: nome.trim(), ...base }, papel: { acao: 'alterar-papel', papel, ...base } }[tipo];
+   apoio: { acao: 'pessoa-apoio', usuarioId: alvo.id, plano, dias: prazo < 0 ? null : prazo }, nome: { acao: 'editar-usuario', nome: nome.trim(), ...base }, papel: { acao: 'alterar-papel', papel, ...base } }[tipo];
   try { await requisicaoSocial(null, dados); notificar(j.feito); aoConcluir(); aoFechar(); }
   catch (f) { setErro(mensagemErro(f)); setEnviando(false); }
  }
  return <dialog ref={janela} className="ps-janela" data-tipo={tipo} aria-labelledby={id} onCancel={e => { e.preventDefault(); if (!enviando) aoFechar(); }} onClick={e => { if (e.target === janela.current && !enviando) aoFechar(); }}>
   <form onSubmit={e => void enviar(e)}>
    <header><j.Icone size={22} aria-hidden="true"/><h2 id={id}>{j.titulo(alvo.nome)}</h2><button type="button" aria-label="Fechar" disabled={enviando} onClick={aoFechar}><X size={19}/></button></header>
+   {tipo === 'apoio' && <div className="ps-opcoes" role="group" aria-label="Plano">{(['yokira', 'apoio'] as const).map(p => <button type="button" key={p} aria-pressed={plano === p} onClick={() => setPlano(p)}>{NOMES_PLANO[p]}</button>)}</div>}
    {(tipo === 'suspender' || tipo === 'silenciar' || tipo === 'apoio') && <div className="ps-opcoes" role="group" aria-label="Por quanto tempo">{(tipo === 'suspender' ? PRAZOS : tipo === 'apoio' ? APOIOS : SILENCIOS).map(([v, r]) => <button type="button" key={v} aria-pressed={prazo === v} onClick={() => setPrazo(v)}>{r}</button>)}</div>}
    {tipo === 'papel' && <div className="ps-opcoes" role="group" aria-label="Papel">{Object.entries(PAPEIS).map(([v, r]) => <button type="button" key={v} aria-pressed={papel === v} onClick={() => setPapel(v)}>{r}</button>)}</div>}
    {tipo === 'nome' && <label>Nome novo<input value={nome} maxLength={60} autoFocus onChange={e => setNome(e.target.value)}/></label>}
@@ -63,11 +65,11 @@ export function JanelaAcao({ tipo, alvo, notificar, aoFechar, aoConcluir }: { ti
 type Resumo = { id: string; nome: string; handle: string; avatar: string; papel: string; suspenso: boolean; nivel: number; criadoEm: number; visita: string | null; advertencias: number; avisouApoio: boolean };
 type Registro = { id: string; motivo: string; criadoEm: number; autor: string | null };
 type Ficha = {
- pessoa: Omit<Resumo, 'advertencias' | 'avisouApoio'> & { xp: number; bio: string; silencio: number | null }; suspensao: { ate: number; motivo: string; criadoEm: number } | null; numeros: Record<string, number>; pode: boolean; apoio: { ate: number | null; avisouEm: number | null } | null;
+ pessoa: Omit<Resumo, 'advertencias' | 'avisouApoio'> & { xp: number; bio: string; silencio: number | null }; suspensao: { ate: number; motivo: string; criadoEm: number } | null; numeros: Record<string, number>; pode: boolean; apoio: { ate: number | null; avisouEm: number | null; plano: Plano; avisouPlano: Plano | null; vale: number } | null;
  denuncias: { id: string; lugar: string; alvoId: string; motivo: string; resolvida: boolean; criadoEm: number; trecho: string }[]; advertencias: (Registro & { lidaEm: number | null })[];
  notas: { id: string; corpo: string; criadoEm: number; autorId: string; autor: string | null }[]; historico: (Registro & { acao: string })[]; recentes: Mensagem[]; conta: { email: string; sessoes: number; entradas: string[] } | null;
 };
-const FILTROS = [['todas', 'Todas'], ['equipe', 'Equipe'], ['novas', 'Novas'], ['denuncia', 'Com denúncia'], ['advertencia', 'Advertidas'], ['suspensas', 'Suspensas'], ['apoio', 'Apoio']];
+const FILTROS = [['todas', 'Todas'], ['equipe', 'Equipe'], ['novas', 'Novas'], ['denuncia', 'Com denúncia'], ['advertencia', 'Advertidas'], ['suspensas', 'Suspensas'], ['apoio', 'Planos']];
 const ORDENS = [['recentes', 'Mais novas'], ['visita', 'Última visita'], ['nivel', 'Maior nível'], ['nome', 'Nome']];
 const NUMEROS = [['chat', 'no chat'], ['publicacoes', 'tópicos'], ['respostas', 'respostas'], ['comentarios', 'comentários'], ['recados', 'recados'], ['clubes', 'em clubes'], ['episodios', 'episódios'], ['amigos', 'amigos']];
 const ACOES: Record<string, string> = { 'suspender-usuario': 'Suspensão', 'alterar-papel': 'Papel', 'editar-usuario': 'Nome', advertir: 'Advertência', anotar: 'Nota interna', 'apagar-nota': 'Nota interna', 'apagar-mensagem': 'Mensagem apagada', 'restaurar-mensagem': 'Mensagem de volta',
@@ -110,7 +112,7 @@ export default function Pessoas({ usuario, administrador, notificar, navegar, ab
     : !lista.itens.length ? <div className="ps-vazio"><UserRoundSearch size={34} aria-hidden="true"/><p>Ninguém por aqui.</p></div>
     : <ul className="ps-lista" data-trocando={trocando}>{lista.itens.map((p, i) => <li key={p.id} style={{ '--i': i % 40 } as CSSProperties}><button type="button" className="ps-cartao" aria-current={aberta === p.id || undefined} onClick={() => mostrar(p.id)}>
      <AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><span className="ps-quem"><b>{p.nome}</b><small>Nível {p.nivel} · visita {visita(p.visita)}</small></span>
-     <span className="ps-marcas">{p.papel !== 'membro' && <em data-tom="equipe">{PAPEIS[p.papel]}</em>}{p.suspenso && <em data-tom="ruim">Suspensa</em>}{p.avisouApoio && <em data-tom="alerta">Diz que apoiou</em>}{p.advertencias > 0 && <em data-tom="alerta" title="Advertências"><MessageSquareWarning size={12} aria-hidden="true"/>{p.advertencias}<span className="sr-only"> advertências</span></em>}</span></button></li>)}</ul>}
+     <span className="ps-marcas">{p.papel !== 'membro' && <em data-tom="equipe">{PAPEIS[p.papel]}</em>}{p.suspenso && <em data-tom="ruim">Suspensa</em>}{p.avisouApoio && <em data-tom="alerta">Diz que pagou</em>}{p.advertencias > 0 && <em data-tom="alerta" title="Advertências"><MessageSquareWarning size={12} aria-hidden="true"/>{p.advertencias}<span className="sr-only"> advertências</span></em>}</span></button></li>)}</ul>}
    {lista.mais && !trocando && <button type="button" className="button button-subtle ps-mais" onClick={() => void verMais()}>Ver mais</button>}
   </section>
   {aberta && <FichaPessoa key={aberta} id={aberta} {...{ usuario, administrador, notificar, navegar, abrir }} aoVoltar={() => mostrar('')} aoMudar={atualizar}/>}
@@ -136,7 +138,7 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
  }
  const topo = <button ref={voltar} type="button" className="ps-voltar" onClick={aoVoltar}><ArrowLeft size={18}/>Pessoas</button>;
  if (!ficha) return <section className="ps-ficha" aria-busy={!erro}>{topo}{erro ? <div className="ps-vazio" role="alert"><p>{erro}</p><button type="button" className="button button-subtle" onClick={() => setVersao(v => v + 1)}>Tentar de novo</button></div> : <><i className="ps-fantasma" data-alto="true"/><i className="ps-fantasma"/><i className="ps-fantasma"/></>}</section>;
- const { pessoa: p, suspensao, pode, conta } = ficha, alvo = { id: p.id, nome: p.nome, papel: p.papel }, pendentes = ficha.denuncias.filter(d => !d.resolvida).length;
+ const { pessoa: p, suspensao, pode, conta } = ficha, alvo = { id: p.id, nome: p.nome, papel: p.papel, plano: ficha.apoio?.avisouPlano || ficha.apoio?.plano }, pendentes = ficha.denuncias.filter(d => !d.resolvida).length;
  const fecharMenu = () => document.querySelectorAll<HTMLDetailsElement>('.ps-ficha .admin-menu[open]').forEach(m => { m.open = false; });
  async function reativar() { if (await confirmar({ titulo: `Reativar ${p.nome}?`, texto: 'A conta volta a participar agora.', acao: 'Reativar' })) await agir({ acao: 'suspender-usuario', usuarioId: p.id, suspenso: false, motivo: 'Suspensão encerrada pela equipe.' }, 'Conta reativada!'); }
  async function apagarTudo() {
@@ -156,7 +158,7 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
    <EmblemaNivel nivel={p.nivel} tamanho={64}/>
   </header>
   {p.suspenso && <p className="ps-faixa" data-tom="ruim"><Ban size={17} aria-hidden="true"/><span><b>{suspensao?.ate ? `Suspensa até ${momento(suspensao.ate)}` : 'Suspensa sem prazo'}</b>{suspensao?.motivo}</span></p>}
-  {administrador && ficha.apoio && (ficha.apoio.avisouEm || ficha.apoio.ate !== null) && <p className="ps-faixa" data-tom="alerta"><HeartHandshake size={17} aria-hidden="true"/><b>{ficha.apoio.avisouEm ? `Diz que apoiou em ${dia(ficha.apoio.avisouEm)}. Confira e ative.` : ficha.apoio.ate === 0 ? 'Apoia sem prazo' : `Apoio até ${dia(ficha.apoio.ate!)}`}</b></p>}
+  {administrador && ficha.apoio && (ficha.apoio.avisouEm || ficha.apoio.ate !== null) && <p className="ps-faixa" data-tom="alerta"><HeartHandshake size={17} aria-hidden="true"/><b>{ficha.apoio.avisouEm ? `Diz que pagou o ${NOMES_PLANO[ficha.apoio.avisouPlano || 'apoio']} em ${dia(ficha.apoio.avisouEm)}. Confira e ative.` : ficha.apoio.ate === 0 ? `Plano ${NOMES_PLANO[ficha.apoio.plano]} sem prazo` : !ficha.apoio.vale ? `Plano ${NOMES_PLANO[ficha.apoio.plano]} acabou em ${dia(ficha.apoio.ate!)}` : `Plano ${NOMES_PLANO[ficha.apoio.plano]} até ${momento(ficha.apoio.ate!)}`}</b></p>}
   {p.silencio && <p className="ps-faixa" data-tom="alerta"><VolumeX size={17} aria-hidden="true"/><b>Em silêncio no chat até {momento(p.silencio)}</b></p>}
   <div className="ps-acoes">
    <button type="button" onClick={() => abrir('conversas', p.id)}><MessagesSquare size={18}/>Conversas</button>
@@ -166,7 +168,7 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
     {p.suspenso ? <button type="button" disabled={ocupado} onClick={() => void reativar()}><Undo2 size={18}/>Reativar</button> : <button type="button" data-tom="ruim" disabled={ocupado} onClick={() => setJanela('suspender')}><Ban size={18}/>Suspender</button>}</>}
    {administrador && <details className="admin-menu"><summary aria-label={`Mais ações para ${p.nome}`}><MoreHorizontal size={18}/></summary><div>
     <button type="button" className="button button-subtle" onClick={() => { fecharMenu(); setJanela('nome'); }}><PenLine size={16}/>Mudar nome</button>
-    <button type="button" className="button button-subtle" onClick={() => { fecharMenu(); setJanela('apoio'); }}><HeartHandshake size={16}/>Apoio</button>
+    <button type="button" className="button button-subtle" onClick={() => { fecharMenu(); setJanela('apoio'); }}><HeartHandshake size={16}/>Plano</button>
     <button type="button" className="button button-subtle" onClick={() => { fecharMenu(); setJanela('papel'); }}><ShieldCheck size={16}/>Mudar papel</button>
     {pode && conta && <button type="button" className="button button-subtle" disabled={ocupado} onClick={() => void encerrar()}><LogOut size={16}/>Encerrar sessões</button>}
     {pode && <button type="button" className="button button-subtle ps-perigo" disabled={ocupado} onClick={() => void apagarTudo()}><Eraser size={16}/>Apagar tudo que escreveu</button>}

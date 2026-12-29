@@ -7,7 +7,7 @@ import { MARCOS, type Marco } from '@/lib/categorias';
 import { obterConquista } from '@/lib/conquistas';
 import { abrirEmblema } from '@/lib/emblemas';
 import { EmblemaConquista } from './emblema-conquista';
-import { EmblemaNivel, perfilNivel } from './emblema-nivel';
+import { EmblemaNivel, perfilNivel, NivelTexto } from './emblema-nivel';
 import './marcos.css';
 
 const CHAMADAS: Record<number, string> = { 25: 'Bom começo!', 50: 'Metade do caminho!', 75: 'Quase lá!' };
@@ -49,7 +49,7 @@ function Cartao({ marco: m, sair }: { marco: Marco; sair: () => void }) {
  return <article className="marco" data-saindo={saindo} style={{ '--m-cor': cor, '--m-de': `${m.marco - 25}%`, '--m-ate': `${m.marco}%` } as CSSProperties} onPointerEnter={() => setParado(true)} onPointerLeave={() => setParado(false)}>
   <button type="button" className="marco-abrir" onClick={abrir} aria-label={`${CHAMADAS[m.marco]} ${nome}: ${m.atual} de ${meta}. Ver emblema`}>
    <span className="marco-emblema">{c ? <EmblemaConquista badgeId={c.badgeId} tamanho={84} animado rotulo={false}/> : <EmblemaNivel nivel={nivel + 1} tamanho={84}/>}</span>
-   <span className="marco-texto"><strong>{CHAMADAS[m.marco]}</strong><span>{nome}</span>
+   <span className="marco-texto"><strong>{CHAMADAS[m.marco]}</strong><span>{c ? nome : <NivelTexto nivel={nivel + 1} rotulo/>}</span>
     <span className="marco-trilha" aria-hidden="true"><i/>{MARCOS.map(p => <b key={p} data-feito={p <= m.marco} data-atual={p === m.marco} style={{ left: `${p}%` }}/>)}</span>
     <small><svg viewBox="0 0 48 24" aria-hidden="true"><path d="M24 12C17 2 4 3 4 12s13 10 20 0 20-9 20 0-13 10-20 0Z"/></svg>{m.atual.toLocaleString('pt-BR')}/{meta.toLocaleString('pt-BR')}<em>Continue assim</em></small></span>
   </button>

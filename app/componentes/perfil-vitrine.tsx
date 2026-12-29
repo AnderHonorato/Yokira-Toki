@@ -5,6 +5,8 @@ import type {PerfilSocial} from '@/lib/social';
 import {AnelNivel} from './moldura-perfil';
 import {BordaCapa} from './borda-capa';
 import {SeloApoiador} from './selo-apoiador';
+import {NomeVivo} from './nome-vivo';
+import {FrasePerfil} from './frase-perfil';
 import {abrirEmblema} from '@/lib/emblemas';
 import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
 import {AvatarComunidade,AtividadeComunidade} from './cartao-perfil';
@@ -21,17 +23,17 @@ export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:
  const xp=Math.max(0,Number(perfil.xp)||0),nivel=Math.max(1,Number(perfil.nivel)||Math.floor(xp/100)+1),faixa=perfilNivel(nivel);
  const estilo=coresTema(visual.tema)||{'--perfil-cor':faixa.cor,'--perfil-apoio':faixa.apoio} as CSSProperties;
  return <section ref={referencia} className="perfil-vitrine" aria-label={previa?'Prévia do perfil':`Perfil de ${perfil.nome}`} style={estilo}
-  data-capa={visual.capa} data-tema={visual.tema} data-aura={visual.aura} data-animado={ativo}>
-  <div className="perfil-vitrine-quadro" data-borda={visual.borda} aria-hidden="true"><div className="perfil-vitrine-capa" data-imagem={!!imagem&&falhou!==imagem}>
+  data-veneno={visual.borda==='yokira'||undefined} data-capa={visual.capa} data-tema={visual.tema} data-aura={visual.aura} data-animado={ativo}>
+  <div className="perfil-vitrine-quadro" data-borda={visual.borda==='yokira'?'nenhuma':visual.borda} aria-hidden="true"><div className="perfil-vitrine-capa" data-imagem={!!imagem&&falhou!==imagem}>
    {imagem&&falhou!==imagem&&<img src={imagem} alt="" decoding="async" onError={()=>setFalhou(imagem)}/>}
    {!(imagem&&falhou!==imagem)&&<><span className="perfil-vitrine-grade"/><span className="perfil-vitrine-aurora"/></>}
    <span className="perfil-vitrine-particulas">{Array.from({length:12},(_,i)=><i key={i} style={{'--x':`${(i*31+8)%100}%`,'--y':`${(i*17+13)%85}%`,'--atraso':`${i*-.8}s`,'--duracao':`${5+i%4}s`} as CSSProperties}/>)}</span>
-  </div><BordaCapa id={visual.borda}/></div>
+  </div>{visual.borda!=='yokira'&&<BordaCapa id={visual.borda}/>}</div>
   <div className="perfil-vitrine-faixa">{previa&&<span>Prévia</span>}<span>{perfil.publico?<ShieldCheck size={13} aria-hidden="true"/>:<LockKeyhole size={13} aria-hidden="true"/>}{perfil.publico?'Público':'Privado'}</span></div>
   <div className="perfil-vitrine-corpo">
    <div className="perfil-vitrine-identidade">
-    <div className="perfil-vitrine-anel"><AnelNivel moldura={visual.moldura} nivel={nivel} progresso={xp%100} tamanho={112} balao animado={ativo}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/></AnelNivel></div>
-    <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1>{perfil.nome}{perfil.apoiador&&<SeloApoiador tamanho={26}/>}</h1>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}</div>
+    <div className="perfil-vitrine-anel"><AnelNivel moldura={visual.moldura} nivel={nivel} progresso={xp%100} tamanho={112} premium={perfil.plano==='yokira'} balao animado={ativo}><AvatarComunidade nome={perfil.nome} avatar={perfil.avatar}/></AnelNivel></div>
+    <div className="perfil-vitrine-nome"><span className="perfil-vitrine-handle">@{perfil.handle}</span><h1><NomeVivo nome={perfil.nome} efeito={visual.nome}/>{perfil.plano==='apoio'&&<SeloApoiador tamanho={26}/>}</h1>{perfil.frase&&<FrasePerfil texto={perfil.frase}/>}</div>
     <button type="button" className="perfil-vitrine-nivel" aria-label={`Ver emblema do nível ${nivel}`} onClick={()=>abrirEmblema({tipo:'nivel',nivel,dono:proprio||perfil.relacao==='proprio'})}><EmblemaNivel nivel={nivel} tamanho={92}/><strong><NomeNivel nivel={nivel}/></strong></button>
     {acoes&&<div className="perfil-vitrine-acoes">{acoes}</div>}
    </div>
@@ -41,5 +43,6 @@ export default function PerfilVitrine({perfil,acoes,proprio=false,previa=false}:
    </div>
    {perfil.atividade&&<div className="perfil-vitrine-atividade"><AtividadeComunidade atividade={perfil.atividade}/></div>}
   </div>
+  {visual.borda==='yokira'&&<BordaCapa id="yokira" canto={64}/>}
  </section>;
 }

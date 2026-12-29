@@ -1,0 +1,8 @@
+.selo-yokira{position:relative;display:inline-block;flex:none;filter:drop-shadow(0 0 3px #05030f) drop-shadow(0 0 6px #9a4dffcc)}
+.selo-yokira img{filter:brightness(1.5) contrast(1.08) saturate(1.25);display:block;width:100%;height:100%;max-width:none;object-fit:contain}
+.selo-yokira i{position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff 48%,#8dff9b 53%,transparent 61%) 130% 0/300% 100%;-webkit-mask:url(/marca/emblema-64.png) 50%/contain no-repeat;mask:url(/marca/emblema-64.png) 50%/contain no-repeat;mix-blend-mode:screen}
+.anel-nivel>.selo-yokira{position:absolute;z-index:5;left:50%;bottom:0;translate:-50% 52%}
+@media(prefers-reduced-motion:no-preference){.selo-yokira{animation:selo-yka 3.4s ease-in-out infinite}.selo-yokira i{animation:selo-yka-luz 3.4s ease-in-out infinite}}
+html[data-efeitos=suave] .selo-yokira,html[data-efeitos=suave] .selo-yokira i{animation:none}
+@keyframes selo-yka{50%{filter:drop-shadow(0 0 3px #05030f) drop-shadow(0 0 9px #4dff62cc)}}
+@keyframes selo-yka-luz{0%,35%{background-position:130% 0}85%,100%{background-position:-30% 0}}

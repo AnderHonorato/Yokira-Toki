@@ -1,3 +1,4 @@
+import type { FraseTrancada } from './frases';
 import { CATEGORIAS, METAS_CATEGORIA } from './categorias';
 export type RaridadeConquista = 'comum' | 'rara' | 'epica' | 'lendaria' | 'mitica';
 /** Modelo 3D do emblema; os arquivos ficam em public/emblemas. */
@@ -80,7 +81,7 @@ export const conquistas: readonly ConquistaDefinicao[] = [
 ];
 export type ConquistaProgresso = Omit<ConquistaDefinicao, 'feito'> & { progresso: number; obtidaEm: number | null };
 export type ModoVitrine = 'manual' | 'raridade' | 'estagio';
-export type HallConquistas = { conquistas: ConquistaProgresso[]; destaques: string[]; modo: ModoVitrine; frase: string; frases: string[] };
+export type HallConquistas = { conquistas: ConquistaProgresso[]; destaques: string[]; modo: ModoVitrine; frase: string; frases: string[]; trancadas: FraseTrancada[] };
 export const nomesRaridades: Record<RaridadeConquista, string> = { comum: 'Comum', rara: 'Rara', epica: 'Épica', lendaria: 'Lendária', mitica: 'Mítica' };
 export function obterConquista(badgeId: string) { return conquistas.find(item => item.badgeId === badgeId); }
 

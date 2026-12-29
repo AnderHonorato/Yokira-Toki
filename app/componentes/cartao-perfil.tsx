@@ -12,6 +12,9 @@ import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel } from './emblema-nivel';
 import { Reacoes } from './mural';
 import { SeloApoiador } from './selo-apoiador';
+import { BordaCapa } from './borda-capa';
+import { NomeVivo } from './nome-vivo';
+import { FrasePerfil } from './frase-perfil';
 import './social.css';
 import './cartao-perfil.css';
 
@@ -71,19 +74,21 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
    onKeyDown={e => {if(e.key==='Escape'){e.stopPropagation();cancelar();setAberto(false);}if(aberto && (e.key==='ArrowDown' || (e.key==='Tab' && !e.shiftKey))){e.preventDefault();cartao.current?.querySelector<HTMLButtonElement>('button')?.focus();}}}>
    {children || <><AvatarComunidade nome={pessoa.nome} avatar={pessoa.avatar} pequeno/><span>{pessoa.nome}</span></>}
   </button>
-  {aberto && createPortal(<div id={id} ref={vincularCartao} popover="manual" data-moldura={visual.moldura} data-aura={visual.aura} data-animado={movimentoAtivo} role="dialog" aria-label={`Perfil de ${pessoa.nome}`} className="cartao-perfil social-painel" style={{...posicao,...coresTema(visual.tema)}}
+  {aberto && createPortal(<div id={id} ref={vincularCartao} popover="manual" data-moldura={visual.moldura} data-aura={visual.aura} data-veneno={visual.borda==='yokira'||undefined} data-animado={movimentoAtivo} role="dialog" aria-label={`Perfil de ${pessoa.nome}`} className="cartao-perfil social-painel" style={{...posicao,...coresTema(visual.tema)}}
    onMouseEnter={cancelar} onMouseLeave={fecharDepois} onFocus={cancelar} onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && e.relatedTarget !== gatilho.current) {fixo.current=false;fecharDepois();}}}
    onKeyDown={e => {if(e.key==='Escape'){e.stopPropagation();gatilho.current?.focus();cancelar();setAberto(false);}if(e.key==='Tab' && e.shiftKey && e.target===cartao.current?.querySelector('button')){e.preventDefault();gatilho.current?.focus();}}}>
+   <div className="cartao-perfil-rolagem">
    <div className="cartao-perfil-capa" aria-hidden="true">{capa&&<img src={capa} alt=""/>}<span/></div>
    <button type="button" className="cartao-perfil-fechar" aria-label="Fechar cartão de perfil" onClick={() => {gatilho.current?.focus();cancelar();setAberto(false);}}>Fechar</button>
-   <div className="cartao-perfil-identidade"><AnelNivel moldura={visual.moldura} tamanho={58} animado={movimentoAtivo}><AvatarComunidade nome={atual.nome} avatar={atual.avatar}/></AnelNivel><div><strong>{atual.nome}{'apoiador' in atual&&!!atual.apoiador&&<SeloApoiador tamanho={18}/>}</strong>{atual.handle&&<span>@{atual.handle}</span>}</div><EmblemaNivel nivel={atual.nivel} tamanho={50}/></div>
+   <div className="cartao-perfil-identidade"><AnelNivel moldura={visual.moldura} tamanho={58} premium={perfil?.plano==='yokira'} animado={movimentoAtivo}><AvatarComunidade nome={atual.nome} avatar={atual.avatar}/></AnelNivel><div><strong><NomeVivo nome={atual.nome} efeito={visual.nome} compacto/>{perfil?.plano==='apoio'&&<SeloApoiador tamanho={18}/>}</strong>{atual.handle&&<span>@{atual.handle}</span>}</div><EmblemaNivel nivel={atual.nivel} tamanho={50}/></div>
    {!perfil && !erro && <p role="status">Carregando perfil…</p>}{erro && <p role="alert" className="social-erro">{erro}</p>}
-   {perfil && <>{perfil.frase&&<p className="perfil-frase">“{perfil.frase}”</p>}<div className="cartao-perfil-emblemas">{perfil.conquistas.map(c => <button key={c.badgeId} type="button" title={c.titulo} aria-label={`Ver ${c.titulo}`} onClick={()=>{setAberto(false);abrirEmblema({tipo:'conquista',badgeId:c.badgeId,obtidaEm:c.obtidaEm,dono:perfil.relacao==='proprio'});}}><EmblemaConquista badgeId={c.badgeId} tamanho={52} rotulo={false}/></button>)}</div>
+   {perfil && <>{perfil.frase&&<FrasePerfil texto={perfil.frase} compacta/>}<div className="cartao-perfil-emblemas">{perfil.conquistas.map(c => <button key={c.badgeId} type="button" title={c.titulo} aria-label={`Ver ${c.titulo}`} onClick={()=>{setAberto(false);abrirEmblema({tipo:'conquista',badgeId:c.badgeId,obtidaEm:c.obtidaEm,dono:perfil.relacao==='proprio'});}}><EmblemaConquista badgeId={c.badgeId} tamanho={52} rotulo={false}/></button>)}</div>
     <AtividadeComunidade atividade={perfil.atividade}/>{!perfil.acessivel && <p className="social-ajuda">Perfil privado. Envie uma solicitação de amizade para conhecer esta pessoa.</p>}
     {perfil.acessivel && perfil.relacao !== 'proprio' && <Reacoes key={perfil.id+(mural?'-pronto':'')} alvoId={perfil.id} contagem={mural?.reacoes} minha={mural?.minha||null} proprio={false} compacto/>}
     {usuarioId && perfil.relacao !== 'proprio' && perfil.relacao !== 'amigo' && <AcoesAmizade pessoa={perfil} atualizar={carregar}/>}
     {perfil.acessivel && navegar && <button type="button" onClick={() => {setAberto(false);navegar('perfil-publico',{handle:perfil.handle});}}>Ver perfil completo</button>}
    </>}
+   </div>{visual.borda==='yokira'&&<BordaCapa id="yokira" canto={50}/>}
   </div>,document.body)}
  </span>;
 }

@@ -1,13 +1,14 @@
 import type { RaridadeConquista } from './conquistas';
 
-export type TipoRecompensaPerfil = 'capa' | 'borda' | 'moldura' | 'aura' | 'tema';
-export type VisualPerfil = { capa: string; moldura: string; aura: string; tema?: string; borda?: string };
+export type TipoRecompensaPerfil = 'capa' | 'borda' | 'moldura' | 'aura' | 'tema' | 'nome' | 'chat';
+export type VisualPerfil = { capa: string; moldura: string; aura: string; tema?: string; borda?: string; nome?: string; chat?: string };
+export const TIPOS_VISUAL = ['capa', 'moldura', 'aura', 'tema', 'borda', 'nome', 'chat'] as const;
 export type RecompensaPerfil = {
  id: string; tipo: TipoRecompensaPerfil; nome: string; descricao: string;
- raridade: RaridadeConquista; conquista?: string; nivel?: number; temporada?: 'T1' | 'T2' | 'T3' | 'T4'; apoiador?: boolean; imagem?: string; cores?: [string, string];
+ raridade: RaridadeConquista; conquista?: string; nivel?: number; temporada?: 'T1' | 'T2' | 'T3' | 'T4'; apoiador?: boolean; yokira?: boolean; imagem?: string; cores?: [string, string];
 };
 export type ItemInventarioPerfil = RecompensaPerfil & { liberada: boolean };
-export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa', tema: 'nivel', borda: 'nenhuma' };
+export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa', tema: 'nivel', borda: 'nenhuma', nome: 'simples', chat: 'discreto' };
 const arte = (nome: string) => `/arte/cenarios/${nome}.webp`;
 export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'origem',tipo:'capa',nome:'Obsidiana',descricao:'A identidade escura do Yokira.',raridade:'comum'},
@@ -31,6 +32,7 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'verao',tipo:'borda',nome:'Sol de verão',descricao:'Desafio da temporada de verão.',raridade:'epica',temporada:'T3'},
  {id:'outono',tipo:'borda',nome:'Folhas de outono',descricao:'Desafio da temporada de outono.',raridade:'epica',temporada:'T4'},
  {id:'apoiador',tipo:'borda',nome:'Coração alado',descricao:'Para quem apoia o site.',raridade:'lendaria',apoiador:true},
+ {id:'yokira',tipo:'borda',nome:'Veneno',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
  {id:'essencial',tipo:'moldura',nome:'Essencial',descricao:'Acabamento original do perfil.',raridade:'comum'},
  {id:'cristal',tipo:'moldura',nome:'Cristal',descricao:'Alcance o nível 5.',raridade:'comum',nivel:5},
  {id:'ametista',tipo:'moldura',nome:'Ametista',descricao:'Alcance o nível 10.',raridade:'rara',nivel:10},
@@ -42,6 +44,7 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'jade',tipo:'moldura',nome:'Jade celeste',descricao:'Alcance o nível 75.',raridade:'lendaria',nivel:75},
  {id:'infinita',tipo:'moldura',nome:'Infinita',descricao:'Alcance o nível 150.',raridade:'mitica',nivel:150},
  {id:'apoiador',tipo:'moldura',nome:'Coração alado',descricao:'Para quem apoia o site.',raridade:'lendaria',apoiador:true},
+ {id:'yokira',tipo:'moldura',nome:'Veneno',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
  {id:'nivel',tipo:'tema',nome:'Do seu nível',descricao:'As cores acompanham sua evolução.',raridade:'comum'},
  {id:'sakura',tipo:'tema',nome:'Sakura',descricao:'Alcance o nível 3.',raridade:'comum',nivel:3,cores:['#ff8fb8','#ffd0e2']},
  {id:'oceano',tipo:'tema',nome:'Oceano',descricao:'Alcance o nível 8.',raridade:'comum',nivel:8,cores:['#3fc4e8','#3b6cff']},
@@ -51,6 +54,19 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'ouro',tipo:'tema',nome:'Ouro real',descricao:'Alcance o nível 60.',raridade:'epica',nivel:60,cores:['#ffcf5c','#fff0b0']},
  {id:'cosmos',tipo:'tema',nome:'Cosmos',descricao:'Alcance o nível 100.',raridade:'lendaria',nivel:100,cores:['#a98bff','#5ce0ff']},
  {id:'apoiador',tipo:'tema',nome:'Coral',descricao:'Para quem apoia o site.',raridade:'lendaria',apoiador:true,cores:['#ff8fc0','#ff9a4d']},
+ {id:'yokira',tipo:'tema',nome:'Veneno',descricao:'Plano Yokira.',raridade:'mitica',yokira:true,cores:['#b06bff','#4dff62']},
+ {id:'simples',tipo:'nome',nome:'Simples',descricao:'Seu nome sem efeito.',raridade:'comum'},
+ {id:'brisa',tipo:'nome',nome:'Reflexo',descricao:'Alcance o nível 30.',raridade:'rara',nivel:30},
+ {id:'infinito',tipo:'nome',nome:'Aurora',descricao:'Alcance o nível 100.',raridade:'lendaria',nivel:100},
+ {id:'veneno',tipo:'nome',nome:'Veneno',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
+ {id:'chama',tipo:'nome',nome:'Chama viva',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
+ {id:'neon',tipo:'nome',nome:'Neon',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
+ {id:'holograma',tipo:'nome',nome:'Holograma',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
+ {id:'discreto',tipo:'chat',nome:'Sem destaque',descricao:'Só o seu nome.',raridade:'comum'},
+ {id:'nome',tipo:'chat',nome:'Nome animado',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
+ {id:'frase',tipo:'chat',nome:'Nome e frase',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
+ {id:'emblema',tipo:'chat',nome:'Nome e emblema',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
+ {id:'balao',tipo:'chat',nome:'Balão de veneno',descricao:'Plano Yokira.',raridade:'mitica',yokira:true},
  {id:'brisa',tipo:'aura',nome:'Brisa',descricao:'Movimento discreto de luz.',raridade:'comum'},
  {id:'orbitas',tipo:'aura',nome:'Órbitas',descricao:'Desbloqueie Primeiro desafio.',raridade:'rara',conquista:'primeiro-jogo'},
  {id:'constelacao',tipo:'aura',nome:'Constelação',descricao:'Desbloqueie A casa é sua.',raridade:'epica',conquista:'anfitriao'},
@@ -62,7 +78,12 @@ export function recompensaPerfil(tipo: TipoRecompensaPerfil, id: string) {
 /** Fallback de apresentação; a autorização para equipar pertence ao servidor. */
 export function visualDoPerfil(perfil: { visual?: VisualPerfil; banner?: string }): VisualPerfil {
  const entrada=perfil.visual || {...visualPerfilPadrao,capa:perfil.banner?'pessoal':'origem'};
- return Object.fromEntries((['capa','moldura','aura','tema','borda'] as const).map(tipo=>[tipo,entrada[tipo]&&recompensaPerfil(tipo,entrada[tipo])?entrada[tipo]:visualPerfilPadrao[tipo]])) as VisualPerfil;
+ return Object.fromEntries(TIPOS_VISUAL.map(tipo=>[tipo,entrada[tipo]&&recompensaPerfil(tipo,entrada[tipo])?entrada[tipo]:visualPerfilPadrao[tipo]])) as VisualPerfil;
+}
+/** Para listas com muita gente: tira do visual salvo o que depende de um plano que já acabou. */
+export function visualComPlano(tipo: TipoRecompensaPerfil, id: string | null | undefined, plano: string | null | undefined) {
+ const item = id ? recompensaPerfil(tipo, id) : undefined;
+ return !item || (item.yokira && plano !== 'yokira') || (item.apoiador && !plano) ? visualPerfilPadrao[tipo]! : item.id;
 }
 /** Cores do tema escolhido; sem tema próprio, valem as do nível. */
 export function coresTema(id?: string) {

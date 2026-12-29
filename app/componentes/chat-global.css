@@ -83,3 +83,7 @@
 .chat-sistema>span{min-width:0;overflow-wrap:anywhere}.chat-sistema strong{color:var(--text);font-weight:650}.chat-sistema button{display:inline;min-height:0;padding:0;font:inherit}.chat-sistema span>button{color:color-mix(in srgb,var(--n-cor) 62%,var(--text));font:italic 500 12px/1.2 var(--serif)}
 .chat-sistema button:is(:hover,:focus-visible){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.chat-sistema-brilho{align-self:center;color:var(--n-cor)}
 @media(prefers-reduced-motion:no-preference){.chat-sistema{animation:chat-sistema .7s cubic-bezier(.22,1,.3,1) both}@keyframes chat-sistema{from{opacity:0;transform:translateY(8px);letter-spacing:.07em}}.chat-sistema-brilho{animation:chat-sistema-brilho 3.6s ease-in-out infinite}@keyframes chat-sistema-brilho{0%,100%{opacity:.55;transform:scale(.8)}50%{opacity:1;transform:scale(1.1) rotate(45deg)}}}
+/* Destaques do plano Yokira. No próprio balão, o fundo escurece para o nome animado aparecer. */
+.chat-msg-foto .selo-yokira{translate:-50% 60%}.chat-msg-autor .emblema-3d{flex:none;margin:-4px 0}
+.chat-msg[data-destaque][data-propria=true] .chat-msg-balao{background:linear-gradient(150deg,#3b1a86,#1c0a44);box-shadow:inset 0 0 0 1px #8d4dff66}
+.chat-msg[data-balao]{margin:9px 7px 12px}.chat-msg[data-balao] .chat-msg-balao{border-radius:7px!important;padding:11px 15px 10px;background:linear-gradient(180deg,#241049,#0f0720)!important;box-shadow:none!important;color:#f3edff}

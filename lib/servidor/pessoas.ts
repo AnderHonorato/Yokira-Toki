@@ -43,7 +43,7 @@ const lerPessoa: Leitura = async (db, usuario, q) => {
  await encerrarSuspensoes(db, id);
  const [[pessoa], denuncias, advertencias, notas, historico, recentes, conta] = await Promise.all([
   db.all<Linha & { bio: string; xp: number; silencio: number | null; suspensao: string | null; pode: number; numeros: string; apoio: string | null }>(sql`select ${colunas},u.xp,coalesce(p.bio,'') bio,${podeAgir(eu.id, id)} pode,
-   (select json_object('ate',ate,'avisouEm',avisou_em) from apoiadores where usuario_id=u.id) apoio,
+   (select json_object('ate',ate,'avisouEm',avisou_em,'plano',plano,'avisouPlano',avisou_plano,'vale',ate is not null and (ate=0 or ate>${agora})) from apoiadores where usuario_id=u.id) apoio,
    (select ate from chat_silenciados where usuario_id=u.id and ate>${agora}) silencio,
    (select json_object('ate',ate,'motivo',motivo,'criadoEm',criado_em) from suspensoes where usuario_id=u.id) suspensao,
    json_object('chat',(select coalesce(sum(total),0) from chat_contagem where usuario_id=u.id),'publicacoes',(select count(*) from publicacoes where autor_id=u.id),'respostas',(select count(*) from respostas where autor_id=u.id),

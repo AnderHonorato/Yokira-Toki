@@ -7,7 +7,7 @@ import { dataBonita, EVENTO_EMBLEMA, fraseEmblema, fraseNivel, LANCAMENTO_NIVEIS
 import type { Notificacao } from '@/lib/notificacoes';
 import Celebracao from './celebracao';
 import EmblemaConquista from './emblema-conquista';
-import { EmblemaNivel, NomeNivel, perfilNivel } from './emblema-nivel';
+import { EmblemaNivel, NomeNivel, NivelTexto, perfilNivel } from './emblema-nivel';
 import './detalhe-emblema.css';
 
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V'];
@@ -57,14 +57,14 @@ function Conteudo({ alvo, trocar, fechar, rever }: { alvo: AlvoEmblema; trocar: 
     <text style={{ fontSize: fonte }}><textPath href={`#${id}-c`} textLength="1032" lengthAdjust="spacing">{frase}{'  ✦  '}{frase}{'  ✦  '}</textPath></text></svg>
    <div className="detalhe-emblema-arte">{nivel ? <EmblemaNivel nivel={nivel.nivel} tamanho={236}/> : <EmblemaConquista badgeId={conquista!.badgeId} tamanho={236} animado bloqueado={!tem}/>}</div>
   </div>
-  <h2>{nivel ? <>Nível {nivel.nivel}</> : conquista!.titulo}</h2>
+  <h2>{nivel ? <NivelTexto nivel={nivel.nivel} rotulo/> : conquista!.titulo}</h2>
   <span className="detalhe-raridade">{nivel ? <NomeNivel nivel={nivel.nivel}/> : nomesRaridades[conquista!.raridade]}</span>
   <p className="sr-only">{frase}</p>
   {conquista && <p className="detalhe-como">{conquista.descricao}</p>}
   {conquista?.categoria && <ul className="detalhe-pontos" aria-label="Como pontuar">{FORMAS.map(({ Icone, nome, valor }) => <li key={nome} title={nome}><Icone size={16} aria-hidden="true"/><span className="sr-only">{nome}: </span>{valor}</li>)}</ul>}
   {!tem && atual && <div className="detalhe-falta"><progress value={atual.progresso} max={atual.meta}/><b>{atual.progresso}/{atual.meta}</b></div>}
   <dl>{obtida && !(alvo.tipo === 'conquista' && alvo.previa) ? <div><dt>Conquistado</dt><dd>{dataBonita(obtida)}</dd></div> : null}<div><dt>Lançamento</dt><dd>{dataBonita(nivel ? LANCAMENTO_NIVEIS : lancamentoEmblema(conquista!.badgeId))}</dd></div>
-   {nivel?.seguinte ? <div><dt>Próxima cauda</dt><dd>Nível {nivel.seguinte}</dd></div> : null}</dl>
+   {nivel?.seguinte ? <div><dt>Próxima cauda</dt><dd><NivelTexto nivel={nivel.seguinte} rotulo/></dd></div> : null}</dl>
   {estagios && estagios.length > 1 && <div className="detalhe-estagios" role="group" aria-label="Evolução">{estagios.map((e, i) => <button key={e.badgeId} type="button" aria-pressed={alvo.tipo === 'conquista' && e.badgeId === alvo.badgeId} aria-label={`Estágio ${ROMANOS[i]}`}
    onClick={() => trocar({ ...alvo, tipo: 'conquista', badgeId: e.badgeId, obtidaEm: e.obtidaEm })}><EmblemaConquista badgeId={e.badgeId} tamanho={54} bloqueado={e.obtidaEm === null} rotulo={false}/><b>{ROMANOS[i]}</b></button>)}</div>}
   {alvo.dono && tem && <button type="button" className="button button-primary detalhe-rever" onClick={rever}><Play size={16}/>Ver animação</button>}
