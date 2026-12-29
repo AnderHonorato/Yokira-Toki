@@ -26,6 +26,9 @@ export default function ChatGlobal({ usuario, navegar, notificar, pagina = false
  const fechar = () => { setLateral(false); setAjustes(false); requestAnimationFrame(() => controle.current?.focus()); };
  const abrir = () => matchMedia('(max-width:980px)').matches ? navegar('chat') : setLateral(true);
  const navegarDoChat: Navegar = (p, params) => { setLateral(false); navegar(p, params); };
+ // Descer a página recolhe o botão; subir ou chegar ao topo traz de volta.
+ const [recolhido, setRecolhido] = useState(false);
+ useEffect(() => { if (pagina) return; let antes = scrollY; const rolar = () => { const y = scrollY; if (Math.abs(y - antes) < 12) return; setRecolhido(y > antes && y > 120); antes = y; }; addEventListener('scroll', rolar, { passive: true }); return () => removeEventListener('scroll', rolar); }, [pagina]);
  const conteudo = <>
   <header className="chat-topo"><span className="chat-topo-icone" aria-hidden="true"><Icone nome="forum" tamanho={20}/></span>
    <div><h2>Chat global</h2><p>{hoje ? <><i aria-hidden="true"/>{hoje === 1 ? '1 pessoa hoje' : `${hoje} pessoas hoje`}</> : 'Converse com todo mundo'}</p></div>
@@ -36,7 +39,7 @@ export default function ChatGlobal({ usuario, navegar, notificar, pagina = false
  </>;
  if (pagina) return <section className="chat-pagina chat-corpo" aria-label="Chat global">{conteudo}</section>;
  return <aside aria-label="Chat global" onKeyDown={e => { if (lateral && e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); fechar(); } }}>
-  {!lateral && <button type="button" className="chat-abrir" disabled={!pronto} ref={controle} aria-expanded={false} aria-controls={id} aria-label="Abrir chat global" onClick={abrir}><Icone nome="forum" tamanho={24}/><span>Chat</span></button>}
+  {!lateral && <button type="button" className="chat-abrir" data-recolhido={recolhido} disabled={!pronto} ref={controle} aria-expanded={false} aria-controls={id} aria-label="Abrir chat global" onClick={abrir}><Icone nome="forum" tamanho={24}/><span>Chat</span></button>}
   {lateral && <div id={id} className="chat-lateral chat-corpo">{conteudo}</div>}
  </aside>;
 }

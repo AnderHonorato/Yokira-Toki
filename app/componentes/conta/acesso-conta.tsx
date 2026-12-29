@@ -4,6 +4,7 @@ import { Check, Eye, EyeOff, WandSparkles } from 'lucide-react';
 import { PROVEDORES, erroProvedor, type ProvedorId } from '@/lib/provedores';
 import { provarHumano } from '@/lib/captcha-cliente';
 import { LogoProvedor } from './logo-provedor';
+import { CriarSenha, EsqueciSenha } from './senhas';
 import './conta.css';
 
 type Props = { aoEntrar: () => void; aoCancelar?: () => void; retorno?: string };
@@ -13,14 +14,16 @@ export async function sairConta() {
 }
 export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Props) {
     const id = useId(), caixa = useRef<HTMLDivElement>(null), [humano, setHumano] = useState<'espera' | 'verificando' | 'certo'>('espera');
+    const [correio, setCorreio] = useState(false), [esqueci, setEsqueci] = useState(false), [codigo, setCodigo] = useState('');
+    useEffect(() => { const c = /^#senha=([0-9a-f]{64})$/.exec(location.hash)?.[1]; if (c) { history.replaceState(history.state, '', location.pathname + location.search); queueMicrotask(() => setCodigo(c)); } }, []);
     const [provedores, setProvedores] = useState<ProvedorId[]>([]);
     const [cadastro, setCadastro] = useState(false), [ocupado, setOcupado] = useState(false);
     const [erro, setErro] = useState(''), [nome, setNome] = useState(''), [email, setEmail] = useState('');
     const [senha, setSenha] = useState(''), [confirmacao, setConfirmacao] = useState(''), [visivel, setVisivel] = useState(false);
     useEffect(() => {
         const controle = new AbortController();
-        void fetch('/api/yokira?acao=provedores', { signal: controle.signal }).then(r => r.json() as Promise<{ provedores?: ProvedorId[] }>)
-            .then(d => { setProvedores(d.provedores || []); const falha = erroProvedor(new URLSearchParams(location.search).get('error')); if (falha) setErro(falha); }).catch(() => {});
+        void fetch('/api/yokira?acao=provedores', { signal: controle.signal }).then(r => r.json() as Promise<{ provedores?: ProvedorId[]; correio?: boolean }>)
+            .then(d => { setProvedores(d.provedores || []); setCorreio(!!d.correio); const falha = erroProvedor(new URLSearchParams(location.search).get('error')); if (falha) setErro(falha); }).catch(() => {});
         return () => controle.abort();
     }, []);
     const forca = [senha.length >= 12, /\p{Ll}/u.test(senha), /\p{Lu}/u.test(senha), /\p{N}/u.test(senha), /[^\p{L}\p{N}\s]/u.test(senha)].filter(Boolean).length;
@@ -63,6 +66,7 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
         finally { setOcupado(false); setHumano('espera'); }
     }
     function alternar() { setCadastro(!cadastro); setErro(''); setSenha(''); setConfirmacao(''); }
+    if (codigo || esqueci) return <section className="conta-acesso">{codigo ? <><h2>Crie sua senha nova</h2><CriarSenha codigo={codigo} aoTerminar={() => setCodigo('')}/></> : <EsqueciSenha correio={correio} email={email} voltar={() => setEsqueci(false)}/>}</section>;
     return <section className="conta-acesso" aria-labelledby={`${id}-titulo`}>
         <h2 id={`${id}-titulo`} className="sr-only">{cadastro ? 'Criar conta' : 'Entrar com e-mail'}</h2>
         <div className="conta-modos" role="group" aria-label="Entrar ou criar conta" data-cadastro={cadastro}>
@@ -81,7 +85,8 @@ export function AcessoConta({ aoEntrar, aoCancelar, retorno = '/?p=perfil' }: Pr
                 <div className="conta-forca"><meter min={0} max={5} value={forca} aria-label="Força da senha"/><span>{!senha?'Digite uma senha':forca===5?'Senha forte':forca<3?'Senha fraca':'Complete os requisitos'}</span></div>
                 <button className="conta-sugerir" type="button" onClick={sugerirSenha} disabled={ocupado}><WandSparkles size={15}/>Sugerir senha forte</button>
                 <label htmlFor={`${id}-confirmacao`}>Confirmar senha<input id={`${id}-confirmacao`} type={visivel ? 'text' : 'password'} value={confirmacao} onChange={e => setConfirmacao(e.target.value)} autoComplete="new-password" maxLength={128} required disabled={ocupado} /></label>
-                <p className="conta-ajuda">Você poderá escolher seu @ no perfil após o cadastro. A verificação de e-mail e a recuperação de senha ainda não estão disponíveis.</p></>}
+                <p className="conta-ajuda">Você poderá escolher seu @ no perfil após o cadastro.</p></>}
+            {!cadastro && <button type="button" className="conta-esqueci" onClick={() => { setErro(''); setEsqueci(true); }}>Esqueci a senha</button>}
             {erro && <p className="conta-erro" role="alert">{erro}</p>}
             <div ref={caixa} className="conta-turnstile"/>
             {humano !== 'espera' && <p className="conta-humano" data-certo={humano === 'certo'} role="status"><i aria-hidden="true">{humano === 'certo' && <Check size={14}/>}</i>{humano === 'certo' ? 'Tudo certo, você é humano!' : 'Conferindo se você é humano…'}</p>}

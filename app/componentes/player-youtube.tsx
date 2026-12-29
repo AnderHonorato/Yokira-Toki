@@ -9,6 +9,7 @@ import { usePlayerSala } from './player-sala';
 import { usePlayerExterno } from '@/lib/som';
 import { tempo } from '@/lib/tempo-video';
 import { capaYoutube } from '@/lib/youtube';
+import { emTelaCheia, palcoDe, seguirPara, vezDe } from '@/lib/palco';
 import { VideoYoutube } from '@/lib/youtube-video';
 import type { EscolhaQualidade } from '@/lib/qualidades';
 import type { SincronizacaoPlayer } from '../../lib/salas';
@@ -20,9 +21,6 @@ const FALHAS: Record<number, string> = {
  [-1]: 'O vídeo não carregou. Confira sua conexão ou o bloqueador e tente de novo.',
  2: 'Este vídeo está indisponível.', 100: 'Este vídeo não está mais disponível.', 101: 'Este vídeo não pode ser exibido aqui.', 150: 'Este vídeo não pode ser exibido aqui.',
 };
-/** Episódio que deve começar sozinho, porque a pessoa veio de "próximo". */
-let seguir = '';
-const seguirPara = (id: string) => { seguir = id; }, vezDe = (id?: string) => !!id && seguir === id;
 function Chip({ nome, marcado, agir }: { nome: string; marcado: boolean; agir: () => void }) { return <button type="button" aria-pressed={marcado} onClick={agir}>{nome}</button>; }
 type Props = { id: string; titulo: string; poster?: string; inicio?: number; onProgresso?: (s: number) => void; sincronizacao?: SincronizacaoPlayer; episodio?: ContextoEpisodio; aoConhecer?: (v: { titulo: string; duracao: number }) => void; qualidades?: EscolhaQualidade; continuar?: boolean };
 
@@ -79,13 +77,13 @@ export default function PlayerYoutube({ id, titulo, poster, inicio = 0, onProgre
  const irProximo = () => { if (proximo && episodio) { seguirPara(proximo.id); episodio.abrir(proximo.id); } };
  const telaCheia = async () => {
   if (esticado) { setEsticado(false); return; }
-  try { if (document.fullscreenElement) await document.exitFullscreen(); else if (caixa.current?.requestFullscreen) await caixa.current.requestFullscreen(); else setEsticado(true); } catch { setEsticado(true); }
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else if (caixa.current?.requestFullscreen) await palcoDe(caixa.current)!.requestFullscreen(); else setEsticado(true); } catch { setEsticado(true); }
  };
  useEffect(() => {
-  const mudou = () => { const sim = !!caixa.current && document.fullscreenElement === caixa.current; setCheia(sim); if (sim) void (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {}); };
+  const mudou = () => { const sim = emTelaCheia(caixa.current); setCheia(sim); if (sim) void (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {}); };
   // O clique no vídeo leva o teclado para dentro do YouTube; devolvemos para os atalhos continuarem valendo.
   const perdeu = () => { if (sobre.current) setTimeout(() => { if (document.activeElement?.tagName === 'IFRAME') caixa.current?.focus({ preventScroll: true }); }, 0); };
-  document.addEventListener('fullscreenchange', mudou); window.addEventListener('blur', perdeu);
+  queueMicrotask(mudou); document.addEventListener('fullscreenchange', mudou); window.addEventListener('blur', perdeu);
   return () => { document.removeEventListener('fullscreenchange', mudou); window.removeEventListener('blur', perdeu); };
  }, []);
  useEffect(() => { if (!sono) return; const t = setTimeout(() => { yt.pause(); setSono(0); }, sono * 60000); return () => clearTimeout(t); }, [sono, yt]);

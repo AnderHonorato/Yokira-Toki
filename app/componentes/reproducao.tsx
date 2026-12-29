@@ -11,6 +11,7 @@ import { idYoutube } from '@/lib/youtube';
 import { rotularQualidades, type EscolhaQualidade } from '@/lib/qualidades';
 import EscolherServidor, { TrocarServidor } from './escolher-servidor';
 import Modulo from './modulo';
+import ProblemaVideo from './problema-video';
 
 type Fonte = {id:string;nome:string;tipo:'direto'|'drive'|'incorporado';url:string;ordem:number;ativo:boolean};
 type Episodio = {id:string;titulo:string;videoUrl:string;poster:string;numero:number;fontes?:Fonte[]};
@@ -20,6 +21,7 @@ type Props = {tituloId:string;episodioId:string;idioma:string;usuario:Record<str
 export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso,navegar}:Props) {
  const [episodios,setEpisodios]=useState<Episodio[]>([]);
  const [posicoes,setPosicoes]=useState<Record<string,number>>({});
+ const prontos=useRef(''),listaRef=useRef<Episodio[]>([]);
  const chavePosicao=String(usuario?.id||'anonimo')+':'+episodioId;
  const posicoesLocais=useRef(new Set<string>());
  const [escolha,setEscolha]=useState(''),[servidor,setServidor]=useState<number|null>(null);const [incorporado,setIncorporado]=useState('');const [trocou,setTrocou]=useState('');
@@ -29,13 +31,16 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
  useEffect(()=>{
   const controle=new AbortController();
   async function carregar(){
-   setCarregando(true);setErro('');
+   setErro('');
+   // A lista do anime já veio inteira: trocar de episódio não pede de novo nem fecha a tela cheia.
+   if(prontos.current===tituloId+':'+tentativa&&listaRef.current.some(item=>item.id===episodioId)){setCarregando(false);return;}
+   setCarregando(true);
    try{
     const resposta=await fetch('/api/yokira?acao=episodios&tituloId='+encodeURIComponent(tituloId),{signal:controle.signal,cache:'no-store'});
     const dados=await resposta.json() as {episodios?:Episodio[];erro?:string};
     if(!resposta.ok)throw new Error(dados.erro||'Não foi possível carregar o episódio.');
     if(!dados.episodios?.some(item=>item.id===episodioId))throw new Error('Este episódio está indisponível.');
-    setEpisodios(dados.episodios);
+    prontos.current=tituloId+':'+tentativa;listaRef.current=dados.episodios;setEpisodios(dados.episodios);
    }catch(falha){if(!controle.signal.aborted)setErro(falha instanceof Error?falha.message:'Não foi possível carregar o episódio.');}
    finally{if(!controle.signal.aborted)setCarregando(false);}
   }
@@ -74,11 +79,12 @@ export default function Reproducao({tituloId,episodioId,idioma,usuario,progresso
   }catch{if(!avisoRef.current){avisoRef.current=true;setErroProgresso('Sem conexão para salvar sua posição.');}}
  }
  return <section className="player-page"><div className="page-heading"><div><span className="eyebrow">YOKIRA PLAYER</span><h1>{atual?.titulo||'Reprodução'}</h1></div><button className="button" onClick={()=>navegar('titulo',{id:tituloId})}>Voltar ao título</button></div>
-  {carregando?<p role="status">Carregando episódio…</p>:erro?<div className="empty-state" role="alert"><h2>{erro}</h2><button className="button" onClick={()=>setTentativa(valor=>valor+1)}>Tentar novamente</button></div>:atual&&<>
-   {escolhendo?<EscolherServidor fontes={fontes} poster={atual.poster} titulo={atual.titulo} escolher={qualidades.escolher}/>:youtube&&fonte?<PlayerYoutube key={episodioId+fonte.id} id={youtube} titulo={atual.titulo} poster={atual.poster} qualidades={qualidades} continuar={trocou===fonte.id}
+  <div data-palco>{carregando?<p role="status" className="palco-espera">Carregando episódio…</p>:erro?<div className="empty-state" role="alert"><h2>{erro}</h2><button className="button" onClick={()=>setTentativa(valor=>valor+1)}>Tentar novamente</button></div>:atual&&(escolhendo?<EscolherServidor fontes={fontes} poster={atual.poster} titulo={atual.titulo} escolher={qualidades.escolher}/>:youtube&&fonte?<PlayerYoutube key={episodioId+fonte.id} id={youtube} titulo={atual.titulo} poster={atual.poster} qualidades={qualidades} continuar={trocou===fonte.id}
     inicio={posicoes[chavePosicao]??progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos??0} onProgresso={segundos=>void salvar(segundos)} episodio={contexto}/>:fonte?.tipo==='direto'?<Player key={episodioId+fonte.id} url={fonte.url} titulo={atual.titulo} poster={atual.poster} idioma={idioma} qualidades={qualidades} continuar={trocou===fonte.id}
     inicio={posicoes[chavePosicao]??progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos??0} onProgresso={segundos=>void salvar(segundos)}
-    episodio={contexto}/>:fonte&&<PlayerExterno key={episodioId+fonte.id} url={fonte.url} titulo={atual.titulo} poster={atual.poster} qualidades={qualidades} direto={trocou===fonte.id} aoAbrir={()=>setIncorporado(fonte.id)}/>}
+    episodio={contexto}/>:fonte&&<PlayerExterno key={episodioId+fonte.id} url={fonte.url} titulo={atual.titulo} poster={atual.poster} qualidades={qualidades} direto={trocou===fonte.id} aoAbrir={()=>setIncorporado(fonte.id)}/>)}</div>
+  {!carregando&&!erro&&atual&&<>
+   <ProblemaVideo key={'p'+episodioId} episodioId={episodioId} servidor={Math.max(0,fontes.findIndex(f=>f.id===fonte?.id))+1} logado={!!usuario} entrar={()=>navegar('perfil')}/>
    {!escolhendo&&fontes.length>1&&<TrocarServidor fontes={fontes} atual={fonte.id} escolher={qualidades.escolher}/>}
    {erroProgresso&&<p role="status">{erroProgresso}</p>}
    {(!usuario||proximo)&&<div className="player-description">{!usuario&&<p>Entre para guardar onde você parou.</p>}{proximo&&<button className="button" onClick={()=>navegar('player',{id:tituloId,episodio:proximo.id})}>Próximo: {proximo.titulo}</button>}</div>}

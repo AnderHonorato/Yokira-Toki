@@ -3,6 +3,7 @@ import { ehProvedor, retornoSeguro } from '../provedores';
 import { lerEntrada, limitarAutenticacao, validarCredenciais } from './autenticacao-entrada';
 import { conferirCaptcha } from './captcha';
 import { detalharErro, registrarFalhaSite } from './falhas-site';
+import { esqueciSenha, novaSenha, senhaForte } from './senha';
 import { ErroApi } from './validacao';
 import { getDb } from '../../db';
 import { cadastroAberto, conferirCadastro } from './site';
@@ -11,7 +12,9 @@ const mensagens: Record<string, string> = {
     USER_ALREADY_EXISTS: 'Este e-mail já está cadastrado. Entre com sua senha.',
     USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Este e-mail já está cadastrado. Entre com sua senha.',
     INVALID_EMAIL_OR_PASSWORD: 'E-mail ou senha incorretos.',
-    INVALID_PASSWORD: 'E-mail ou senha incorretos.',
+    INVALID_PASSWORD: 'A senha atual não confere.',
+    CREDENTIAL_ACCOUNT_NOT_FOUND: 'Sua conta entra por outro serviço e não usa senha.',
+    UNAUTHORIZED: 'Entre de novo para continuar.',
     TOO_MANY_REQUESTS: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.'
 };
 function resposta(valor: unknown, status = 200, cabecalhos?: Headers) {
@@ -47,7 +50,8 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
         const caminho = new URL(request.url).pathname.replace(/\/$/, '');
         const leitura = caminho === '/api/auth/get-session' && request.method === 'GET';
         const social = caminho === '/api/auth/sign-in/social' && request.method === 'POST' || /^\/api\/auth\/callback\/[a-z]+$/.test(caminho);
-        if (!leitura && !social && (!['/api/auth/sign-in/email', '/api/auth/sign-up/email', '/api/auth/sign-out'].includes(caminho) || request.method !== 'POST'))
+        const senha = { '/api/auth/trocar-senha': 'trocar', '/api/auth/nova-senha': 'nova', '/api/auth/esqueci-senha': 'esqueci' }[caminho];
+        if (!leitura && !social && ((!senha && !['/api/auth/sign-in/email', '/api/auth/sign-up/email', '/api/auth/sign-out'].includes(caminho)) || request.method !== 'POST'))
             throw new ErroApi('Recurso de autenticação não encontrado.', 404);
         const { origem } = configuracaoAutenticacao();
         if (social) {
@@ -60,11 +64,25 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
             if (request.headers.get('origin') !== origem || request.headers.get('sec-fetch-site') === 'cross-site')
                 throw new ErroApi('Origem não permitida.', 403);
             const entrada = await lerEntrada(request);
+            if (senha) {
+                const p = entrada as Record<string, unknown> | null;
+                if (senha === 'esqueci') {
+                    await conferirCaptcha(p?.captcha, request.headers.get('cf-connecting-ip') || undefined);
+                    const { email } = validarCredenciais({ email: p?.email, password: 'x' }, false);
+                    await limitarAutenticacao(request, email);
+                    return resposta(await esqueciSenha(email, origem));
+                }
+                await limitarAutenticacao(request);
+                if (senha === 'nova') return resposta(await novaSenha(p));
+                if (typeof p?.atual !== 'string' || !p.atual || p.atual.length > 128) throw new ErroApi('Digite sua senha atual.');
+                encaminhada = new Request(`${origem}/api/auth/change-password`, { method: 'POST', headers: request.headers, body: JSON.stringify({ currentPassword: p.atual, newPassword: senhaForte(p.senha), revokeOtherSessions: true }) });
+            } else {
             if (caminho.includes('/sign-up/')) await conferirCadastro(getDb());
             if (!caminho.endsWith('/sign-out')) await conferirCaptcha((entrada as Record<string, unknown> | null)?.captcha, request.headers.get('cf-connecting-ip') || undefined);
             const dados = caminho.endsWith('/sign-out') ? {} : validarCredenciais(entrada, caminho.includes('/sign-up/'));
             await limitarAutenticacao(request, 'email' in dados && typeof dados.email === 'string' ? dados.email : undefined);
             encaminhada = new Request(request.url, { method: 'POST', headers: request.headers, body: JSON.stringify(dados) });
+            }
         }
         const retorno = await obterAutenticacao().handler(encaminhada);
         const valor: unknown = await retorno.json().catch(() => null);

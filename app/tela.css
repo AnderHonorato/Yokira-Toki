@@ -15,3 +15,11 @@ html[data-calma=sim] *,html[data-calma=sim] *::before,html[data-calma=sim] *::af
 .tela-tamanhos b{line-height:1;font-weight:600}.tela-larguras i{display:block;position:relative;width:52px;height:22px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--dim)}.tela-larguras i::after{content:'';position:absolute;inset:4px var(--v);border-radius:2px;background:linear-gradient(90deg,var(--accent),#a45cff)}
 .tela-voltar{margin-top:14px;width:100%;justify-content:center}
 .central-som .segmentos{width:100%;margin-bottom:6px}.central-som .segmentos button{min-height:42px;font-size:13.5px}
+
+/* Notas legíveis no tema claro. */
+html[data-theme=light] :is(.detail-stats strong,.card-nota,.anime-card .rating,.ranking-destaque .nota,.top-mini strong,.sc-rank-rating){color:#9a5b00}html[data-theme=light] .detail-stats strong small{color:var(--dim)}
+/* Os fios de luz ganham espaço próprio em vez de cobrir o começo da página. */
+html:is([data-festa=natal],[data-festa=anonovo]):not([data-estilo=cinema]) .main-container{padding-top:48px}html:is([data-festa=natal],[data-festa=anonovo]):not([data-estilo=cinema]) .festa-contagem{margin-top:0}
+@media(max-width:760px){html:is([data-festa=natal],[data-festa=anonovo]):not([data-estilo=cinema]) .main-container{padding-top:20px}}
+/* O botão do chat sai da frente enquanto a pessoa desce a página e volta quando ela sobe. */
+.chat-abrir{transition:transform .35s cubic-bezier(.3,.9,.3,1),opacity .25s}.chat-abrir[data-recolhido=true]:not(:focus-visible){transform:translateX(calc(100% - 14px));opacity:.6}

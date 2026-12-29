@@ -2,6 +2,7 @@ import { desc, eq, getTableColumns, like, or, sql, type SQL } from 'drizzle-orm'
 import { obterAcervo } from './catalogo-administrativo';
 import * as s from '../../db/schema';
 import { autorPermitido, equipeAtiva, exigirModeracao, loteAtomico, papeis, type Db, type Usuario } from './permissoes';
+import { limitarSocial } from './social-base';
 import { ErroApi, identificador, texto } from './validacao';
 
 function booleano(valor: unknown): boolean {
@@ -91,15 +92,27 @@ export async function listarModeracao(db: Db, usuario: Usuario, busca = '') {
     return { usuarios, publicacoes, respostas, denuncias, registros,
         catalogo: catalogo.filter(item => !pesquisa || item.nome.toLowerCase().includes(pesquisa.toLowerCase())).map(item => ({ id: item.id, nome: item.nome, oculto: item.oculto })) };
 }
+/** Só dá para denunciar o que a pessoa consegue ver. */
+const DENUNCIAVEIS = {
+    publicacao: (id: string) => sql`select autor_id autor,corpo from publicacoes where id=${id} and oculto=0`,
+    resposta: (id: string) => sql`select r.autor_id autor,r.corpo from respostas r inner join publicacoes p on p.id=r.publicacao_id where r.id=${id} and r.oculto=0 and p.oculto=0`,
+    chat: (id: string) => sql`select autor_id autor,corpo from chat_mensagens where id=${id} and oculto=0`,
+    sala: (id: string, eu: string) => sql`select m.autor_id autor,m.corpo from sala_mensagens m where m.id=${id} and m.oculto=0 and exists(select 1 from sala_membros b where b.sala_id=m.sala_id and b.usuario_id=${eu})`,
+    clube: (id: string) => sql`select autor_id autor,corpo from clube_mensagens where id=${id}`,
+    episodio: (id: string) => sql`select autor_id autor,corpo from comentarios_episodio where id=${id}`,
+    mural: (id: string) => sql`select autor_id autor,corpo from recados where id=${id}`,
+    perfil: (id: string) => sql`select id autor,nome corpo from usuarios where id=${id}`,
+};
 export async function denunciar(db: Db, usuario: Usuario, p: Record<string, unknown>) {
-    const tipo = tipoAlvo(p.alvoTipo), alvo = identificador(p.alvoId), motivo = texto(p.motivo, 'Motivo', 3, 500);
-    const visivel = tipo === 'publicacao'
-        ? sql`exists (select 1 from publicacoes where id=${alvo} and oculto=0)`
-        : sql`exists (select 1 from respostas r inner join publicacoes p on p.id=r.publicacao_id where r.id=${alvo} and r.oculto=0 and p.oculto=0)`;
+    const tipo = String(p.alvoTipo) as keyof typeof DENUNCIAVEIS, alvo = identificador(p.alvoId), motivo = texto(p.motivo, 'Motivo', 3, 300);
+    if (!Object.hasOwn(DENUNCIAVEIS, tipo)) throw new ErroApi('Escolha o que denunciar.');
+    await limitarSocial(db, usuario, 20);
+    // O trecho vai junto: chat e salas somem com o tempo.
+    const fonte = DENUNCIAVEIS[tipo](alvo, usuario.id), guardaTrecho = tipo !== 'publicacao' && tipo !== 'resposta';
     const [criado] = await loteAtomico(db, [
         sql`insert into denuncias(id,autor_id,alvo_tipo,alvo_id,motivo,criado_em)
-            select ${crypto.randomUUID()},${usuario.id},${tipo},${alvo},${motivo},${Date.now()}
-            where ${visivel} and exists(select 1 from usuarios where id=${usuario.id} and suspenso=0)
+            select ${crypto.randomUUID()},${usuario.id},${tipo},${alvo},${motivo}${guardaTrecho ? sql`||case when trim(x.corpo)='' then '' else ' · “'||substr(x.corpo,1,160)||'”' end` : sql``},${Date.now()}
+            from (${fonte}) x where x.autor<>${usuario.id} and exists(select 1 from usuarios where id=${usuario.id} and suspenso=0)
             on conflict(autor_id,alvo_tipo,alvo_id) do update set motivo=excluded.motivo,resolvida=0 returning id`
     ]);
     if (!criado.results.length) throw new ErroApi('Conteúdo indisponível.', 404);

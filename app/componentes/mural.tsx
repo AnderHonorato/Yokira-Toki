@@ -1,4 +1,5 @@
 'use client';
+import { BotaoDenunciar } from './denuncia';
 import { confirmar } from '@/lib/confirmar';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Send, Trash2 } from 'lucide-react';
@@ -48,7 +49,7 @@ export default function Mural({ handle, nome, usuarioId, moderador, catalogo, na
    <form onSubmit={e => { e.preventDefault(); if (!exigirConta() || !corpo.trim()) return; void agir({ acao: 'recado', alvoId: dados.alvoId, corpo: corpo.trim() }).then(ok => { if (ok) setCorpo(''); }); }}><input value={corpo} maxLength={240} onChange={e => setCorpo(e.target.value)} placeholder={proprio ? 'Escreva no seu mural' : `Deixe um recado para ${nome}`} aria-label="Recado"/><button type="submit" className="button button-primary" aria-label="Enviar recado" disabled={ocupado || !corpo.trim()}><Send size={17}/></button></form>
    {erro && <p role="alert" className="social-erro">{erro}</p>}
    <ul className="mural-recados">{dados.recados.map((r, i) => <li key={r.id} style={{ '--i': Math.min(i, 8) } as CSSProperties}><CartaoPerfil pessoa={{ ...r.autor, relacao: 'nenhuma' }} usuarioId={usuarioId || undefined} navegar={navegar}><AvatarComunidade nome={r.autor.nome} avatar={r.autor.avatar} pequeno/></CartaoPerfil>
-    <div><span><b>{r.autor.nome}</b><time dateTime={new Date(r.criadoEm).toISOString()}>{haQuanto(r.criadoEm)}</time></span><p>{r.corpo}</p></div>{(proprio || r.autor.id === usuarioId || moderador) && <button type="button" aria-label="Apagar recado" disabled={ocupado} onClick={async () => { if (await confirmar({ titulo: 'Apagar este recado?', acao: 'Apagar', perigo: true }) && await agir({ acao: 'apagar-recado', id: r.id })) avisarPortal('Recado apagado.'); }}><Trash2 size={15}/></button>}</li>)}</ul>
+    <div><span><b>{r.autor.nome}</b><time dateTime={new Date(r.criadoEm).toISOString()}>{haQuanto(r.criadoEm)}</time></span><p>{r.corpo}</p></div>{usuarioId && r.autor.id !== usuarioId && <BotaoDenunciar tipo="mural" id={r.id} nome={r.autor.nome}/>}{(proprio || r.autor.id === usuarioId || moderador) && <button type="button" aria-label="Apagar recado" disabled={ocupado} onClick={async () => { if (await confirmar({ titulo: 'Apagar este recado?', acao: 'Apagar', perigo: true }) && await agir({ acao: 'apagar-recado', id: r.id })) avisarPortal('Recado apagado.'); }}><Trash2 size={15}/></button>}</li>)}</ul>
    {!dados.recados.length && <p className="mural-vazio">Nenhum recado ainda.</p>}
   </div></div>
  </div>;

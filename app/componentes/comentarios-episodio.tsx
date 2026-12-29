@@ -1,4 +1,5 @@
 'use client';
+import { BotaoDenunciar } from './denuncia';
 import { confirmar } from '@/lib/confirmar';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Eye, EyeOff, Send, Trash2 } from 'lucide-react';
@@ -26,6 +27,7 @@ export default function ComentariosEpisodio({ episodioId, usuarioId, moderador, 
    <CartaoPerfil pessoa={{ ...c.autor, relacao: 'nenhuma' }} usuarioId={usuarioId || undefined} navegar={navegar}><AvatarComunidade nome={c.autor.nome} avatar={c.autor.avatar} pequeno/></CartaoPerfil>
    <div><span className="comentario-topo"><b>{c.autor.nome}</b><time dateTime={new Date(c.criadoEm).toISOString()}>{haQuanto(c.criadoEm)}</time>{c.spoiler && <em>Spoiler</em>}</span>
     {c.oculto ? <button type="button" className="comentario-veu" onClick={() => void revelar(c.id)}><Eye size={16}/>Mostrar spoiler</button> : <p>{c.corpo}</p>}</div>
+   {usuarioId && c.autor.id !== usuarioId && !c.oculto && <BotaoDenunciar tipo="episodio" id={c.id} nome={c.autor.nome}/>}
    {(c.autor.id === usuarioId || moderador) && <button type="button" className="comentario-apagar" aria-label="Apagar comentário" disabled={ocupado} onClick={async () => { if (await confirmar({ titulo: 'Apagar este comentário?', acao: 'Apagar', perigo: true }) && await agir({ acao: 'apagar-comentario', id: c.id })) avisarPortal('Comentário apagado.'); }}><Trash2 size={16}/></button>}</li>)}</ul>
   {lista && !lista.length && <p className="comentarios-vazio">Seja a primeira pessoa a comentar.</p>}
  </section>;

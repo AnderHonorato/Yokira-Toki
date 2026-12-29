@@ -34,7 +34,7 @@ function lugarValido(valor: unknown): Lugar {
 function selecionar(lugar: Lugar, onde: SQL, ordem: SQL, limite: number, curto: boolean) {
  const f = FONTES[lugar];
  return sql`select ${lugar} lugar,m.id,m.criado_em criadoEm,${curto ? sql`substr(m.corpo,1,240)` : corpo} corpo,${oculta(lugar)} oculto,${f.grupo} grupo,${f.extra} extra,
-  ${doForum(lugar) ? sql`(select json_group_array(d.motivo) from denuncias d where d.resolvida=0 and d.alvo_tipo=${lugar} and d.alvo_id=m.id)` : sql`'[]'`} denuncias,
+  (select json_group_array(d.motivo) from denuncias d where d.resolvida=0 and d.alvo_tipo=${lugar} and d.alvo_id=m.id) denuncias,
   json_object('id',u.id,'nome',${seguro(sql`u.nome`)},'handle',coalesce(p.handle,''),'avatar',coalesce(p.avatar,''),'nivel',cast(max(0,u.xp)/100 as integer)+1,'papel',u.papel,'suspenso',u.suspenso=1) autor
   from ${f.tabela} m join usuarios u on u.id=m.autor_id left join perfis_sociais p on p.usuario_id=u.id ${f.junta}
   where ${onde} order by ${ordem} limit ${limite}`;
@@ -61,8 +61,7 @@ const vigente = async (db: Db, lugares: Lugar[]) => {
 type Filtro = { lugar?: string | null; pessoa?: string | null; busca?: string | null; denuncia?: boolean; cursor?: string | null; limite?: number };
 export async function listarMensagens(db: Db, filtro: Filtro) {
  const pedido = filtro.lugar === 'forum' ? ['publicacao', 'resposta'] as Lugar[] : filtro.lugar ? [lugarValido(filtro.lugar)] : [...LUGARES];
- // Hoje só o fórum recebe denúncias.
- const lugares = filtro.denuncia ? pedido.filter(doForum) : pedido;
+ const lugares = pedido;
  const limite = filtro.limite || 30, termo = texto(filtro.busca || '', 'Busca', 0, 80).toLowerCase(), pessoa = filtro.pessoa ? identificador(filtro.pessoa) : '';
  const noPrazo = await vigente(db, lugares), depois = aposCursor(filtro.cursor || null, 'antes');
  const partes = await Promise.all(lugares.map(lugar => db.all<Bruta>(selecionar(lugar, sql`${noPrazo(lugar)} and ${depois}

@@ -1,7 +1,7 @@
 'use client';
 import { Seletor } from '../seletor';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { ArrowLeft, Ban, CircleUserRound, Eraser, HeartHandshake, LogOut, MessageSquareWarning, MessagesSquare, MicOff, MoreHorizontal, PenLine, Search, ShieldCheck, Trash2, Undo2, UserRoundSearch, VolumeX, X, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Ban, CircleUserRound, Eraser, HeartHandshake, LogOut, MessageSquareWarning, MessagesSquare, MicOff, MoreHorizontal, PenLine, Search, ShieldCheck, Trash2, Undo2, UserRoundSearch, VolumeX, X, type LucideIcon, KeyRound } from 'lucide-react';
 import { NOMES_PLANO, type Plano } from '@/lib/planos';
 import { haQuanto } from '@/lib/comunidade';
 import { confirmar } from '@/lib/confirmar';
@@ -123,7 +123,7 @@ export default function Pessoas({ usuario, administrador, notificar, navegar, ab
 type Aba = 'mensagens' | 'denuncias' | 'advertencias' | 'notas' | 'historico';
 function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, aoVoltar, aoMudar }: Pick<PropsAdmin, 'usuario' | 'administrador' | 'notificar' | 'navegar' | 'abrir'> & { id: string; aoVoltar: () => void; aoMudar: () => void }) {
  const [ficha, setFicha] = useState<Ficha | null>(null), [erro, setErro] = useState(''), [versao, setVersao] = useState(0), [aba, setAba] = useState<Aba>('mensagens'), [janela, setJanela] = useState<TipoAcao | null>(null), [ocupado, setOcupado] = useState(false);
- const voltar = useRef<HTMLButtonElement>(null);
+ const voltar = useRef<HTMLButtonElement>(null), [linkNovo, setLinkNovo] = useState('');
  useEffect(() => { voltar.current?.focus({ preventScroll: true }); }, []);
  useEffect(() => {
   const c = new AbortController();
@@ -146,6 +146,11 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
  async function apagarTudo() {
   fecharMenu();
   if (await confirmar({ titulo: `Apagar tudo de ${p.nome}?`, texto: 'Mensagens, comentários, recados e a bio somem para sempre. No fórum, os textos ficam ocultos.', acao: 'Apagar tudo', perigo: true, frase: 'APAGAR TUDO' })) await agir({ acao: 'pessoa-apagar-escritos', usuarioId: p.id, frase: 'APAGAR TUDO' }, 'Tudo apagado.');
+ }
+ async function linkSenha() {
+  fecharMenu();
+  if (!await confirmar({ titulo: 'Criar link de senha?', texto: `Confirme antes que quem pediu é mesmo ${p.nome}: quem abrir o link entra na conta. Ele vale 1 hora e uma única vez.`, acao: 'Criar e copiar' })) return;
+  await agir({ acao: 'pessoa-link-senha', usuarioId: p.id }, r => { setLinkNovo(String(r.link)); void navigator.clipboard?.writeText(String(r.link)).catch(() => {}); return 'Link criado e copiado!'; });
  }
  async function encerrar() {
   fecharMenu();
@@ -172,11 +177,13 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
     <button type="button" className="button button-subtle" onClick={() => { fecharMenu(); setJanela('nome'); }}><PenLine size={16}/>Mudar nome</button>
     <button type="button" className="button button-subtle" onClick={() => { fecharMenu(); setJanela('apoio'); }}><HeartHandshake size={16}/>Plano</button>
     <button type="button" className="button button-subtle" onClick={() => { fecharMenu(); setJanela('papel'); }}><ShieldCheck size={16}/>Mudar papel</button>
+    {pode && conta?.entradas.includes('credential') && <button type="button" className="button button-subtle" disabled={ocupado} onClick={() => void linkSenha()}><KeyRound size={16}/>Link de senha nova</button>}
     {pode && conta && <button type="button" className="button button-subtle" disabled={ocupado} onClick={() => void encerrar()}><LogOut size={16}/>Encerrar sessões</button>}
     {pode && <button type="button" className="button button-subtle ps-perigo" disabled={ocupado} onClick={() => void apagarTudo()}><Eraser size={16}/>Apagar tudo que escreveu</button>}
    </div></details>}
   </div>
   <dl className="ps-numeros">{NUMEROS.map(([chave, rotulo]) => <div key={chave}><dt>{rotulo}</dt><dd>{(ficha.numeros[chave] || 0).toLocaleString('pt-BR')}</dd></div>)}</dl>
+  {linkNovo && <label className="ps-link">Envie só para a pessoa. Vale 1 hora.<input readOnly value={linkNovo} onFocus={e => e.currentTarget.select()}/></label>}
   {conta && <p className="ps-conta">{conta.email} · {conta.sessoes === 1 ? '1 sessão aberta' : `${conta.sessoes} sessões abertas`}{conta.entradas.length > 0 && ` · entra com ${conta.entradas.map(e => e === 'credential' ? 'senha' : e).join(', ')}`}</p>}
   <div className="ps-abas" role="tablist" aria-label="Detalhes">{abas.map(([v, r, n]) => <button type="button" role="tab" key={v} aria-selected={aba === v} onClick={() => setAba(v)}>{r}{n > 0 && <em>{n}</em>}</button>)}</div>
   <div className="ps-painel" role="tabpanel" key={aba}>

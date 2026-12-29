@@ -33,3 +33,14 @@ Crie sua conta no site e rode, trocando o nome:
 ```powershell
 npx wrangler d1 execute DB --remote --config dist/server/wrangler.json --command "UPDATE usuarios SET papel='administrador' WHERE nome='Seu Nome'"
 ```
+
+## Cópia de segurança
+
+- **Pelo site:** Administração, Visão geral, **Baixar cópia**. Leva acervo, contas e planos, sem senhas nem sessões. Guarde fora do computador do site.
+- **Ao publicar:** o script anota o ponto de retorno do D1 e salva o banco completo em `copias/`. Essa pasta tem dados pessoais e não vai para o git.
+- **Voltar no tempo:** `npx wrangler d1 time-travel restore yokira --timestamp=<data>`.
+- **Repor a cópia do site:** `node scripts/restaurar-copia.mjs arquivo.json volta.sql` e depois o comando que ele mostrar. Um terceiro argumento limita às tabelas citadas.
+
+## Recuperar senha por e-mail
+
+Sem configurar nada, um administrador cria o link em Pessoas. Para o site enviar sozinho, salve `RESEND_API_KEY` e `EMAIL_REMETENTE` como segredos do Worker.

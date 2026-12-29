@@ -11,8 +11,10 @@ import * as limpeza from './acervo-limpeza';
 import * as horarios from './horarios';
 import * as apoiadores from './apoiadores';
 import * as copia from './copia';
+import * as problemas from './problemas-video';
+import * as senha from './senha';
 
-const modulos = [site, comunicados, conversas, pessoas, eventos, limpeza, horarios, apoiadores, copia];
+const modulos = [site, comunicados, conversas, pessoas, eventos, limpeza, horarios, apoiadores, copia, problemas, senha];
 const juntar = <T>(listas: Record<string, T>[]) => Object.assign(Object.create(null), ...listas) as Record<string, T>;
 export const leiturasEquipe = juntar<Leitura>(modulos.map(m => m.leiturasEquipe));
 export const escritasEquipe = juntar<Escrita>(modulos.map(m => m.escritasEquipe));

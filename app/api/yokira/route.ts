@@ -5,6 +5,7 @@ import { env } from 'cloudflare:workers';
 import { escritas, leituras } from '../../../lib/servidor/comunidade-api';
 import { provedoresAtivos } from '../../../lib/servidor/autenticacao';
 import { PROVEDORES } from '../../../lib/provedores';
+import { temCorreio } from '../../../lib/servidor/senha';
 import { listarModeracao } from '../../../lib/servidor/moderacao';
 import { obterResumoAdmin } from '../../../lib/servidor/resumo-admin';
 import { lerSite } from '../../../lib/servidor/site';
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
         if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
         if (acao === 'captcha') return resposta(await novoCaptcha());
-        if (acao === 'provedores') return resposta({provedores: provedoresAtivos()});
+        if (acao === 'provedores') return resposta({provedores: provedoresAtivos(), correio: temCorreio()});
         if (acao === 'banners') return resposta({banners: await obterBanners(getDb())});
         if (acao === 'perfil-publico') return resposta(await obterPerfilPublico(getDb(), url.searchParams.get('handle') || '', await usuarioOpcional(request)));
         // Somente informações públicas: nenhuma lista, nota, progresso ou jogo pessoal.

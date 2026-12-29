@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Ban, Check, Clock3, MoreHorizontal, RotateCcw, UserMinus, UserPlus, X } from 'lucide-react';
+import { Ban, Check, Clock3, MoreHorizontal, RotateCcw, UserMinus, UserPlus, X, Flag } from 'lucide-react';
+import { pedirDenuncia } from '@/lib/denuncia';
 import type { OperacaoAmizade, PessoaSocial } from '@/lib/social';
 import { enviarAmizade } from '@/lib/social-cliente';
 import './acoes-amizade.css';
@@ -77,6 +78,7 @@ export default function AcoesAmizade({ pessoa, atualizar }: { pessoa: PessoaSoci
    <button type="button" className="amizade-icone" aria-label={`Mais opções para ${pessoa.nome}`} aria-expanded={menu} disabled={ocupado} onClick={() => setMenu(v => !v)}><MoreHorizontal size={18}/></button>
    {menu && <span className="amizade-menu">
     {r === 'amigo' && <button type="button" onClick={() => { setMenu(false); setErro(''); setEtapa('desfazendo'); }}><UserMinus size={15}/>Desfazer amizade</button>}
+    <button type="button" onClick={() => { setMenu(false); pedirDenuncia({ tipo: 'perfil', id: pessoa.id, nome: pessoa.nome }); }}><Flag size={15}/>Denunciar</button>
     <button type="button" className="amizade-perigo" onClick={() => { setMenu(false); setErro(''); setEtapa('confirmar-bloqueio'); }}><Ban size={15}/>Bloquear</button>
    </span>}
   </span>}

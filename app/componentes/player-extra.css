@@ -1,6 +1,6 @@
 .player-shell{min-width:0;width:100%}
 .yokira-player{--yp:#8f7bff;container-type:inline-size;border-radius:14px;user-select:none;-webkit-user-select:none}
-.yokira-player:fullscreen{border:0;border-radius:0;aspect-ratio:auto}
+.yokira-player:is(:fullscreen,[data-palco]:fullscreen *){border:0;border-radius:0;aspect-ratio:auto}
 .yokira-player:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .yokira-player[data-controles=false]{cursor:none}
 .yokira-player[data-preencher=true]>video{object-fit:cover}
@@ -83,6 +83,10 @@ html[data-efeitos=suave] :is(.yp-onda,.yp-onda-fundo,.yp-pico svg){animation:non
 @media(max-width:620px){.yp-quente .yp-previa{width:148px;left:clamp(74px,calc(var(--x)*100%),calc(100% - 74px))}.yp-quente{height:30px}}
 @media(prefers-reduced-motion:reduce){.yokira-player *,.yp-quente *{animation-duration:.01ms!important;transition-duration:.01ms!important}.yp-carregando{animation-duration:1.6s!important}}
 
-@media(min-width:761px){.yokira-player:not(:fullscreen),.yokira-player+*{max-width:max(720px,calc((100dvh - 146px)*16/9));margin-inline:auto}.player-page .page-heading{padding-block:20px 16px}}
+@media(min-width:761px){.yokira-player:not(:fullscreen,[data-palco]:fullscreen *),.yokira-player+*{max-width:max(720px,calc((100dvh - 146px)*16/9));margin-inline:auto}.player-page .page-heading{padding-block:20px 16px}}
 body:has(.yokira-player) .chat-abrir{display:none}
 @container(max-width:620px){.yp-pular{min-height:36px!important;padding:7px 11px!important;font-size:12px!important;bottom:66px!important;right:8px!important}}
+
+[data-palco]:fullscreen{display:grid;width:100%;height:100%;background:#000}[data-palco]:fullscreen>*{width:100%;max-width:none!important;height:100%;min-height:0;margin:0}[data-palco]:fullscreen>:not(:first-child){display:none}
+[data-palco]:fullscreen>.palco-espera{display:grid;place-items:center;color:#fff}
+[data-palco]:fullscreen .player-shell{display:block;height:100%}[data-palco]:fullscreen .player-shell>.yokira-player{height:100%}[data-palco]:fullscreen .player-shell>:not(.yokira-player){display:none}

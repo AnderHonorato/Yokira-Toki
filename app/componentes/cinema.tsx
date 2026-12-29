@@ -43,7 +43,7 @@ function Cartaz({ itens, ...base }: Base & { itens: Titulo[] }) {
  </section>;
 }
 /** Página inicial no estilo de streaming. O que não vira fileira continua embaixo, em `resto`. */
-export default function InicioCinema({ dados: todos, resto, ...base }: Base & { dados: Titulo[]; resto: ReactNode }) {
+export default function InicioCinema({ dados: todos, resto, continuar, ...base }: Base & { dados: Titulo[]; resto: ReactNode; continuar?: ReactNode }) {
  const generos = useRef<HTMLDialogElement>(null), { navegar, lista } = base;
  const f = useMemo(() => {
   const nota = [...todos].sort((a, b) => b.nota - a.nota), conta = new Map<string, number>(); for (const t of todos) for (const g of t.generos) conta.set(g, (conta.get(g) || 0) + 1);
@@ -56,6 +56,7 @@ export default function InicioCinema({ dados: todos, resto, ...base }: Base & { 
   <nav className="cn-pilulas" aria-label="Filtrar"><button type="button" onClick={() => cat({ tipo: 'Série' })}>Séries</button><button type="button" onClick={() => cat({ tipo: 'Filme' })}>Filmes</button><button type="button" onClick={() => cat({ ordem: 'ano' })}>Novidades</button><button type="button" onClick={() => generos.current?.showModal()}>Categorias<ChevronDown size={16}/></button></nav>
   <Cartaz itens={f.destaques} {...base}/>
   <div className="cn-fileiras">
+   {continuar}
    <Fileira nome="Minha lista" itens={minha} ver={() => navegar('listas')} {...base}/>
    <Fileira nome="Top 10 do Yokira" itens={f.nota.slice(0, 10)} top ver={() => navegar('top100')} {...base}/>
    <Fileira nome="Em exibição" itens={todos.filter(t => t.status === 'Em exibição')} ver={() => cat({ status: 'Em exibição' })} {...base}/>

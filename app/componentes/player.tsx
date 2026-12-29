@@ -1,4 +1,5 @@
 'use client';
+import { emTelaCheia, palcoDe, seguirPara, vezDe } from '@/lib/palco';
 import {useCallback,useEffect,useId,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent} from 'react';
 import type Hls from 'hls.js';
 import {ArrowLeft,Captions,Cast,Check,ChevronRight,FastForward,ListVideo,Lock,LockOpen,Maximize,Minimize,Moon,Pause,PictureInPicture2,Play,RotateCcw,RotateCw,Settings,SkipForward,Volume1,Volume2,VolumeX,X} from 'lucide-react';
@@ -134,13 +135,13 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
  const telaCheia=async()=>{
   try{
    if(document.fullscreenElement){await document.exitFullscreen();return;}
-   if(box.current?.requestFullscreen){await box.current.requestFullscreen();return;}
+   if(box.current?.requestFullscreen){await palcoDe(box.current)!.requestFullscreen();return;}
    const ios=video.current as VideoIos|null;
    if(ios?.webkitEnterFullscreen){ios.webkitEnterFullscreen();return;}
    setFalha('tela');
   }catch{setFalha('tela');}
  };
- useEffect(()=>{const mudou=()=>{const sim=document.fullscreenElement===box.current;setCheia(sim);if(sim)void (screen.orientation as unknown as {lock?:(o:string)=>Promise<void>}).lock?.('landscape').catch(()=>{});};document.addEventListener('fullscreenchange',mudou);return()=>document.removeEventListener('fullscreenchange',mudou);},[]);
+ useEffect(()=>{const mudou=()=>{const sim=emTelaCheia(box.current);setCheia(sim);if(sim)void (screen.orientation as unknown as {lock?:(o:string)=>Promise<void>}).lock?.('landscape').catch(()=>{});};queueMicrotask(mudou);document.addEventListener('fullscreenchange',mudou);return()=>document.removeEventListener('fullscreenchange',mudou);},[]);
  // Preferências de volume e velocidade valem para o próximo vídeo também.
  useEffect(()=>{const v=video.current;if(!v)return;v.volume=pref.volume;v.muted=pref.mudo;if(!sincronizacao)v.defaultPlaybackRate=v.playbackRate=pref.velocidade;setPodeTransmitir('remote' in v&&!ehHls);
  // eslint-disable-next-line react-hooks/exhaustive-deps -- aplicadas uma vez por vídeo; depois o próprio vídeo manda.
@@ -150,7 +151,7 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
  const saltar=(lado:-1|1)=>{const v=video.current;if(!v||sala.bloqueado)return;buscar(v.currentTime+lado*10);
   setSalto(a=>({lado,total:a&&a.lado===lado?a.total+10:10,n:(a?.n||0)+1}));if(saltoTimer.current)clearTimeout(saltoTimer.current);saltoTimer.current=setTimeout(()=>setSalto(null),750);};
  const mudarVelocidade=(n:number)=>{if(video.current&&!sincronizacao){video.current.playbackRate=n;mudarPref({velocidade:n});}};
- const irProximo=()=>{if(proximo&&episodio)episodio.abrir(proximo.id);};
+ const irProximo=()=>{if(proximo&&episodio){seguirPara(proximo.id);episodio.abrir(proximo.id);}};
  // Créditos marcados pela equipe, ou os últimos segundos do vídeo.
  const limiteFinal=marcas?.creditos??(duration>120?duration-15:null),noFim=!!proximo&&limiteFinal!==null&&time>=limiteFinal&&!dispensado;
  useEffect(()=>{if(!noFim||!pref.autoProximo){queueMicrotask(()=>setFila(null));return;}queueMicrotask(()=>setFila(ESPERA_PROXIMO));},[noFim,pref.autoProximo]);
@@ -216,7 +217,7 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
  return <div className="player-shell">
   <div className="yokira-player player-accessible" ref={box} tabIndex={0} role="group" data-controles={aparecem} data-travado={travado} data-preencher={pref.preencher} style={{'--legenda':`${pref.legenda}%`} as CSSProperties} aria-label={`Player: ${titulo}`} aria-describedby={ajudaId} onKeyDown={teclado}
    onPointerMove={e=>{if(e.pointerType==='mouse')mostrar();}} onPointerLeave={e=>{if(e.pointerType==='mouse'&&playing&&!painel)setVisivel(false);}} onFocus={mostrar}>
-   <video ref={video} poster={poster} playsInline preload="metadata" loop={pref.repetir} onPlay={()=>{interagiu.current=true;setPlaying(true);setTerminou(false);setFalha(null);mostrar();}} onPlaying={()=>setCarregando(false)} onPause={()=>{setPlaying(false);if(video.current)registrar(video.current,true);}} onWaiting={()=>setCarregando(true)} onCanPlay={()=>{setCarregando(false);if(continuar&&!continuou.current&&!sincronizacao){continuou.current=true;setTimeout(()=>void video.current?.play().catch(()=>{}),80);}}} onLoadStart={()=>{setCarregando(true);setPlaying(false);setFalha(null);}} onError={()=>{setFalha('midia');setCarregando(false);}} onLoadedMetadata={()=>{
+   <video ref={video} poster={poster} playsInline preload="metadata" loop={pref.repetir} onPlay={()=>{interagiu.current=true;setPlaying(true);setTerminou(false);setFalha(null);mostrar();}} onPlaying={()=>setCarregando(false)} onPause={()=>{setPlaying(false);if(video.current)registrar(video.current,true);}} onWaiting={()=>setCarregando(true)} onCanPlay={()=>{setCarregando(false);if((continuar||vezDe(episodio?.id))&&!continuou.current&&!sincronizacao){continuou.current=true;setTimeout(()=>void video.current?.play().catch(()=>{}),80);}}} onLoadStart={()=>{setCarregando(true);setPlaying(false);setFalha(null);}} onError={()=>{setFalha('midia');setCarregando(false);}} onLoadedMetadata={()=>{
     const v=video.current;if(v){setDuration(v.duration);setSpeed(String(v.playbackRate));setVolume(v.volume);setMuted(v.muted);retomar();}
    }} onDurationChange={()=>{if(video.current)setDuration(video.current.duration);}} onProgress={()=>{const v=video.current;if(v?.buffered.length&&v.duration)setBuffer(v.buffered.end(v.buffered.length-1)/v.duration);}} onTimeUpdate={()=>{
     const v=video.current;if(v){setTime(v.currentTime);registrar(v);contar(v);if(dispensado&&limiteFinal!==null&&v.currentTime<limiteFinal)setDispensado(false);}

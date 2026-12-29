@@ -10,7 +10,13 @@ export const FRASE_APAGAR = 'APAGAR TUDO';
 const POR_PAGINA = 40;
 const nome = sql`case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end`;
 const autoresDenunciados = sql`select p.autor_id from publicacoes p where p.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='publicacao')
- union select r.autor_id from respostas r where r.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='resposta')`;
+ union select r.autor_id from respostas r where r.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='resposta')
+ union select m.autor_id from chat_mensagens m where m.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='chat')
+ union select m.autor_id from sala_mensagens m where m.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='sala')
+ union select m.autor_id from clube_mensagens m where m.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='clube')
+ union select m.autor_id from comentarios_episodio m where m.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='episodio')
+ union select m.autor_id from recados m where m.id in (select alvo_id from denuncias where resolvida=0 and alvo_tipo='mural')
+ union select alvo_id from denuncias where resolvida=0 and alvo_tipo='perfil'`;
 const FILTROS: Record<string, () => SQL> = {
  todas: () => sql`1=1`, equipe: () => sql`u.papel<>'membro'`, suspensas: () => sql`u.suspenso=1`, novas: () => sql`u.criado_em>=${Date.now() - 7 * DIA}`,
  denuncia: () => sql`u.id in (${autoresDenunciados})`, advertencia: () => sql`u.id in (select usuario_id from advertencias)`,

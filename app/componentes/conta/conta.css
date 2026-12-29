@@ -34,3 +34,8 @@
 .conta-turnstile:empty{display:none}
 .conta-humano{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;font-size:13px;color:var(--dim)}.conta-humano i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:3px solid color-mix(in srgb,var(--accent) 30%,transparent);border-top-color:var(--accent);animation:conta-gira .7s linear infinite}
 .conta-humano[data-certo=true] i{animation:none;border:0;background:#5ee0a4;color:#08110e}@keyframes conta-gira{to{rotate:360deg}}
+
+.conta-esqueci{justify-self:end;align-self:flex-end;min-height:40px;padding:6px 4px;border:0;background:none;color:var(--accent,#7aa5ff);font:inherit;font-size:13.5px;cursor:pointer}.conta-esqueci:hover{text-decoration:underline}
+.conta-senhas{display:grid;gap:12px;max-width:440px}.conta-senhas form{display:grid;gap:12px}.conta-senhas label{display:grid;gap:6px;font-size:14px;font-weight:600}.conta-senhas input{min-height:46px;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit}
+.conta-senhas a.conta-enviar{display:grid;place-items:center;text-decoration:none}.conta-ajuda[data-certo=true]{color:#1f9d78}
+.conta-trocar{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
