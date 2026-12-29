@@ -10,7 +10,7 @@ export function origemNotificacao(destino: unknown): { pagina: string; params: R
     const url = new URL(destino, 'https://yokira.invalid');
     if (url.origin !== 'https://yokira.invalid' || url.pathname !== '/' || url.hash) return padrao;
     const pagina = url.searchParams.get('p') || '';
-    const permitidos: Record<string, string[]> = { perfil: [], forum: ['post'], jogos: ['modo'], listas: ['editar', 'post'], amizades: ['aba'], salas: ['convite'], sala: ['salaId'], player: ['id', 'episodio'],
+    const permitidos: Record<string, string[]> = { perfil: ['plano'], forum: ['post'], jogos: ['modo'], listas: ['editar', 'post'], amizades: ['aba'], salas: ['convite'], sala: ['salaId'], player: ['id', 'episodio'],
         colecoes: ['lista'], 'perfil-publico': ['handle'], descobrir: ['aba'], clubes: ['id'], titulo: ['id'],
         inicio: [], catalogo: [], agenda: [], comunidade: [], chat: [], tier: ['id'], top100: [], editorial: [] };
     if (!Object.hasOwn(permitidos, pagina)) return padrao;

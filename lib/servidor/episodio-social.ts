@@ -1,3 +1,5 @@
+import { EPISODIOS_POR_DIA, XP_EPISODIO } from '../jornada';
+import { registrarNivelAlcancado } from './notificacoes';
 import { sql } from 'drizzle-orm';
 import { exigirAtivo, loteAtomico, type Db, type Usuario } from './permissoes';
 import { episodioSalaPublico } from './salas-base';
@@ -49,6 +51,8 @@ export const somarCalor: Escrita = async (db, usuario, p) => {
  ]);
  return { ok: !!limite.results?.length };
 };
+/** Meia-noite de Brasília. */
+const inicioDoDia = (agora: number) => Math.floor((agora - 10_800_000) / 86_400_000) * 86_400_000 + 10_800_000;
 export const marcarVisto: Escrita = async (db, usuario, p) => {
  await preparar(db, usuario);
  const id = identificador(p.episodioId);
@@ -63,7 +67,9 @@ export const marcarVisto: Escrita = async (db, usuario, p) => {
  if (typeof p.visto !== 'boolean') throw new ErroApi('Informe se o episódio foi visto.');
  await loteAtomico(db, [p.visto ? sql`insert or ignore into episodio_vistos(usuario_id,episodio_id,criado_em) select ${usuario.id},${id},${Date.now()} where ${publico(id)}`
   : sql`delete from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`,
-  ...(p.visto && p.manual !== true ? [sql`insert or ignore into primeira_vez(usuario_id,tipo,alvo_id,criado_em) select usuario_id,'visto',episodio_id,criado_em from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`] : [])]);
+  ...(p.visto && p.manual !== true ? [sql`insert or ignore into primeira_vez(usuario_id,tipo,alvo_id,criado_em) select usuario_id,'visto',episodio_id,criado_em from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`,
+   sql`update usuarios set xp=xp+${XP_EPISODIO} where id=${usuario.id} and changes()>0 and (select count(*) from primeira_vez where usuario_id=${usuario.id} and tipo='visto' and criado_em>=${inicioDoDia(Date.now())})<=${EPISODIOS_POR_DIA}`,
+   registrarNivelAlcancado(usuario.id, XP_EPISODIO, '/?p=perfil')] : [])]);
  return { ok: true };
 };
 export const salvarMarcas: Escrita = async (db, usuario, p) => {

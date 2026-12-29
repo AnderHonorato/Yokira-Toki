@@ -1,7 +1,7 @@
 'use client';
 import type { CSSProperties } from 'react';
 import { BookOpen, BookMarked, Crown, Flame, Gem, HeartHandshake, House, ListChecks, LockKeyhole, MessageCircle,
- MessagesSquare, Moon, Orbit, PenLine, Sparkles, Sprout, Star, Swords, Trophy, Tv, Users, CalendarCheck, Cake, Target, Heart, ScrollText, CalendarHeart, MessageSquareQuote, Shield, StickyNote, Ticket } from 'lucide-react';
+ MessagesSquare, Moon, Orbit, PenLine, Sparkles, Sprout, Star, Swords, Trophy, Tv, Users, CalendarCheck, Cake, Target, Heart, ScrollText, CalendarHeart, MessageSquareQuote, Shield, StickyNote, Ticket, Layers } from 'lucide-react';
 import { conquistas, nomesRaridades, obterConquista, RARIDADES, type ConquistaDefinicao, type FormaConquista } from '@/lib/conquistas';
 import Emblema3D from './emblema-3d';
 import './emblema-conquista.css';
@@ -9,7 +9,7 @@ import './emblema-conquista.css';
 const icones = { 'boas-vindas': Sprout, colecao: BookMarked, finais: BookOpen, maratona: Tv, critico: Gem, forum: PenLine,
  conversa: MessagesSquare, chat: MessageCircle, votos: ListChecks, jogos: Swords, vitorias: Flame, amizade: HeartHandshake,
  anfitriao: House, companhia: Users, presenca: CalendarCheck, nivel: Trophy, 'explorador-jogos': Orbit, 'mestre-modos': Crown,
- missoes: ScrollText, semana: CalendarHeart, favoritos: Heart, comentarista: MessageSquareQuote, clubes: Shield, recados: StickyNote, bolao: Ticket,
+ missoes: ScrollText, semana: CalendarHeart, favoritos: Heart, comentarista: MessageSquareQuote, clubes: Shield, recados: StickyNote, bolao: Ticket, album: Layers,
  coruja: Moon, 'gosto-perfeito': Star, 'um-ano': Cake };
 /** Onde fica o cristal de cada modelo, para o símbolo assentar nele. */
 const CENTRO: Record<FormaConquista, [topo: number, escala: number]> = { lua: [53, .19], dragao: [53, .17], oni: [80.6, .12], fenix: [52.4, .17], objeto: [84, .13] };
@@ -20,6 +20,7 @@ function acabamento(c: ConquistaDefinicao) {
 }
 /** Modelos que têm peças móveis atrás do corpo a partir de cada acabamento. */
 const COM_ASAS: Record<FormaConquista, number> = { lua: 3, dragao: 3, oni: 3, fenix: 1, objeto: 2 };
+export const temAsas = (badgeId: string) => { const c = obterConquista(badgeId); return !!c && acabamento(c) >= COM_ASAS[c.forma]; };
 export function EmblemaConquista({ badgeId, tamanho = 76, animado = false, rotulo = true, bloqueado = false }: {
  badgeId: string; tamanho?: number; animado?: boolean; rotulo?: boolean; bloqueado?: boolean;
 }) {

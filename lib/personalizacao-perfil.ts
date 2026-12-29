@@ -1,4 +1,4 @@
-import type { RaridadeConquista } from './conquistas';
+import { obterConquista, type RaridadeConquista } from './conquistas';
 
 export type TipoRecompensaPerfil = 'capa' | 'borda' | 'moldura' | 'aura' | 'tema' | 'nome' | 'chat';
 export type VisualPerfil = { capa: string; moldura: string; aura: string; tema?: string; borda?: string; nome?: string; chat?: string };
@@ -10,7 +10,7 @@ export type RecompensaPerfil = {
 export type ItemInventarioPerfil = RecompensaPerfil & { liberada: boolean };
 export const visualPerfilPadrao: VisualPerfil = { capa: 'origem', moldura: 'essencial', aura: 'brisa', tema: 'nivel', borda: 'nenhuma', nome: 'simples', chat: 'discreto' };
 const arte = (nome: string) => `/arte/cenarios/${nome}.webp`;
-export const recompensasPerfil: readonly RecompensaPerfil[] = [
+const LISTA: readonly RecompensaPerfil[] = [
  {id:'origem',tipo:'capa',nome:'Obsidiana',descricao:'A identidade escura do Yokira.',raridade:'comum'},
  {id:'pessoal',tipo:'capa',nome:'Minha imagem',descricao:'Use a capa enviada por você.',raridade:'comum'},
  {id:'sakura',tipo:'capa',nome:'Sakura ao luar',descricao:'Desbloqueie Sua jornada começa.',raridade:'comum',conquista:'boas-vindas',imagem:arte('01-sakura-luar')},
@@ -72,6 +72,8 @@ export const recompensasPerfil: readonly RecompensaPerfil[] = [
  {id:'constelacao',tipo:'aura',nome:'Constelação',descricao:'Desbloqueie A casa é sua.',raridade:'epica',conquista:'anfitriao'},
  {id:'aurora',tipo:'aura',nome:'Aurora lendária',descricao:'Desbloqueie Presença lendária.',raridade:'lendaria',conquista:'presenca-lendaria'},
 ];
+/** O nome do emblema vem da própria conquista: renomear lá corrige aqui. */
+export const recompensasPerfil: readonly RecompensaPerfil[] = LISTA.map(item => item.conquista ? { ...item, descricao: `Desbloqueie ${obterConquista(item.conquista)!.titulo}.` } : item);
 export function recompensaPerfil(tipo: TipoRecompensaPerfil, id: string) {
  return recompensasPerfil.find(item => item.tipo === tipo && item.id === id);
 }

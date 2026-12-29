@@ -1,12 +1,14 @@
 'use client';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { Clock, Heart, MessageCircle, Play, Repeat, Share2, Star, Tv, X } from 'lucide-react';
+import { Clock, Heart, MessageCircle, Play, Repeat, Share2, Star, Tv, X, ImageDown } from 'lucide-react';
 import { PONTOS_CATEGORIA as P } from '@/lib/categorias';
 import { nomesRaridades, obterConquista } from '@/lib/conquistas';
 import { dataBonita, EVENTO_EMBLEMA, fraseEmblema, fraseNivel, LANCAMENTO_NIVEIS, lancamentoEmblema, type AlvoEmblema } from '@/lib/emblemas';
 import type { Notificacao } from '@/lib/notificacoes';
 import Celebracao from './celebracao';
-import EmblemaConquista from './emblema-conquista';
+import EmblemaConquista, { temAsas } from './emblema-conquista';
+import ImagemPronta from './imagem-pronta';
+import { desenharEmblema } from '@/lib/cartao-imagem';
 import { EmblemaNivel, NomeNivel, NivelTexto, perfilNivel } from './emblema-nivel';
 import './detalhe-emblema.css';
 
@@ -35,7 +37,7 @@ export default function DetalheEmblema() {
 }
 function Conteudo({ alvo, trocar, fechar, rever }: { alvo: AlvoEmblema; trocar: (a: AlvoEmblema) => void; fechar: () => void; rever: () => void }) {
  const id = useId().replace(/:/g, ''), nivel = alvo.tipo === 'nivel' ? perfilNivel(alvo.nivel) : null, conquista = alvo.tipo === 'conquista' ? obterConquista(alvo.badgeId) : null;
- const [desde, setDesde] = useState<number | null>(null), inicio = nivel?.inicio || 0, meu = !!alvo.dono && !!nivel;
+ const [imagem, setImagem] = useState(false), [desde, setDesde] = useState<number | null>(null), inicio = nivel?.inicio || 0, meu = !!alvo.dono && !!nivel;
  useEffect(() => {
   // A data em que a faixa começou está no histórico privado, por isso só o dono a vê.
   if (!meu) return;
@@ -68,5 +70,8 @@ function Conteudo({ alvo, trocar, fechar, rever }: { alvo: AlvoEmblema; trocar: 
   {estagios && estagios.length > 1 && <div className="detalhe-estagios" role="group" aria-label="Evolução">{estagios.map((e, i) => <button key={e.badgeId} type="button" aria-pressed={alvo.tipo === 'conquista' && e.badgeId === alvo.badgeId} aria-label={`Estágio ${ROMANOS[i]}`}
    onClick={() => trocar({ ...alvo, tipo: 'conquista', badgeId: e.badgeId, obtidaEm: e.obtidaEm })}><EmblemaConquista badgeId={e.badgeId} tamanho={54} bloqueado={e.obtidaEm === null} rotulo={false}/><b>{ROMANOS[i]}</b></button>)}</div>}
   {alvo.dono && tem && <button type="button" className="button button-primary detalhe-rever" onClick={rever}><Play size={16}/>Ver animação</button>}
+  {alvo.dono && tem && <button type="button" className="button button-subtle detalhe-rever" onClick={() => setImagem(true)}><ImageDown size={16}/>Compartilhar</button>}
+  {imagem && <ImagemPronta titulo="Meu emblema" arquivo="yokira-emblema" fechar={() => setImagem(false)} desenhar={tela => desenharEmblema(tela, { arquivo: nivel ? `nivel-${nivel.tier}` : conquista!.badgeId, asas: nivel ? true : temAsas(conquista!.badgeId), cor, frase,
+   titulo: nivel ? nivel.nivel < 100 ? `Nível ${nivel.nivel}` : 'Nível ∞' : conquista!.titulo, linha: [nivel ? nivel.nome : nomesRaridades[conquista!.raridade], obtida ? dataBonita(obtida) : ''].filter(Boolean).join('  ·  ') })}/>}
  </div>;
 }

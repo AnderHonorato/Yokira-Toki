@@ -1,4 +1,4 @@
-import { avisarFimDoPlano, planoDe } from './apoiadores';
+import { avisarFimDoPlano } from './apoiadores';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { AnyColumn } from 'drizzle-orm';
 import { getDb } from '../../db';
@@ -72,14 +72,13 @@ export async function estado(db: Db, usuario: Usuario) {
     const [membros, posts, minhaLista, progresso, jogos, totalMembros, totalAtividades] = await Promise.all([
         db.select({ id: s.usuarios.id, nome: s.usuarios.nome, xp: s.usuarios.xp, avatar: sql<string>`coalesce(${s.perfisSociais.avatar},'')` }).from(s.usuarios).leftJoin(s.perfisSociais,eq(s.perfisSociais.usuarioId,s.usuarios.id)).where(eq(s.usuarios.suspenso,false)).orderBy(desc(s.usuarios.xp),s.usuarios.id).limit(100),
         publicacoes(db, usuario.id),
-        db.select().from(s.lista).where(eq(s.lista.usuarioId, usuario.id)).orderBy(desc(s.lista.atualizadoEm), desc(s.lista.criadoEm)).limit(200),
-        db.select({ tituloId: s.progresso.tituloId, segundos: s.progresso.segundos }).from(s.progresso).where(eq(s.progresso.usuarioId, usuario.id)).limit(200),
+        db.select().from(s.lista).where(eq(s.lista.usuarioId, usuario.id)).orderBy(desc(s.lista.atualizadoEm), desc(s.lista.criadoEm)).limit(5000),
+        db.select({ tituloId: s.progresso.tituloId, segundos: s.progresso.segundos }).from(s.progresso).where(eq(s.progresso.usuarioId, usuario.id)).limit(5000),
         db.select().from(s.jogos).where(eq(s.jogos.usuarioId, usuario.id)).orderBy(desc(s.jogos.atualizadoEm)).limit(30),
         db.select({ total: sql<number> `count(*)` }).from(s.usuarios),
         db.select({ total: sql<number> `(select count(*) from publicacoes)+(select count(*) from respostas)+(select count(*) from jogos)` }).from(s.usuarios).limit(1)
     ]);
-    const plano = await planoDe(db, usuario.id);
-    if (plano) await avisarFimDoPlano(db, usuario.id);
+    const plano = await avisarFimDoPlano(db, usuario.id);
     return { usuario: { ...publico(usuario), apoiador: !!plano, plano }, titulosOcultos: await titulosOcultos(db), estatisticas: { membros: totalMembros[0]?.total || 0, atividades: totalAtividades[0]?.total || 0 }, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
 }
 /** O bloqueio vale nos dois sentidos, como no chat. */

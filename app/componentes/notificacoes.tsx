@@ -5,6 +5,7 @@ import { Bell, CheckCheck, Sparkles, X, ChevronRight, Users } from 'lucide-react
 import { origemNotificacao, type Notificacao } from '@/lib/notificacoes';
 import { avisarNoAparelho } from '@/lib/permissoes-aparelho';
 import { obterConquista } from '@/lib/conquistas';
+import { abrirPlanos } from '@/lib/planos';
 import type { Marco } from '@/lib/categorias';
 import Celebracao from './celebracao';
 import Marcos, { EVENTO_PONTOS } from './marcos';
@@ -112,6 +113,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   const destino = origemNotificacao(item.destino);
   void ler([item]); setAberto(false);
   navegar(destino.pagina, destino.params);
+  if (destino.params.plano) abrirPlanos();
  }
  const naoLidas = lista.filter(item => item.lidaEm === null).length;
  if (!usuario) return null;
@@ -128,7 +130,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   <Marcos novos={marcos} pausado={!!cena} aoVer={chaves => void fetch('/api/yokira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'marcos-ver', chaves }) }).catch(() => {})}/>
   <dialog ref={dialogo} className="notificacoes-celebracao" aria-labelledby="notificacoes-celebracao-titulo" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} onCancel={e => e.preventDefault()}
    onClose={() => { if (cena && !dialogo.current?.open) dialogo.current?.showModal(); }}>
-   {cena && <Celebracao key={cena.evento.id} evento={cena.evento} antes={cena.antes} restantes={baus - 1} fechar={() => guardar(cena.ids)} pular={() => guardar(pendentes.map(p => p.id))}/>}
+   {cena && <Celebracao key={cena.evento.id} usar evento={cena.evento} antes={cena.antes} restantes={baus - 1} fechar={() => guardar(cena.ids)} pular={() => guardar(pendentes.map(p => p.id))}/>}
   </dialog>
  </div>;
 }

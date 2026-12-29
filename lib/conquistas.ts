@@ -71,6 +71,8 @@ export const conquistas: readonly ConquistaDefinicao[] = [
   ['recado-1', 1, 'Passei aqui'], ['recado-10', 10, 'Boa vizinhança'], ['recado-40', 40, 'Querido por todos']]),
  ...familia('bolao', 'oni', '#9fe870', 'bolao', vezes('Acerte 1 bolão.', n => `Acerte ${n} bolões.`), [
   ['bolao-1', 1, 'Bom palpite'], ['bolao-3', 3, 'Faro apurado'], ['bolao-8', 8, 'Profeta']]),
+ ...familia('album', 'dragao', '#ffd98a', 'cartas', n => `Junte ${n} cartas diferentes.`, [
+  ['album-10', 10, 'Primeiro baralho'], ['album-30', 30, 'Mão cheia'], ['album-75', 75, 'Colecionador de cartas'], ['album-150', 150, 'Dono do baralho']]),
  unica('explorador-jogos', 'Todos os caminhos', 'Experimente 4 modos de jogo.', 'epica', 'oni', '#a9a0ff', 4, 'modos'),
  unica('mestre-modos', 'Senhor das arenas', 'Jogue os 6 modos.', 'mitica', 'oni', '#c9a6ff', 6, 'modos', true),
  unica('coruja', 'Coruja', 'Participe de madrugada.', 'lendaria', 'lua', '#8f9bff', 1, 'madrugada', true),

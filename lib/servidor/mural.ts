@@ -5,6 +5,7 @@ import { acessoPerfil } from './perfis-ricos';
 import { obterAcervo } from './catalogo-administrativo';
 import { ErroApi, identificador } from './validacao';
 import { apagar, autorSql, avisar, comAutor, DIA, entrar, preparar, textoPublico, visivelPara, type Dados, type Escrita, type Leitura } from './comunidade-base';
+import { contaReal } from './primeira-vez';
 import { compararGostos, type ItemGosto } from '../compatibilidade';
 import { REACOES, type FeedItem } from '../comunidade';
 
@@ -19,7 +20,7 @@ export const lerMural: Leitura = async (db, usuario, busca) => {
  const eu = usuario?.id || '', alvo = await acessivel(db, eu, 'handle', normalizarHandle(busca.get('handle')));
  const [recados, reacoes, minha, favoritos, gostos] = await loteAtomico(db, [
   sql`select r.id,r.corpo,r.criado_em criadoEm,${autorSql} from recados r join usuarios u on u.id=r.autor_id where r.alvo_id=${alvo.id} and ${visivelPara(eu)} order by r.criado_em desc limit 40`,
-  sql`select tipo,count(*) total from reacoes_perfil where alvo_id=${alvo.id} group by tipo`,
+  sql`select tipo,count(*) total from reacoes_perfil where alvo_id=${alvo.id} and (autor_id=${eu} or ${contaReal(sql`autor_id`)}) group by tipo`,
   sql`select tipo from reacoes_perfil where alvo_id=${alvo.id} and autor_id=${eu}`,
   sql`select titulo_id id from favoritos where usuario_id=${alvo.id} order by criado_em desc limit 12`,
   sql`select usuario_id dono,titulo_id id,nota,situacao from lista where usuario_id in (${eu},${alvo.id}) and ${alvo.amigo ? 1 : 0}=1 limit 1000`,

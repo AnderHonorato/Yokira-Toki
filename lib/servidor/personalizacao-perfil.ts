@@ -17,7 +17,7 @@ export function validarVisualPerfil(valor:unknown):VisualPerfil{
 }
 const imagemPessoal=(id:string,banner:SQL)=>sql`exists(select 1 from chat_imagens where usuario_id=${id}
  and finalidade='banner' and '/api/comunidade/imagens/'||id=${banner})`;
-function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
+export function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
  if(item.id==='pessoal'&&item.tipo==='capa')return imagemPessoal(id,banner);
  if(item.conquista)return sql`exists(select 1 from conquistas_usuario where usuario_id=${id} and badge_id=${item.conquista})`;
  if(item.temporada)return sql`exists(select 1 from desafios_temporada where usuario_id=${id} and etapa='_borda' and substr(temporada,-2)=${item.temporada})`;
@@ -27,8 +27,8 @@ function requisito(item:RecompensaPerfil,id:string,banner:SQL):SQL{
  return sql`1=1`;
 }
 /** Somada ao UPDATE: a autorização não depende de uma consulta anterior ou de fatos do cliente. */
-export function podeEquiparVisual(id:string,visual:VisualPerfil,banner:SQL):SQL{
- return sql`${ativoSocial(id)} and ${sql.join(tipos.map(tipo=>requisito(recompensaPerfil(tipo,visual[tipo]||visualPerfilPadrao[tipo]!)!,id,banner)),sql` and `)}`;
+export function podeEquiparVisual(id:string,visual:VisualPerfil,banner:SQL,mudou:readonly string[]=tipos):SQL{
+ return sql`${ativoSocial(id)} and ${sql.join([sql`1=1`,...tipos.filter(tipo=>mudou.includes(tipo)).map(tipo=>requisito(recompensaPerfil(tipo,visual[tipo]||visualPerfilPadrao[tipo]!)!,id,banner))],sql` and `)}`;
 }
 type Estado={xp:number;pessoal:number;obtidas:string;temporadas:string;plano:string|null};
 async function estadoVisual(db:Db,id:string){
@@ -55,4 +55,12 @@ export async function visualEquipado(db:Db,id:string,valor:unknown):Promise<Visu
  try{visual=validarVisualPerfil(typeof valor==='string'?JSON.parse(valor):valor);}catch{visual={...visualPerfilPadrao};}
  const itens=inventario(estado);
  return Object.fromEntries(tipos.map(tipo=>[tipo,itens.find(item=>item.tipo===tipo&&item.id===visual[tipo])?.liberada?visual[tipo]:visualPerfilPadrao[tipo]])) as VisualPerfil;
+}
+/** Item de plano vencido aparece como o padrão. Quem salva outra coisa manda esse padrão de volta: o que estava guardado continua guardado. */
+export async function mesclarVisual(db:Db,id:string,novo:VisualPerfil):Promise<{visual:VisualPerfil;mudou:string[]}>{
+ const [l]=await db.all<{visual:string}>(sql`select visual from perfis_sociais where usuario_id=${id}`);
+ let salvo:VisualPerfil;try{salvo=validarVisualPerfil(JSON.parse(l?.visual||'{}'));}catch{return {visual:novo,mudou:[...tipos]};}
+ const vale=await visualEquipado(db,id,salvo),doPlano=(tipo:typeof tipos[number])=>{const item=recompensaPerfil(tipo,salvo[tipo]||'');return !!(item?.yokira||item?.apoiador);};
+ const guarda=tipos.filter(tipo=>doPlano(tipo)&&novo[tipo]===vale[tipo]);
+ return {visual:Object.fromEntries(tipos.map(tipo=>[tipo,guarda.includes(tipo)?salvo[tipo]:novo[tipo]])) as VisualPerfil,mudou:tipos.filter(tipo=>!guarda.includes(tipo))};
 }

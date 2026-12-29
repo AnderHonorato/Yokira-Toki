@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { ArrowDown, ArrowUp, ChevronLeft, Globe, Lock, Pencil, Plus, Search, Star, Trash2, Undo2, Users, X } from 'lucide-react';
+import { Share2, ArrowDown, ArrowUp, ChevronLeft, Globe, Lock, Pencil, Plus, Search, Star, Trash2, Undo2, Users, X } from 'lucide-react';
 import { confirmar } from '@/lib/confirmar';
 import { mensagemErro } from '@/lib/favoritos';
 import { requisicaoSocial } from '@/lib/social-cliente';
@@ -8,8 +8,19 @@ import { diferencaTier } from '@/lib/eventos-comunidade';
 import { CORES_TIER, FAIXAS_PADRAO, LIMITES_TIER, type FaixaTier, type TierList } from '@/lib/tier';
 import { semAcento, type Titulo } from './catalogo';
 import { LegendaDiferenca, SeloDiferenca, TierComunidade, textoDiferenca, useMediaTier, type Medias } from './media-tier';
+import ImagemPronta from './imagem-pronta';
+import { desenharTier } from '@/lib/cartao-imagem';
 import './tier-lists.css';
 
+const RASCUNHO = 'yokira-tier-rascunho';
+const lerRascunho = (): TierList | null => { try { const l = JSON.parse(localStorage.getItem(RASCUNHO) || 'null') as TierList | null; return l && Array.isArray(l.faixas) && l.faixas.every(f => Array.isArray(f.itens)) ? { ...l, id: '' } : null; } catch { return null; } };
+const NOVA: TierList = { id: '', nome: 'Meus favoritos', faixas: FAIXAS_PADRAO, publica: true, destaque: false, atualizadoEm: 0 };
+/** Botão que transforma a lista em imagem. */
+function ImagemTier({ lista, catalogo }: { lista: TierList; catalogo: Titulo[] }) {
+ const [aberta, setAberta] = useState(false);
+ return <><button type="button" className="tier-redondo" aria-label={`Compartilhar ${lista.nome} como imagem`} title="Compartilhar como imagem" onClick={() => setAberta(true)}><Share2 size={17}/></button>
+  {aberta && <ImagemPronta titulo={lista.nome} arquivo="yokira-tier-list" fechar={() => setAberta(false)} desenhar={tela => desenharTier(tela, lista.nome, lista.faixas.map(f => ({ nome: f.nome, cor: f.cor, capas: f.itens.flatMap(id => catalogo.find(t => t.id === id)?.poster || []) })))}/>}</>;
+}
 type Navegar = (pagina: string, params?: Record<string, string>) => void;
 const cor = (c: string) => ({ '--f-cor': c }) as CSSProperties;
 /** Quadro só de leitura, usado no perfil e na página da lista. */
@@ -25,12 +36,13 @@ export function TiersPerfil({ handle, proprio, catalogo, navegar }: { handle: st
  const lista = listas.find(l => l.id === atual) || listas[0];
  if (!lista) return <div className="tier-vazio"><p>{proprio ? 'Monte sua primeira tier list e mostre aqui.' : 'Nenhuma tier list pública ainda.'}</p>{proprio && <button type="button" className="button button-primary" onClick={() => navegar('tier', { id: 'nova' })}><Plus size={18}/>Criar tier list</button>}</div>;
  return <div className="tier-perfil"><div className="tier-perfil-topo">{listas.length > 1 ? <div className="segmentos">{listas.map(l => <button type="button" key={l.id} aria-pressed={l === lista} onClick={() => setAtual(l.id)}>{l.nome}</button>)}</div> : <h2>{lista.nome}</h2>}
-   {proprio && <><button type="button" className="button button-subtle" onClick={() => navegar('tier', { id: lista.id })}><Pencil size={16}/>Editar</button><button type="button" className="button button-subtle" onClick={() => navegar('tier')}>Todas</button></>}</div>
+   <ImagemTier lista={lista} catalogo={catalogo}/>{proprio && <><button type="button" className="button button-subtle" onClick={() => navegar('tier', { id: lista.id })}><Pencil size={16}/>Editar</button><button type="button" className="button button-subtle" onClick={() => navegar('tier')}>Todas</button></>}</div>
   <QuadroTier key={lista.id} faixas={lista.faixas} catalogo={catalogo} abrir={id => navegar('titulo', { id })} medias={medias}/><LegendaDiferenca faixas={lista.faixas} medias={medias}/></div>;
 }
 export default function TierLists({ id, catalogo, logado, navegar, notificar }: { id: string; catalogo: Titulo[]; logado: boolean; navegar: Navegar; notificar: (m: string) => void }) {
  if (id === 'comunidade') return <DaComunidade {...{ catalogo, navegar }}/>;
- if (!logado) return <section className="tier-pagina"><header className="page-heading"><h1>Tier list</h1></header><div className="tier-vazio"><p>Entre para criar o seu ranking e mostrar no perfil.</p><button type="button" className="button button-primary" onClick={() => navegar('perfil', { voltar: 'tier' })}>Entrar</button><BotaoComunidade navegar={navegar}/></div></section>;
+ if (!logado && id === 'nova') return <Abrir key="visita" id={id} visita {...{ catalogo, navegar, notificar }}/>;
+ if (!logado) return <section className="tier-pagina"><header className="page-heading"><h1>Tier list</h1></header><div className="tier-vazio"><p>Monte o seu ranking agora. Com conta, ele aparece no seu perfil.</p><button type="button" className="button button-primary" onClick={() => navegar('tier', { id: 'nova' })}><Plus size={18}/>Montar tier list</button><button type="button" className="button button-subtle" onClick={() => navegar('perfil', { voltar: 'tier' })}>Entrar</button><BotaoComunidade navegar={navegar}/></div></section>;
  return id ? <Abrir key={id} id={id} {...{ catalogo, navegar, notificar }}/> : <Minhas {...{ catalogo, navegar, notificar }}/>;
 }
 const BotaoComunidade = ({ navegar }: { navegar: Navegar }) => <button type="button" className="tier-da-comunidade" onClick={() => navegar('tier', { id: 'comunidade' })}><Users size={18} aria-hidden="true"/>Tier list da comunidade</button>;
@@ -39,7 +51,8 @@ function DaComunidade({ catalogo, navegar }: { catalogo: Titulo[]; navegar: Nave
   <TierComunidade>{faixas => <QuadroTier faixas={faixas} catalogo={catalogo} abrir={id => navegar('titulo', { id })}/>}</TierComunidade></section>;
 }
 function Minhas({ catalogo, navegar, notificar }: { catalogo: Titulo[]; navegar: Navegar; notificar: (m: string) => void }) {
- const [listas, setListas] = useState<TierList[] | null>(null), [erro, setErro] = useState(''), medias = useMediaTier();
+ const [listas, setListas] = useState<TierList[] | null>(null), [erro, setErro] = useState(''), medias = useMediaTier(), [rascunho, setRascunho] = useState('');
+ useEffect(() => { queueMicrotask(() => setRascunho(lerRascunho()?.nome || '')); }, []);
  const carregar = useCallback(() => requisicaoSocial<{ listas: TierList[] }>({ acao: 'tierlists' }).then(r => { setListas(r.listas); setErro(''); }).catch(e => setErro(mensagemErro(e))), []);
  useEffect(() => { void carregar(); }, [carregar]);
  async function excluir(l: TierList) {
@@ -48,19 +61,20 @@ function Minhas({ catalogo, navegar, notificar }: { catalogo: Titulo[]; navegar:
  }
  return <section className="tier-pagina"><header className="tier-topo"><h1>Minhas tier lists</h1><button type="button" className="button button-primary" onClick={() => navegar('tier', { id: 'nova' })}><Plus size={18}/>Nova</button></header>
   <BotaoComunidade navegar={navegar}/>
+  {rascunho && <button type="button" className="tier-da-comunidade" onClick={() => navegar('tier', { id: 'nova' })}><Pencil size={18} aria-hidden="true"/>Continuar “{rascunho}”</button>}
   {erro && <p role="alert" className="tier-vazio">{erro}</p>}
   {listas && !listas.length && <p className="tier-vazio">Nada por aqui ainda. Que tal ranquear os seus favoritos?</p>}
   <div className="tier-minhas">{listas?.map(l => <article key={l.id}><header><h2>{l.destaque && <Star size={16} aria-label="No topo do perfil"/>}{l.nome}</h2>{l.publica ? <Globe size={16} aria-label="Pública"/> : <Lock size={16} aria-label="Só você vê"/>}
-    <button type="button" aria-label={`Editar ${l.nome}`} onClick={() => navegar('tier', { id: l.id })}><Pencil size={17}/></button><button type="button" aria-label={`Excluir ${l.nome}`} onClick={() => void excluir(l)}><Trash2 size={17}/></button></header><QuadroTier faixas={l.faixas} catalogo={catalogo} limite={6} medias={medias}/></article>)}</div></section>;
+    <ImagemTier lista={l} catalogo={catalogo}/><button type="button" aria-label={`Editar ${l.nome}`} onClick={() => navegar('tier', { id: l.id })}><Pencil size={17}/></button><button type="button" aria-label={`Excluir ${l.nome}`} onClick={() => void excluir(l)}><Trash2 size={17}/></button></header><QuadroTier faixas={l.faixas} catalogo={catalogo} limite={6} medias={medias}/></article>)}</div></section>;
 }
-function Abrir({ id, catalogo, navegar, notificar }: { id: string; catalogo: Titulo[]; navegar: Navegar; notificar: (m: string) => void }) {
- const [lista, setLista] = useState<TierList | null>(id === 'nova' ? { id: '', nome: 'Meus favoritos', faixas: FAIXAS_PADRAO, publica: true, destaque: false, atualizadoEm: 0 } : null), [erro, setErro] = useState('');
- useEffect(() => { if (id === 'nova') return; void requisicaoSocial<{ listas: TierList[] }>({ acao: 'tierlists' }).then(r => { const l = r.listas.find(x => x.id === id); if (l) setLista(l); else setErro('Essa tier list não está mais aqui.'); }).catch(e => setErro(mensagemErro(e))); }, [id]);
+function Abrir({ id, visita = false, catalogo, navegar, notificar }: { id: string; visita?: boolean; catalogo: Titulo[]; navegar: Navegar; notificar: (m: string) => void }) {
+ const [lista, setLista] = useState<TierList | null>(null), [erro, setErro] = useState('');
+ useEffect(() => { if (id === 'nova') { queueMicrotask(() => setLista(lerRascunho() || NOVA)); return; } void requisicaoSocial<{ listas: TierList[] }>({ acao: 'tierlists' }).then(r => { const l = r.listas.find(x => x.id === id); if (l) setLista(l); else setErro('Essa tier list não está mais aqui.'); }).catch(e => setErro(mensagemErro(e))); }, [id]);
  if (!lista) return <p className="tier-vazio" role="status">{erro || 'Carregando…'}</p>;
- return <Editor inicial={lista} {...{ catalogo, navegar, notificar }}/>;
+ return <Editor inicial={lista} visita={visita} {...{ catalogo, navegar, notificar }}/>;
 }
 /** Toque num anime e depois na faixa; ou arraste. No teclado, 1 a 8 escolhe a faixa e 0 devolve. */
-function Editor({ inicial, catalogo, navegar, notificar }: { inicial: TierList; catalogo: Titulo[]; navegar: Navegar; notificar: (m: string) => void }) {
+function Editor({ inicial, visita, catalogo, navegar, notificar }: { inicial: TierList; visita: boolean; catalogo: Titulo[]; navegar: Navegar; notificar: (m: string) => void }) {
  const [lista, setLista] = useState(inicial), [passado, setPassado] = useState<FaixaTier[][]>([]), [escolhido, setEscolhido] = useState(''), [busca, setBusca] = useState(''), [faixaAberta, setFaixaAberta] = useState(-1), [salvando, setSalvando] = useState(false), [alvo, setAlvo] = useState(-2);
  const [fantasma, setFantasma] = useState<{ id: string; x: number; y: number } | null>(null), arraste = useRef<{ id: string; x: number; y: number; ativo: boolean } | null>(null), arrastou = useRef(false);
  const usados = useMemo(() => new Set(lista.faixas.flatMap(f => f.itens)), [lista.faixas]);
@@ -86,8 +100,9 @@ function Editor({ inicial, catalogo, navegar, notificar }: { inicial: TierList; 
  const editarFaixa = (i: number, m: Partial<FaixaTier>) => setLista(l => ({ ...l, faixas: l.faixas.map((f, j) => j === i ? { ...f, ...m } : f) }));
  const subir = (i: number, d: number) => { const n = [...lista.faixas]; [n[i], n[i + d]] = [n[i + d], n[i]]; trocar(n); setFaixaAberta(i + d); };
  async function salvar() {
+  if (visita) { try { localStorage.setItem(RASCUNHO, JSON.stringify(lista)); } catch { notificar('Este navegador não deixou guardar a lista.'); return; } notificar('Lista guardada neste aparelho. Entre para salvar no perfil.'); navegar('perfil', { voltar: 'tier' }); return; }
   setSalvando(true);
-  try { await requisicaoSocial(null, { acao: 'tierlist', op: 'salvar', id: lista.id || undefined, nome: lista.nome, faixas: lista.faixas, publica: lista.publica, destaque: lista.destaque }); notificar('Tier list salva!'); navegar('tier'); }
+  try { await requisicaoSocial(null, { acao: 'tierlist', op: 'salvar', id: lista.id || undefined, nome: lista.nome, faixas: lista.faixas, publica: lista.publica, destaque: lista.destaque }); if (!lista.id) try { localStorage.removeItem(RASCUNHO); } catch { /* Nada a limpar. */ } notificar('Tier list salva!'); navegar('tier'); }
   catch (e) { notificar(mensagemErro(e)); setSalvando(false); }
  }
  const sair = async () => { if (!passado.length || await confirmar({ titulo: 'Sair sem salvar?', texto: 'As mudanças desta tier list se perdem.', acao: 'Sair', perigo: true })) navegar('tier'); };

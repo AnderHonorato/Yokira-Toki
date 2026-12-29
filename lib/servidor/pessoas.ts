@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { sql, type SQL } from 'drizzle-orm';
 import { DIA, preparar, textoPublico, type Escrita, type Leitura } from './comunidade-base';
+import { marcarConferindo, valendo } from './apoiadores';
 import { listarMensagens } from './conversas';
 import { encerrarSuspensoes, podeAgir } from './moderacao';
 import { equipeAtiva, exigirModeracao, loteAtomico, type Db, type Usuario } from './permissoes';
@@ -20,7 +21,7 @@ const autoresDenunciados = sql`select p.autor_id from publicacoes p where p.id i
 const FILTROS: Record<string, () => SQL> = {
  todas: () => sql`1=1`, equipe: () => sql`u.papel<>'membro'`, suspensas: () => sql`u.suspenso=1`, novas: () => sql`u.criado_em>=${Date.now() - 7 * DIA}`,
  denuncia: () => sql`u.id in (${autoresDenunciados})`, advertencia: () => sql`u.id in (select usuario_id from advertencias)`,
- apoio: () => sql`u.id in (select usuario_id from apoiadores where avisou_em is not null or ate=0 or ate>${Date.now()})`,
+ apoio: () => sql`u.id in (select usuario_id from apoiadores where avisou_em is not null or ${valendo()})`,
 };
 const visita = sql`(select max(dia) from presencas where usuario_id=u.id)`;
 const ORDENS: Record<string, SQL> = { recentes: sql`u.criado_em desc,u.id`, visita: sql`${visita} desc,u.id`, nivel: sql`u.xp desc,u.id`, nome: sql`lower(${nome}),u.id` };
@@ -47,9 +48,10 @@ const lerPessoa: Leitura = async (db, usuario, q) => {
  exigirModeracao(usuario!);
  const id = identificador(q.get('id')), eu = usuario!, admin = eu.papel === 'administrador', agora = Date.now();
  await encerrarSuspensoes(db, id);
+ if (admin) await loteAtomico(db, [marcarConferindo(id)]);
  const [[pessoa], denuncias, advertencias, notas, historico, recentes, conta] = await Promise.all([
   db.all<Linha & { bio: string; xp: number; silencio: number | null; suspensao: string | null; pode: number; numeros: string; apoio: string | null }>(sql`select ${colunas},u.xp,coalesce(p.bio,'') bio,${podeAgir(eu.id, id)} pode,
-   (select json_object('ate',ate,'avisouEm',avisou_em,'plano',plano,'avisouPlano',avisou_plano,'vale',ate is not null and (ate=0 or ate>${agora})) from apoiadores where usuario_id=u.id) apoio,
+   (select json_object('ate',ate,'avisouEm',avisou_em,'plano',plano,'avisouPlano',avisou_plano,'depois',depois,'vale',${valendo()}) from apoiadores where usuario_id=u.id) apoio,
    (select ate from chat_silenciados where usuario_id=u.id and ate>${agora}) silencio,
    (select json_object('ate',ate,'motivo',motivo,'criadoEm',criado_em) from suspensoes where usuario_id=u.id) suspensao,
    json_object('chat',(select coalesce(sum(total),0) from chat_contagem where usuario_id=u.id),'publicacoes',(select count(*) from publicacoes where autor_id=u.id),'respostas',(select count(*) from respostas where autor_id=u.id),

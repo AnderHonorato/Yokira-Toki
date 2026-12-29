@@ -11,6 +11,7 @@ const MOLDURAS: Record<string, { cor: string; apoio: string; asas?: boolean }> =
  dragao: { cor: '#ffb45e', apoio: '#ff4d33', asas: true }, eterna: { cor: '#a9c8ff', apoio: '#3f74ff', asas: true }, jade: { cor: '#a5ffd4', apoio: '#1fc27e', asas: true },
  infinita: { cor: '#ffb0e8', apoio: '#8a63ff', asas: true }, apoiador: { cor: '#ff8fc0', apoio: '#ff8a2a', asas: true }, yokira: { cor: '#6dff7c', apoio: '#1fd13a' },
 };
+export const molduraTemAsas = (id: string) => !!MOLDURAS[id]?.asas;
 type Props = { moldura?: string; nivel?: number; progresso?: number; tamanho: number; animado?: boolean; balao?: boolean; premium?: boolean; children: ReactNode };
 /**
  * Borda de nível em volta da foto. O XP do nível atual corre pela canaleta entre os dois aros;

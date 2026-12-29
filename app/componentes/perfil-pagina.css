@@ -1,5 +1,5 @@
 /* A vitrine usa a largura disponível sem interferir na barra global. */
-.perfil-pagina{display:grid;gap:12px;padding:16px 0 32px;min-width:0;width:100%}
+.perfil-pagina{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px 0 32px;min-width:0;width:100%}
 .perfil-vitrine-esqueleto{min-height:150px;display:flex;align-items:flex-end;padding:32px;border:1px solid var(--border);border-radius:24px;background:linear-gradient(140deg,var(--surface),var(--card))}
 .perfil-vitrine-esqueleto h1{font:500 34px var(--serif);margin:0}
 .perfil-atalhos{display:flex;flex-wrap:wrap;gap:8px}
@@ -27,3 +27,4 @@
 .perfil-vitrine-acoes .perfil-icone{display:grid;place-items:center;width:42px;min-height:42px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
 @media(max-width:600px){.perfil-barra i{display:none}.perfil-barra{overflow:visible;padding:4px;gap:0}.perfil-barra button{flex:1 1 auto;min-width:0;flex-direction:column;gap:4px;min-height:52px;padding:6px 1px;font-size:10px}
  .perfil-pagina .perfil-vitrine .perfil-vitrine-acoes{grid-row:2;justify-self:end;align-self:center;width:auto;padding:0 6px}}
+.perfil-vitrine-acoes{position:relative;z-index:2}

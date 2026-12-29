@@ -1,6 +1,10 @@
 export type Plano = 'apoio' | 'yokira';
 export const NOMES_PLANO: Record<Plano, string> = { apoio: 'Apoiador', yokira: 'Yokira' };
-export type MeuPlano = { ativo: boolean; plano: Plano | null; desde: number; ate: number; avisou: boolean; servidorEm: number };
+export type MeuPlano = { ativo: boolean; plano: Plano | null; desde: number; ate: number; avisou: boolean; servidorEm: number;
+ /** Dias de Apoiador guardados para depois do Yokira, em ms; -1 é sem prazo. */
+ depois: number; acabouEm: number; pagamento: Pagamento | null };
+export type EstadoPagamento = 'enviado' | 'conferindo' | 'ativado' | 'recusado';
+export type Pagamento = { plano: Plano; estado: EstadoPagamento; criadoEm: number; conferindoEm: number | null; resolvidoEm: number | null };
 /** O que veste o perfil na hora em que o plano Yokira é ativado. */
 export const VISUAL_YOKIRA = { moldura: 'yokira', borda: 'yokira', tema: 'yokira', nome: 'veneno', chat: 'nome' };
 /** Abre a janela dos planos de qualquer lugar do site. */

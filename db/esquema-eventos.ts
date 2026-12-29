@@ -37,4 +37,10 @@ export const desafiosTemporada = sqliteTable('desafios_temporada', {
 export const apoiadores = sqliteTable('apoiadores', {
  usuarioId: pessoa('usuario_id').primaryKey(), desde: integer('desde'), ate: integer('ate'), avisouEm: integer('avisou_em'), autorId: text('autor_id'),
  plano: text('plano').notNull().default('apoio'), avisouPlano: text('avisou_plano'),
+ depois: integer('depois').notNull().default(0),
 }, t => [index('apoiadores_avisos').on(t.avisouEm)]);
+/** Cada "Já paguei" e cada ativação, com o que a equipe decidiu. */
+export const pagamentos = sqliteTable('pagamentos', {
+ id: text('id').primaryKey().notNull(), usuarioId: pessoa('usuario_id'), plano: text('plano').notNull(), estado: text('estado').notNull(), dias: integer('dias'), valor: integer('valor'),
+ autorId: text('autor_id'), criadoEm: integer('criado_em').notNull(), conferindoEm: integer('conferindo_em'), resolvidoEm: integer('resolvido_em'),
+}, t => [index('pagamentos_pessoa').on(t.usuarioId, t.criadoEm), index('pagamentos_estado').on(t.estado, t.criadoEm)]);

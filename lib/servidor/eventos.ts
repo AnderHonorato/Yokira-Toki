@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, identificador, inteiro } from './validacao';
-import { contarPrimeiras } from './primeira-vez';
+import { contaReal, contarPrimeiras } from './primeira-vez';
 import { registrarNivelAlcancado } from './notificacoes';
 import { obterAcervo } from './catalogo-administrativo';
 import { apagar, autorSql, comAutor, entrar, preparar, textoPublico, tituloValido, visivelPara, type Dados, type Escrita, type Leitura } from './comunidade-base';
@@ -22,22 +22,68 @@ export const MISSOES: readonly Missao[] = [
  { id: 'respostas', nome: 'Responda 2 tópicos', meta: 2, pagina: 'forum', conta: desde('respostas', 'autor_id', ' and oculto=0') },
 ];
 export const XP_MISSAO = 20, XP_SEMANA = 40, POR_SEMANA = 4, SEMANA_PERFEITA = '_semana';
-export const missoesDa = (semana: number) => Array.from({ length: POR_SEMANA }, (_, i) => MISSOES[(((semana * POR_SEMANA + i) % MISSOES.length) + MISSOES.length) % MISSOES.length]);
+const PREFIXO = '_m:', TROCA = '_troca';
+/** A semana começa em um ponto da roda e pula o que ninguém conseguiria cumprir agora. */
+export function missoesDa(semana: number, impossiveis: ReadonlySet<string> = new Set()) {
+ const inicio = ((semana * POR_SEMANA) % MISSOES.length + MISSOES.length) % MISSOES.length;
+ return Array.from({ length: MISSOES.length }, (_, i) => MISSOES[(inicio + i) % MISSOES.length]).filter(m => !impossiveis.has(m.id)).slice(0, POR_SEMANA);
+}
+async function impossiveisPara(db: Db, eu: string) {
+ const [f] = await db.all<{ episodios: number; topicos: number; pessoas: number }>(sql`select (select count(*) from (select 1 from episodios e where e.publicado=1 and e.arquivado=0 and not exists(select 1 from primeira_vez v where v.usuario_id=${eu} and v.tipo='visto' and v.alvo_id=e.id) limit 3)) episodios,
+  (select count(*) from (select 1 from publicacoes where tipo='forum' and oculto=0 limit 2)) topicos,(select count(*) from (select 1 from usuarios where id<>${eu} and suspenso=0 limit 1)) pessoas`);
+ return new Set([...(f.episodios < 3 ? ['episodios'] : []), ...(f.episodios < 1 ? ['comentarios'] : []), ...(f.topicos < 2 ? ['respostas'] : []), ...(f.pessoas < 1 ? ['recados'] : [])]);
+}
+/** As quatro da semana ficam guardadas por pessoa: publicar um episódio no meio dela não muda nada. */
+async function minhasMissoes(db: Db, eu: string, semana: ReturnType<typeof semanaDe>) {
+ const ler = async () => { const l = await db.all<{ missao: string }>(sql`select missao from missoes_concluidas where usuario_id=${eu} and semana=${semana.chave} and (substr(missao,1,3)=${PREFIXO} or missao=${TROCA}) order by criado_em`);
+  return { trocou: l.some(x => x.missao === TROCA), lista: l.flatMap(x => MISSOES.find(m => PREFIXO + m.id === x.missao) || []) }; };
+ let atual = await ler();
+ if (!atual.lista.length) {
+  const escolha = missoesDa(semana.numero, await impossiveisPara(db, eu));
+  // Duas abas ao mesmo tempo sorteiam a mesma lista; só a primeira grava.
+  await loteAtomico(db, [sql`insert or ignore into missoes_concluidas(usuario_id,semana,missao,criado_em) select u.id,${semana.chave},value,key from usuarios u,json_each(${JSON.stringify(escolha.map(m => PREFIXO + m.id))})
+   where u.id=${eu} and not exists(select 1 from missoes_concluidas where usuario_id=${eu} and semana=${semana.chave} and substr(missao,1,3)=${PREFIXO})`]);
+  atual = await ler();
+ }
+ return atual;
+}
+/** Quantas já podem ser pegas; vira o selo do atalho no perfil. */
+export async function missoesProntas(db: Db, eu: string) {
+ const semana = semanaDe(Date.now()), { lista } = await minhasMissoes(db, eu, semana);
+ if (!lista.length) return 0;
+ const [f] = await db.all<{ n: number }>(sql`select ${sql.join(lista.map(m => sql`(${m.conta(eu, semana.inicio, semana.chave)}>=${m.meta} and not exists(select 1 from missoes_concluidas where usuario_id=${eu} and semana=${semana.chave} and missao=${m.id}))`), sql`+`)} n`);
+ return Number(f.n);
+}
+export const trocarMissao: Escrita = async (db, usuario, p) => {
+ await preparar(db, usuario);
+ const eu = usuario.id, semana = semanaDe(Date.now()), { lista, trocou } = await minhasMissoes(db, eu, semana), sai = lista.find(m => m.id === p.missao);
+ if (!sai) throw new ErroApi('Essa missão não é desta semana.', 404);
+ if (trocou) throw new ErroApi('Você já trocou uma missão nesta semana.', 409);
+ const fora = await impossiveisPara(db, eu), opcoes = MISSOES.filter(m => !lista.includes(m) && !fora.has(m.id));
+ if (!opcoes.length) throw new ErroApi('Não há outra missão disponível agora.', 409);
+ const entra = opcoes[crypto.getRandomValues(new Uint32Array(1))[0] % opcoes.length];
+ const [r] = await loteAtomico(db, [
+  sql`insert or ignore into missoes_concluidas(usuario_id,semana,missao,criado_em) select ${eu},${semana.chave},${TROCA},${Date.now()} where not exists(select 1 from missoes_concluidas where usuario_id=${eu} and semana=${semana.chave} and missao=${sai.id}) returning missao`,
+  sql`update missoes_concluidas set missao=${PREFIXO + entra.id} where usuario_id=${eu} and semana=${semana.chave} and missao=${PREFIXO + sai.id} and changes()>0`,
+ ]);
+ if (!r.results?.length) throw new ErroApi('Essa missão já foi resgatada ou trocada.', 409);
+ return { ok: true, nome: entra.nome };
+};
 export const lerMissoes: Leitura = async (db, visitante) => {
- const eu = entrar(visitante).id, semana = semanaDe(Date.now()), lista = missoesDa(semana.numero);
+ const eu = entrar(visitante).id, semana = semanaDe(Date.now()), { lista, trocou } = await minhasMissoes(db, eu, semana);
  const [fatos, feitas, total] = await loteAtomico(db, [
   sql`select ${sql.join(lista.map(m => sql`${m.conta(eu, semana.inicio, semana.chave)} ${sql.raw(m.id)}`), sql`,`)}`,
   sql`select missao from missoes_concluidas where usuario_id=${eu} and semana=${semana.chave}`,
   sql`select count(*) n from missoes_concluidas where usuario_id=${eu} and missao=${SEMANA_PERFEITA}`,
  ]);
  const f = fatos.results?.[0] as Record<string, number>, ok = new Set(((feitas.results || []) as { missao: string }[]).map(m => m.missao));
- return { termina: semana.fim, semanasPerfeitas: Number((total.results?.[0] as { n: number }).n), xp: XP_MISSAO, bonus: XP_SEMANA,
+ return { termina: semana.fim, semanasPerfeitas: Number((total.results?.[0] as { n: number }).n), xp: XP_MISSAO, bonus: XP_SEMANA, podeTrocar: !trocou,
   missoes: lista.map(m => ({ id: m.id, nome: m.nome, meta: m.meta, pagina: m.pagina, progresso: Math.min(m.meta, Number(f[m.id])), resgatada: ok.has(m.id) })) };
 };
 /** O progresso é recontado na própria escrita; o prêmio sai uma vez por semana. */
 export const resgatarMissao: Escrita = async (db, usuario, p) => {
  await preparar(db, usuario);
- const semana = semanaDe(Date.now()), lista = missoesDa(semana.numero), missao = lista.find(m => m.id === p.missao), eu = usuario.id, agora = Date.now();
+ const semana = semanaDe(Date.now()), eu = usuario.id, { lista } = await minhasMissoes(db, eu, semana), missao = lista.find(m => m.id === p.missao), agora = Date.now();
  if (!missao) throw new ErroApi('Essa missão não é desta semana.', 404);
  const ids = sql.join(lista.map(m => sql`${m.id}`), sql`,`);
  const [r, , , perfeita] = await loteAtomico(db, [
@@ -90,8 +136,8 @@ export async function mudarClube(db: Db, usuario: Usuario, p: Dados) {
 const XP_BOLAO = { primeiro: 100, podio: 40 };
 /** Vence quem mais entrou em listas e favoritos na temporada, contando pessoas e não cliques. */
 const podio = (inicio: number, fim: number) => sql`select titulo_id,count(distinct usuario_id) total from
- (select titulo_id,usuario_id from lista where criado_em>=${inicio} and criado_em<${fim} union all select titulo_id,usuario_id from favoritos where criado_em>=${inicio} and criado_em<${fim})
- group by titulo_id order by total desc,titulo_id limit 3`;
+ (select titulo_id,usuario_id from lista where criado_em>=${inicio} and criado_em<${fim} union all select titulo_id,usuario_id from favoritos where criado_em>=${inicio} and criado_em<${fim}) x
+ where ${contaReal(sql`x.usuario_id`)} group by titulo_id order by total desc,titulo_id limit 3`;
 async function apurar(db: Db, eu: string) {
  const atual = temporadaDe(Date.now()).chave;
  const abertas = await db.all<{ temporada: string }>(sql`select distinct temporada from bolao_palpites p where temporada<${atual} and not exists(select 1 from bolao_resultados r where r.temporada=p.temporada) limit 4`);
@@ -108,7 +154,7 @@ export const lerBolao: Leitura = async (db, usuario) => {
  await apurar(db, eu);
  const [meus, palpites, parcial, resultado, premios] = await loteAtomico(db, [
   sql`select temporada,titulo_id tituloId from bolao_palpites where usuario_id=${eu} and temporada in (${aberta.chave},${atual.chave})`,
-  sql`select titulo_id tituloId,count(*) total from bolao_palpites where temporada=${aberta.chave} group by titulo_id order by total desc,titulo_id limit 5`,
+  sql`select titulo_id tituloId,count(*) total from bolao_palpites b where temporada=${aberta.chave} and (usuario_id=${eu} or ${contaReal(sql`b.usuario_id`)}) group by titulo_id order by total desc,titulo_id limit 5`,
   podio(atual.inicio, atual.fim),
   sql`select temporada,titulo_id tituloId,posicao,total from bolao_resultados where temporada=(select max(temporada) from bolao_resultados) order by posicao`,
   sql`select temporada,xp from bolao_premios where usuario_id=${eu} order by temporada desc limit 1`,

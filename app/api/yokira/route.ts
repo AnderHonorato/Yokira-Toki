@@ -90,7 +90,7 @@ export async function GET(request: Request) {
         if (acao === 'banners-admin') return resposta(await obterBannersAdmin(db, usuario));
         if (acao === 'salas-moderacao') return resposta(await listarMensagensSalasAdmin(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'conquistas') return resposta(await listarConquistas(db, usuario));
-        if (acao === 'perfil-social') return resposta(await obterPerfilSocial(db, usuario));
+        if (acao === 'perfil-social') return resposta(await obterPerfilSocial(db, usuario, url.searchParams.get('completo') === '1'));
         if (acao === 'handle-disponivel') return resposta(await consultarHandle(db, usuario, url.searchParams.get('handle')));
         if (acao === 'amizades') return resposta(await listarAmizades(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'salas') return resposta(await obterSalas(db, usuario));

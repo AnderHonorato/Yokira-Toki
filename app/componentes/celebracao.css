@@ -77,3 +77,10 @@ html:has(dialog.notificacoes-celebracao[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){[data-fase=fechado] .cel-bau::after{animation:cel-fresta 2.6s ease-in-out infinite}[data-fase=abrindo] .cel-bau{animation:cel-recuo 1.05s cubic-bezier(.3,0,.3,1)}}
 :is([data-fase=saindo],[data-fase=evoluindo],[data-fase=pronto]) .cel-bau::after{opacity:0}
 @keyframes cel-fresta{0%,50%,100%{opacity:.2;scale:.92 1}66%{opacity:1;scale:1.04 1.9}78%{opacity:.55}}@keyframes cel-recuo{0%{transform:none}14%{transform:scale(1.03,.95)}34%{transform:translateY(-3%) scale(.98,1.04)}62%{transform:translateY(1%) scale(1.02,.98)}100%{transform:none}}
+
+/* O que o baú abriu para o perfil. */
+.cel-premios{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:min(760px,94vw);max-height:min(232px,30dvh);margin:10px 0 0;padding:4px;overflow-y:auto;list-style:none}
+.cel-premios li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:11px;width:min(330px,88vw);padding:7px 8px 7px 7px;border-radius:16px;background:linear-gradient(100deg,color-mix(in srgb,var(--energia) 26%,#150e2a),#120c24);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--energia) 38%,transparent);text-align:left;animation:cel-texto .6s cubic-bezier(.2,.9,.2,1) calc(.4s + var(--i)*90ms) both}
+.cel-premios li[data-tipo=frase]{grid-template-columns:minmax(0,1fr) auto;padding-left:14px}.cel-premios li>span:not(.personalizacao-amostra){display:grid;gap:2px;min-width:0}.cel-premios small{letter-spacing:.06em}.cel-premios b{font:600 15px/1.3 var(--sans);color:#fff;overflow-wrap:anywhere}
+.cel-premios .personalizacao-amostra{width:58px;height:46px;min-height:0;border-radius:11px}.cel-premios button{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 13px;border-radius:12px;background:#ffffff1f;color:#fff;font:600 13.5px var(--sans);white-space:nowrap}.cel-premios button:hover:not(:disabled){background:#fff;color:#1a1030}.cel-premios button:focus-visible{outline:2px solid #fff;outline-offset:2px}.cel-premios button:disabled{opacity:.8}
+@media(prefers-reduced-motion:reduce){.cel-premios li{animation:none}}

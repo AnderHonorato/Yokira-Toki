@@ -35,3 +35,8 @@
 .social-painel .perfil-chaves .som-chave{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:12px 0}.perfil-chaves .som-chave>span{display:grid;gap:2px}.social-painel .perfil-chaves input[type=checkbox]{flex:none;width:50px;margin:0}
 .social-painel .perfil-partes button{border:0}.perfil-salvar{margin-right:128px}.social-painel .perfil-salvar .button-primary{border:0;background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#8b5cff));color:#fff}
 @media(max-width:600px){.perfil-editor .perfil-imagem-acoes .imagem-comunidade-acoes .button{padding:0 9px;gap:6px;font-size:12.5px}}
+
+.perfil-salvar>span b,.perfil-salvar>span small{display:block}.perfil-salvar>span small{color:var(--dim);font-size:13px}
+/* Nada dentro do editor pode alargar a página no celular. */
+.perfil-editor,.perfil-editor form,.perfil-editor form>div{min-width:0;max-width:100%}.perfil-editor form{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){.perfil-salvar{flex-wrap:wrap}.perfil-salvar>span:has(b){flex:1 0 100%}.perfil-salvar .button{flex:1}}

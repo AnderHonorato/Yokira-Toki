@@ -9,10 +9,11 @@ import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel, NivelTexto, NomeNivel, perfilNivel } from './emblema-nivel';
 import { Explosao } from './explosao';
 import { Gema } from './gema';
+import PremiosBau, { premiosDe } from './premios-bau';
 import './celebracao.css';
 
 type Fase = 'fechado' | 'abrindo' | 'saindo' | 'evoluindo' | 'pronto';
-type Props = { evento: Notificacao; fechar: () => void; antes?: number; restantes?: number; pular?: () => void; idTitulo?: string };
+type Props = { evento: Notificacao; usar?: boolean; fechar: () => void; antes?: number; restantes?: number; pular?: () => void; idTitulo?: string };
 const CORTES = ['brilhante', 'gota', 'esmeralda', 'trilhante', 'princesa'] as const, CORES = ['#ff5f8f', '#59d8ff', '#7dffb0', '#c48bff', '#ffd36b'];
 const ORDEM: Fase[] = ['fechado', 'abrindo', 'saindo', 'evoluindo', 'pronto'];
 
@@ -20,13 +21,14 @@ const ORDEM: Fase[] = ['fechado', 'abrindo', 'saindo', 'evoluindo', 'pronto'];
  * O baú espera o toque, abre, e o emblema sobe de dentro dele. Quando existe um estágio anterior,
  * é ele que sai primeiro e se transforma no novo. No fim tudo desacelera até a animação permanente.
  */
-export default function Celebracao({ evento, fechar, antes, restantes = 0, pular, idTitulo = 'notificacoes-celebracao-titulo' }: Props) {
+export default function Celebracao({ evento, usar = false, fechar, antes, restantes = 0, pular, idTitulo = 'notificacoes-celebracao-titulo' }: Props) {
  const [fase, setFase] = useState<Fase>('fechado'), [carregado, setCarregado] = useState(false), relogios = useRef<ReturnType<typeof setTimeout>[]>([]), final = useRef<HTMLButtonElement>(null);
  const numero = evento.tipo === 'nivel' ? Number(/^Nível (\d+) alcançado$/.exec(evento.titulo)?.[1]) || 1 : 0;
  const conquista = obterConquista(evento.badgeId || 'boas-vindas'), perfil = perfilNivel(numero || 1);
  const nivelAntes = numero > 1 ? Math.min(numero - 1, Math.max(1, antes ?? numero - 1)) : 0;
  const estagioAntes = !numero && conquista ? conquistas.find(c => c.familia === conquista.familia && c.estagio === conquista.estagio - 1) : undefined;
  const temAntes = !!nivelAntes || !!estagioAntes, cor = numero ? perfil.cor : conquista?.cor || '#bd8cff', passo = ORDEM.indexOf(fase);
+ const premios = usar ? premiosDe(numero ? { nivel: numero, antes: nivelAntes } : { badgeId: evento.badgeId }) : [];
  useEffect(() => { const r = relogios.current; return () => r.forEach(clearTimeout); }, []);
  useEffect(() => {
   // A abertura só fica disponível com os quadros na memória, senão a tampa piscaria.
@@ -68,6 +70,7 @@ export default function Celebracao({ evento, fechar, antes, restantes = 0, pular
    {fase === 'pronto' && <>
     <small>{numero ? <NomeNivel nivel={numero}/> : conquista && nomesRaridades[conquista.raridade]}</small>
     <p>{numero ? fraseNivel(perfil.tier) : fraseEmblema(conquista?.familia || '')}</p>
+    {premios.length > 0 && <PremiosBau premios={premios}/>}
     <div className="cel-acoes"><button ref={final} type="button" className="button button-primary" onClick={fechar}>{restantes ? `Próximo baú · ${restantes}` : 'Guardar'}</button>{restantes > 1 && pular && <button type="button" className="button button-subtle" onClick={pular}>Guardar todos</button>}</div>
    </>}
   </div>

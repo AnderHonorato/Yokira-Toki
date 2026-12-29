@@ -48,6 +48,8 @@ export const mudarTierList: Escrita = async (db, usuario, p) => {
   p.id ? sql`update tier_lists set nome=${nome},faixas=${JSON.stringify(faixas)},publica=${publica},destaque=${destaque},atualizado_em=${agora} where id=${id} and usuario_id=${usuario.id} returning id`
    : sql`insert into tier_lists(id,usuario_id,nome,faixas,publica,destaque,criado_em,atualizado_em) select ${id},${usuario.id},${nome},${JSON.stringify(faixas)},${publica},${destaque},${agora},${agora}
       where (select count(*) from tier_lists where usuario_id=${usuario.id})<${LIMITES_TIER.listas} returning id`,
+  ...(p.id ? [] : [sql`insert into jogos(id,usuario_id,modo,dados,criado_em,atualizado_em) select ${id},${usuario.id},'tier',${JSON.stringify({ tiers: Object.fromEntries(faixas.map(f => [f.nome, f.itens])) })},${agora},${agora} where changes()>0
+   and (select count(*) from jogos where usuario_id=${usuario.id} and modo='tier')<200`]),
   sql`update tier_lists set destaque=0 where ${destaque}=1 and usuario_id=${usuario.id} and id<>${id} and exists(select 1 from tier_lists where id=${id} and usuario_id=${usuario.id})`,
  ]);
  if (!r.results.length) throw new ErroApi(p.id ? 'Essa tier list já não existe.' : `Você já tem ${LIMITES_TIER.listas} tier lists. Exclua uma para criar outra.`, 409);

@@ -232,6 +232,13 @@
       "when": 1798564046903,
       "tag": "0032_player",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1798565248095,
+      "tag": "0033_jornada",
+      "breakpoints": true
     }
   ]
 }

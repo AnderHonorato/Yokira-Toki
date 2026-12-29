@@ -1,4 +1,6 @@
 'use client';
+import { confirmar } from '@/lib/confirmar';
+import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, CalendarHeart, Check, Clock, Crown, Dices, Download, Gift, MessageSquarePlus, Share2, Snowflake, Sparkles, Swords, Target, Trophy } from 'lucide-react';
 import { EsperaOuFalha } from './espera';
@@ -55,7 +57,7 @@ function Hoje({ catalogo, navegar }: Props) {
    : [0, 1, 2].map(i => <span key={i} className="hoje-verso" style={{ '--i': i, '--c': h.cor } as CSSProperties}><Gema corte={h.corte} cor={h.cor} tamanho={92}/></span>)}</div></div>;
 }
 type Missao = { id: string; nome: string; meta: number; pagina: string; progresso: number; resgatada: boolean };
-type PainelMissoes = { termina: number; semanasPerfeitas: number; xp: number; bonus: number; missoes: Missao[] };
+type PainelMissoes = { podeTrocar: boolean; termina: number; semanasPerfeitas: number; xp: number; bonus: number; missoes: Missao[] };
 const falta = (ate: number) => { const h = Math.max(0, Math.round((ate - Date.now()) / 3_600_000)); return h >= 48 ? `${Math.floor(h / 24)} dias` : `${h} h`; };
 const CORTES_MISSAO: [Corte, string][] = [['princesa', '#6fa8ff'], ['trilhante', '#c18bff'], ['esmeralda', '#5fe0a8'], ['estrela', '#ffb86b']];
 function Missoes({ navegar, notificar, recarregar }: Props) {
@@ -63,10 +65,11 @@ function Missoes({ navegar, notificar, recarregar }: Props) {
  const carregar = useCallback(async () => { try { setErro(''); setP(await requisicaoSocial<PainelMissoes>({ acao: 'missoes' })); } catch (e) { setErro(mensagemErro(e)); } }, []);
  useEffect(() => { queueMicrotask(() => void carregar()); }, [carregar]);
  async function resgatar(id: string) { setOcupado(id); try { const r = await requisicaoSocial<{ semanaPerfeita: boolean }>(null, { acao: 'missao-resgatar', missao: id }); setGanhou(id); if (r.semanaPerfeita) notificar(`Semana perfeita! +${p!.bonus} XP`); await carregar(); await recarregar(); } catch (e) { notificar(mensagemErro(e)); } finally { setOcupado(''); } }
+ async function trocar(m: Missao) { if (!await confirmar({ titulo: `Trocar “${m.nome}”?`, texto: 'Só dá para trocar uma missão por semana.', acao: 'Trocar' })) return; setOcupado(m.id); try { const r = await requisicaoSocial<{ nome: string }>(null, { acao: 'missao-trocar', missao: m.id }); notificar(`Nova missão: ${r.nome}`); await carregar(); } catch (e) { notificar(mensagemErro(e)); } finally { setOcupado(''); } }
  if (!p) return <EsperaOuFalha erro={erro} tentar={() => void carregar()}/>;
  const feitas = p.missoes.filter(m => m.resgatada).length;
  return <div className="missoes"><div className="missoes-topo"><span className="missoes-trilha" aria-label={`${feitas} de ${p.missoes.length} concluídas`}>{p.missoes.map((m, i) => <span key={m.id} data-feita={m.resgatada}><Gema corte={CORTES_MISSAO[i][0]} cor={CORTES_MISSAO[i][1]} tamanho={38}/></span>)}<span data-feita={feitas === p.missoes.length} title={`Bônus de ${p.bonus} XP`}><Gema corte="coracao" cor="#ffd479" tamanho={52}/></span></span><span><Clock size={16}/>{falta(p.termina)}</span>{p.semanasPerfeitas > 0 && <span><Sparkles size={16}/>{p.semanasPerfeitas} {p.semanasPerfeitas === 1 ? 'semana perfeita' : 'semanas perfeitas'}</span>}</div>
-  <ul>{p.missoes.map((m, i) => { const pronta = m.progresso >= m.meta; return <li key={m.id} data-pronta={pronta && !m.resgatada} data-feita={m.resgatada} data-ganhou={ganhou === m.id} style={{ '--i': i, '--c': CORTES_MISSAO[i][1], '--p': m.progresso / m.meta } as CSSProperties}><Gema corte={CORTES_MISSAO[i][0]} cor={CORTES_MISSAO[i][1]} tamanho={58}/><div><strong>{m.nome}</strong><span className="missao-barra"><i/></span><small>{m.progresso}/{m.meta} · +{p.xp} XP</small></div>
+  <ul>{p.missoes.map((m, i) => { const pronta = m.progresso >= m.meta; return <li key={m.id} data-pronta={pronta && !m.resgatada} data-feita={m.resgatada} data-ganhou={ganhou === m.id} style={{ '--i': i, '--c': CORTES_MISSAO[i][1], '--p': m.progresso / m.meta } as CSSProperties}><Gema corte={CORTES_MISSAO[i][0]} cor={CORTES_MISSAO[i][1]} tamanho={58}/><div><strong>{m.nome}</strong><span className="missao-barra"><i/></span><small>{m.progresso}/{m.meta} · +{p.xp} XP</small></div>{p.podeTrocar && !pronta && !m.resgatada && <button type="button" className="missao-trocar" aria-label={`Trocar ${m.nome}`} title="Trocar missão" disabled={!!ocupado} onClick={() => void trocar(m)}><RefreshCw size={17}/></button>}
    {m.resgatada ? <span className="missao-ok"><Check size={21}/></span> : pronta ? <button type="button" className="button button-primary" disabled={!!ocupado} onClick={() => void resgatar(m.id)}><Gift size={17}/>Pegar</button> : <button type="button" className="missao-ir" aria-label={`Ir para ${m.nome}`} onClick={() => navegar(m.pagina)}><ArrowRight size={19}/></button>}</li>; })}</ul></div>;
 }
 type Temporada = { nome: string };

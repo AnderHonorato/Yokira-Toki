@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, texto } from './validacao';
-import { listarDestaquesConquistas, obterFrasePerfil, sincronizarConquistas } from './conquistas';
+import { listarConquistas, listarDestaquesConquistas, obterFrasePerfil, sincronizarConquistas } from './conquistas';
 import { mapaCategorias } from './categorias';
-import { validarVisualPerfil,podeEquiparVisual,inventarioPerfil,visualEquipado } from './personalizacao-perfil';
+import { mesclarVisual,validarVisualPerfil,podeEquiparVisual,inventarioPerfil,visualEquipado } from './personalizacao-perfil';
 import { imagemPerfil, imagemPropria, obterAtividadePerfil } from './perfis-ricos';
 import type { PerfilSocial } from '../social';
 import { planoDe } from './apoiadores';
@@ -28,10 +28,11 @@ async function lerPerfil(db: Db, handle: string, usuario: Usuario | null): Promi
  return { ...pessoa(linha), visual, avatar: linha.avatar, banner:linha.id===id||visual.capa==='pessoal'?linha.banner:'', compartilharAtividade: !!linha.compartilharAtividade,
   xp: Number(linha.xp), criadoEm: Number(linha.criadoEm), atividade: await obterAtividadePerfil(db, linha.id, id), bio: linha.bio, publico: !!linha.publico, mostrarConquistas: !!linha.mostrarConquistas, atualizadoEm: Number(linha.atualizadoEm), frase: fraseVisivel(frase, plano === 'yokira'), plano, conquistas };
 }
-export async function obterPerfilSocial(db: Db, usuario: Usuario) {
- const handle = await garantirPerfil(db, usuario);
- await loteAtomico(db,sincronizarConquistas(usuario.id,await mapaCategorias(db)));
- return { perfil: await lerPerfil(db, handle, usuario),inventario:await inventarioPerfil(db,usuario.id) };
+/** `completo`: a página do perfil recebe tudo de uma vez, com uma conferência de emblemas em vez de duas. */
+export async function obterPerfilSocial(db: Db, usuario: Usuario, completo = false) {
+ const handle = await garantirPerfil(db, usuario), painel = completo ? await listarConquistas(db, usuario) : undefined;
+ if (!completo) await loteAtomico(db,sincronizarConquistas(usuario.id,await mapaCategorias(db)));
+ return { ...(painel ? { painel } : {}), perfil: await lerPerfil(db, handle, usuario),inventario:await inventarioPerfil(db,usuario.id) };
 }
 export async function obterPerfilPublico(db: Db, handle: unknown, usuario: Usuario | null = null) {
  return { perfil: await lerPerfil(db, normalizarHandle(handle), usuario) };
@@ -42,12 +43,13 @@ export async function salvarPerfilSocial(db: Db, usuario: Usuario, dados: Record
  const nome = texto(dados.nome, 'Nome público', 2, 60), bio = texto(dados.bio, 'Biografia', 0, 280), handle = normalizarHandle(dados.handle);
  if (nomeSeguro(nome) !== nome || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(bio)) throw new ErroApi('Não publique emails no nome ou na biografia.');
  if (typeof dados.publico !== 'boolean' || typeof dados.mostrarConquistas !== 'boolean') throw new ErroApi('Escolha a privacidade do perfil.');
- const visual=dados.visual===undefined?undefined:validarVisualPerfil(dados.visual);
+ const pedido=dados.visual===undefined?undefined:validarVisualPerfil(dados.visual);
  const avatar = dados.avatar === undefined ? undefined : imagemPerfil(dados.avatar), banner = dados.banner === undefined ? undefined : imagemPerfil(dados.banner);
  if (dados.compartilharAtividade !== undefined && typeof dados.compartilharAtividade !== 'boolean') throw new ErroApi('Escolha se deseja compartilhar sua atividade.');
  await limitarSocial(db, usuario);
  await garantirPerfil(db, usuario);
- if(visual)await loteAtomico(db,sincronizarConquistas(usuario.id,await mapaCategorias(db)));
+ if(pedido)await loteAtomico(db,sincronizarConquistas(usuario.id,await mapaCategorias(db)));
+ const mescla=pedido&&await mesclarVisual(db,usuario.id,pedido),visual=mescla?.visual;
  let alterado;
  try {
   [alterado] = await loteAtomico(db, [sql`update perfis_sociais set handle=${handle},bio=${bio},publico=${dados.publico ? 1 : 0},
@@ -55,7 +57,7 @@ export async function salvarPerfilSocial(db: Db, usuario: Usuario, dados: Record
    banner=${banner === undefined ? sql`banner` : banner},compartilhar_atividade=${dados.compartilharAtividade === undefined ? sql`compartilhar_atividade` : dados.compartilharAtividade ? 1 : 0},atualizado_em=max(atualizado_em+1,${Date.now()})
    where usuario_id=${usuario.id} and ${ativoSocial(usuario.id)} and ${avatar === undefined ? sql`1=1` : imagemPropria(avatar, 'avatar', usuario.id)}
    and ${banner === undefined ? sql`1=1` : imagemPropria(banner, 'banner', usuario.id)}
-   and ${visual===undefined?sql`1=1`:podeEquiparVisual(usuario.id,visual,banner===undefined?sql`perfis_sociais.banner`:sql`${banner}`)} returning usuario_id`,
+   and ${visual===undefined?sql`1=1`:podeEquiparVisual(usuario.id,visual,banner===undefined?sql`perfis_sociais.banner`:sql`${banner}`,mescla!.mudou)} returning usuario_id`,
    sql`update usuarios set nome=${nome} where id=${usuario.id} and suspenso=0 and changes()>0`]);
  } catch (erro) {
   const [ocupado] = await db.all(sql`select 1 from perfis_sociais where handle=${handle} and usuario_id<>${usuario.id}`);
