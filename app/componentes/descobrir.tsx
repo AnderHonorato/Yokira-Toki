@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, CalendarHeart, Check, Clock, Crown, Dices, Download, Gift, MessageSquarePlus, Share2, Snowflake, Sparkles, Swords, Target, Trophy } from 'lucide-react';
+import { EsperaOuFalha } from './espera';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import { exigirConta, mensagemErro } from '@/lib/favoritos';
 import { Gema } from './gema';
@@ -58,11 +59,11 @@ type PainelMissoes = { termina: number; semanasPerfeitas: number; xp: number; bo
 const falta = (ate: number) => { const h = Math.max(0, Math.round((ate - Date.now()) / 3_600_000)); return h >= 48 ? `${Math.floor(h / 24)} dias` : `${h} h`; };
 const CORTES_MISSAO: [Corte, string][] = [['princesa', '#6fa8ff'], ['trilhante', '#c18bff'], ['esmeralda', '#5fe0a8'], ['estrela', '#ffb86b']];
 function Missoes({ navegar, notificar, recarregar }: Props) {
- const [p, setP] = useState<PainelMissoes | null>(null), [ocupado, setOcupado] = useState(''), [ganhou, setGanhou] = useState('');
- const carregar = useCallback(async () => { try { setP(await requisicaoSocial<PainelMissoes>({ acao: 'missoes' })); } catch (e) { notificar(mensagemErro(e)); } }, [notificar]);
+ const [p, setP] = useState<PainelMissoes | null>(null), [erro, setErro] = useState(''), [ocupado, setOcupado] = useState(''), [ganhou, setGanhou] = useState('');
+ const carregar = useCallback(async () => { try { setErro(''); setP(await requisicaoSocial<PainelMissoes>({ acao: 'missoes' })); } catch (e) { setErro(mensagemErro(e)); } }, []);
  useEffect(() => { queueMicrotask(() => void carregar()); }, [carregar]);
  async function resgatar(id: string) { setOcupado(id); try { const r = await requisicaoSocial<{ semanaPerfeita: boolean }>(null, { acao: 'missao-resgatar', missao: id }); setGanhou(id); if (r.semanaPerfeita) notificar(`Semana perfeita! +${p!.bonus} XP`); await carregar(); await recarregar(); } catch (e) { notificar(mensagemErro(e)); } finally { setOcupado(''); } }
- if (!p) return <p role="status">Carregando missões…</p>;
+ if (!p) return <EsperaOuFalha erro={erro} tentar={() => void carregar()}/>;
  const feitas = p.missoes.filter(m => m.resgatada).length;
  return <div className="missoes"><div className="missoes-topo"><span className="missoes-trilha" aria-label={`${feitas} de ${p.missoes.length} concluídas`}>{p.missoes.map((m, i) => <span key={m.id} data-feita={m.resgatada}><Gema corte={CORTES_MISSAO[i][0]} cor={CORTES_MISSAO[i][1]} tamanho={38}/></span>)}<span data-feita={feitas === p.missoes.length} title={`Bônus de ${p.bonus} XP`}><Gema corte="coracao" cor="#ffd479" tamanho={52}/></span></span><span><Clock size={16}/>{falta(p.termina)}</span>{p.semanasPerfeitas > 0 && <span><Sparkles size={16}/>{p.semanasPerfeitas} {p.semanasPerfeitas === 1 ? 'semana perfeita' : 'semanas perfeitas'}</span>}</div>
   <ul>{p.missoes.map((m, i) => { const pronta = m.progresso >= m.meta; return <li key={m.id} data-pronta={pronta && !m.resgatada} data-feita={m.resgatada} data-ganhou={ganhou === m.id} style={{ '--i': i, '--c': CORTES_MISSAO[i][1], '--p': m.progresso / m.meta } as CSSProperties}><Gema corte={CORTES_MISSAO[i][0]} cor={CORTES_MISSAO[i][1]} tamanho={58}/><div><strong>{m.nome}</strong><span className="missao-barra"><i/></span><small>{m.progresso}/{m.meta} · +{p.xp} XP</small></div>
@@ -71,11 +72,11 @@ function Missoes({ navegar, notificar, recarregar }: Props) {
 type Temporada = { nome: string };
 type PainelBolao = { aberta: Temporada & { fechaEm: number }; atual: Temporada; meu: string | null; meuAtual: string | null; xp: { primeiro: number; podio: number }; palpites: { tituloId: string; total: number }[]; parcial: { tituloId: string; total: number }[]; resultado: { nome: string; podio: { tituloId: string; total: number }[] } | null; premio: { xp: number } | null };
 function Bolao({ catalogo, notificar }: Props) {
- const [p, setP] = useState<PainelBolao | null>(null), [busca, setBusca] = useState(''), [ocupado, setOcupado] = useState(false), titulo = (id: string | null) => catalogo.find(t => t.id === id);
- const carregar = useCallback(async () => { try { setP(await requisicaoSocial<PainelBolao>({ acao: 'bolao' })); } catch (e) { notificar(mensagemErro(e)); } }, [notificar]);
+ const [p, setP] = useState<PainelBolao | null>(null), [erro, setErro] = useState(''), [busca, setBusca] = useState(''), [ocupado, setOcupado] = useState(false), titulo = (id: string | null) => catalogo.find(t => t.id === id);
+ const carregar = useCallback(async () => { try { setErro(''); setP(await requisicaoSocial<PainelBolao>({ acao: 'bolao' })); } catch (e) { setErro(mensagemErro(e)); } }, []);
  useEffect(() => { queueMicrotask(() => void carregar()); }, [carregar]);
  async function votar(id: string) { if (!exigirConta()) return; setOcupado(true); try { await requisicaoSocial(null, { acao: 'bolao-palpite', tituloId: id }); setBusca(''); await carregar(); } catch (e) { notificar(mensagemErro(e)); } finally { setOcupado(false); } }
- if (!p) return <p role="status">Carregando bolão…</p>;
+ if (!p) return <EsperaOuFalha erro={erro} tentar={() => void carregar()}/>;
  const q = busca.trim().toLocaleLowerCase(), opcoes = q ? catalogo.filter(t => t.nome.toLocaleLowerCase().includes(q)).slice(0, 8) : [], meu = titulo(p.meu);
  const podio = (nome: string, lista: { tituloId: string; total: number }[]) => lista.length > 0 && <section className="bolao-podio"><h2>{nome}</h2><ol>{lista.slice(0, 3).map((l, i) => { const t = titulo(l.tituloId); return t && <li key={t.id} data-lugar={i + 1} style={{ '--i': i } as CSSProperties}><img src={t.poster} alt=""/><b>{i + 1}</b><span>{t.nome}</span></li>; })}</ol></section>;
  return <div className="bolao"><section className="bolao-aposta"><div><small>{p.aberta.nome} · fecha em {falta(p.aberta.fechaEm)}</small><h2>Qual anime vai bombar?</h2><p>Vence o mais guardado em listas e favoritos. Acertou: +{p.xp.primeiro} XP. No pódio: +{p.xp.podio} XP.</p>
@@ -84,15 +85,15 @@ function Bolao({ catalogo, notificar }: Props) {
   <div className="bolao-podios">{podio(`Agora em ${p.atual.nome}`, p.parcial)}{podio('Mais apostados', p.palpites)}{p.resultado && podio(`Resultado: ${p.resultado.nome}`, p.resultado.podio)}</div></div>;
 }
 function Retrospectiva({ catalogo, notificar }: Props) {
- const [r, setR] = useState<DadosRetro | null>(null), tela = useRef<HTMLCanvasElement>(null), [pronto, setPronto] = useState(false);
- useEffect(() => { let vivo = true; void requisicaoSocial<DadosRetro>({ acao: 'retrospectiva' }).then(d => { if (vivo) setR(d); }).catch(e => { if (vivo) notificar(mensagemErro(e)); }); return () => { vivo = false; }; }, [notificar]);
+ const [r, setR] = useState<DadosRetro | null>(null), [erro, setErro] = useState(''), [vez, setVez] = useState(0), tela = useRef<HTMLCanvasElement>(null), [pronto, setPronto] = useState(false);
+ useEffect(() => { let vivo = true; void requisicaoSocial<DadosRetro>({ acao: 'retrospectiva' }).then(d => { if (vivo) setR(d); }).catch(e => { if (vivo) setErro(mensagemErro(e)); }); return () => { vivo = false; }; }, [vez]);
  const melhores = r ? r.melhores.map(id => catalogo.find(t => t.id === id)).filter(t => !!t) : [];
  const posters = melhores.map(t => t.poster).join('|');
  useEffect(() => { if (!r || !tela.current) return; let vivo = true; void desenharRetrospectiva(tela.current, r, posters ? posters.split('|') : []).then(() => { if (vivo) setPronto(true); }); return () => { vivo = false; }; }, [r, posters]);
  const imagem = () => new Promise<Blob | null>(ok => { try { tela.current!.toBlob(ok, 'image/png'); } catch { ok(null); } });
  async function baixar() { const b = await imagem(); if (!b) { notificar('Não foi possível gerar a imagem.'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `yokira-${r!.ano}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
  async function compartilhar() { const b = await imagem(), arquivo = b && new File([b], `yokira-${r!.ano}.png`, { type: 'image/png' }); if (arquivo && navigator.canShare?.({ files: [arquivo] })) { try { await navigator.share({ files: [arquivo], title: `Meu ${r!.ano} no Yokira` }); } catch { /* A pessoa desistiu. */ } } else await baixar(); }
- if (!r) return <p role="status">Montando seu ano…</p>;
+ if (!r) return <EsperaOuFalha erro={erro} tentar={() => { setErro(''); setVez(v => v + 1); }}/>;
  const numeros = [[r.titulos, 'animes'], [r.episodios, 'episódios'], [r.horas, 'horas'], [r.dias, 'dias aqui'], [r.emblemas, 'emblemas'], [r.conversas, 'conversas']] as const;
  return <div className="retro"><div className="retro-numeros">{numeros.map(([n, nome], i) => <div key={nome} style={{ '--i': i } as CSSProperties}><strong>{n.toLocaleString('pt-BR')}</strong><span>{nome}</span></div>)}{r.generos.length > 0 && <div className="retro-generos" style={{ '--i': 6 } as CSSProperties}><strong>{r.generos[0]}</strong><span>foi o seu gênero</span></div>}</div>
   <div className="retro-cartao"><canvas ref={tela} width={1080} height={1350} role="img" aria-label={`Seu ${r.ano}: ${r.titulos} animes, ${r.episodios} episódios e ${r.horas} horas`}/><span><button type="button" className="button button-primary" disabled={!pronto} onClick={() => void compartilhar()}><Share2 size={18}/>Compartilhar</button><button type="button" className="button" disabled={!pronto} onClick={() => void baixar()}><Download size={18}/>Baixar</button></span></div></div>;

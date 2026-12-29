@@ -6,6 +6,7 @@ export function lerEndereco(caminho: string, busca: string, catalogo: readonly T
  const p = new URLSearchParams(busca), [a = '', b = ''] = caminho.split('/').filter(Boolean).map(x => { try { return decodeURIComponent(x); } catch { return x; } });
  if (!a) return p;
  if (a === 'anime' && b) { p.set('p', 'titulo'); p.set('id', b); }
+ else if (a === 'editorial' && b) { p.set('p', 'editorial'); p.set('artigo', b); }
  else if (a === 'genero' && b) { p.set('p', 'catalogo'); p.set('genero', catalogo.flatMap(t => t.generos).find(g => paraSlug(g) === b) || b); }
  else p.set('p', PAGINAS_PUBLICAS[a] || a);
  return p;
@@ -17,7 +18,8 @@ export function montarEndereco(params: URLSearchParams, catalogo: readonly Titul
  const nome = Object.keys(PAGINAS_PUBLICAS).find(k => PAGINAS_PUBLICAS[k] === p);
  if (!nome) return fim('/');
  r.delete('p'); const g = r.get('genero'), s = g && paraSlug(g);
- if (p === 'catalogo' && s && r.size === 1) { r.delete('genero'); return '/genero/' + s; }
+ if (p === 'editorial' && /^[a-z0-9-]+$/.test(r.get('artigo') || '')) { const artigo = r.get('artigo'); r.delete('artigo'); return fim('/editorial/' + artigo); }
+ if (p === 'catalogo' && s && !g.includes(',') && r.size === 1) { r.delete('genero'); return '/genero/' + s; }
  return fim('/' + nome);
 }
 /** Título e descrição que aparecem na aba do navegador e nos buscadores. */

@@ -5,6 +5,8 @@ import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { previaBanner, type BannerDestaqueDTO } from '../../lib/banners';
 import { adiantarArte, arteCelular, CELULAR } from '../../lib/arte-celular';
 import { criarRelogioBanner, type RelogioBanner } from '../../lib/relogio-banner';
+import { temConta } from '@/lib/favoritos';
+import { tocarTitulo } from '@/lib/titulo-cliente';
 import './banner-destaque.css';
 type Props = { navegar: (pagina: string, valores?: Record<string, string>) => void };
 export default function BannerDestaque({ navegar }: Props) {
@@ -79,7 +81,7 @@ export default function BannerDestaque({ navegar }: Props) {
    </div>
    <div className="banner-texto"><span className="banner-sobrelinha">EM DESTAQUE</span><h2>{atual.titulo.nome}</h2>
     <div className="banner-generos"><span>{atual.titulo.ano}</span>{atual.titulo.generos.slice(0, 3).map(genero => <span key={genero}>{genero}</span>)}</div>
-    <p>{atual.titulo.sinopse}</p><div className="banner-acoes"><button className="button button-primary" onClick={() => navegar('titulo', { id: atual.tituloId })}><Play size={16} fill="currentColor" aria-hidden="true"/>Assistir título</button>
+    <p>{atual.titulo.sinopse}</p><div className="banner-acoes"><button className="button button-primary" onClick={() => void tocarTitulo(atual.tituloId, temConta(), navegar)}><Play size={16} fill="currentColor" aria-hidden="true"/>Assistir</button><button className="button button-subtle" onClick={() => navegar('titulo', { id: atual.tituloId })}>Ver ficha</button>
      {atual.link && <a className="button button-subtle" href={atual.link} target={atual.link.startsWith('https:') ? '_blank' : undefined} rel="noopener noreferrer">Saiba mais<span className="sr-only"> sobre {atual.titulo.nome}</span></a>}</div>
    </div>
   </div>

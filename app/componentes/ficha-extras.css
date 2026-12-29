@@ -1,0 +1,37 @@
+.classificacao{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 5px;border-radius:7px;font:800 14px/1 var(--sans,inherit);color:#fff;background:#0a8f3c;box-shadow:inset 0 1px 0 #ffffff4d}
+.classificacao[data-c="10"]{background:#0b6fc2}.classificacao[data-c="12"]{background:#f3c800;color:#231c00}.classificacao[data-c="14"]{background:#e37800;color:#1f0f00}.classificacao[data-c="16"]{background:#d3212c}.classificacao[data-c="18"]{background:#111;box-shadow:inset 0 0 0 1px #ffffff59}
+.nota-comunidade{display:inline-flex;align-items:center;gap:6px}.nota-comunidade b{font-size:16px;color:var(--text)}.nota-comunidade svg{color:var(--accent)}
+.trailer-janela{width:min(980px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--text);overflow:auto}
+.trailer-janela::backdrop{background:#03050bd9;backdrop-filter:blur(7px)}
+.trailer-janela[open]{animation:trailer-abre .38s cubic-bezier(.2,.9,.25,1)}
+.trailer-janela header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px}.trailer-janela header b{font-size:16px}
+.trailer-janela header button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+@keyframes trailer-abre{from{opacity:0;transform:translateY(22px) scale(.96)}}
+.ordem{margin:26px 0}.ordem h2{margin:0 0 12px;font-size:20px}
+.ordem ol{display:flex;gap:12px;margin:0;padding:4px 2px 10px;list-style:none;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.ordem li{flex:0 0 min(268px,78vw);scroll-snap-align:start;animation:ordem-entra .45s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i)*60ms)}
+.ordem button{display:grid;grid-template-columns:auto 54px 1fr;align-items:center;gap:12px;width:100%;height:100%;padding:10px 14px;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:inherit;text-align:left;cursor:pointer;transition:border-color .2s,translate .25s}
+.ordem button:hover:not(:disabled){border-color:var(--accent);translate:0 -3px}
+.ordem button[aria-current]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--surface));cursor:default;opacity:1}
+.ordem b{min-width:18px;font-size:22px;color:var(--accent);text-align:center}.ordem img{width:54px;height:76px;object-fit:cover;border-radius:10px}
+.ordem span{display:grid;gap:3px;min-width:0}.ordem strong{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ordem small{font-size:12px;color:var(--muted,var(--dim))}
+@keyframes ordem-entra{from{opacity:0;transform:translateX(24px)}}
+.selo-novo{position:absolute;z-index:2;top:9px;left:9px;padding:4px 11px;border-radius:99px;font:800 11px/1.4 var(--sans,inherit);color:#200414;background:linear-gradient(110deg,#ffc2dc,#ff8fbd 45%,#fff 52%,#ff8fbd 60%,#ffc2dc);background-size:260% 100%;animation:selo-novo 4.5s linear infinite}
+@keyframes selo-novo{0%,55%{background-position:120% 0}100%{background-position:-60% 0}}
+.generos-marcados{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}.generos-marcados button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:99px;background:color-mix(in srgb,var(--accent) 17%,transparent);color:var(--text);font-size:13px;cursor:pointer;animation:marca-entra .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes marca-entra{from{opacity:0;transform:scale(.7)}}
+.acervo-mais{display:grid;justify-items:center;gap:8px;margin:26px 0 8px}.acervo-mais small{color:var(--muted,var(--dim));font-size:13px}
+.busca-atalhos{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px 0}.busca-atalhos button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:99px;background:none;color:var(--text);font-size:13px;cursor:pointer}.busca-atalhos button:hover{border-color:var(--accent)}
+.busca-atalhos .surpresa{border-color:transparent;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 34%,transparent),color-mix(in srgb,#ff8fbd 26%,transparent))}.busca-atalhos .surpresa:hover svg{animation:dado 0.6s cubic-bezier(.3,1.4,.5,1)}
+@keyframes dado{to{transform:rotate(360deg)}}
+.agenda-acoes{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}.agenda-acoes .button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.espera-conta{display:grid;gap:14px;max-width:900px;margin:24px auto}.espera-conta i{display:block;height:110px;border-radius:22px;background:linear-gradient(100deg,var(--surface) 35%,color-mix(in srgb,var(--text) 9%,var(--surface)) 50%,var(--surface) 65%);background-size:240% 100%;animation:espera-luz 1.5s linear infinite}.espera-conta i:first-child{height:210px}
+@keyframes espera-luz{from{background-position:130% 0}to{background-position:-60% 0}}
+.falha-curta{display:grid;justify-items:center;gap:12px;padding:34px 16px;text-align:center}
+.jogo-visitante{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin-top:18px;font-size:14px;color:var(--muted,var(--dim))}
+@media(prefers-reduced-motion:reduce){.ordem li,.selo-novo,.trailer-janela[open],.generos-marcados button,.espera-conta i{animation:none}}
+html body .filter-selects:has(label:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:760px){html body .filter-selects:has(label:nth-child(5)){grid-template-columns:repeat(6,minmax(0,1fr))}html body .filter-selects:has(label:nth-child(5)) label{grid-column:span 2}html body .filter-selects:has(label:nth-child(5)) label:nth-child(-n+2){grid-column:span 3}}
+html body .sc-article-art{position:relative;overflow:hidden;height:clamp(200px,38vw,420px);border-radius:22px}.sc-article-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+
+.avatar-button[data-esperando]>*{animation:conta-vem 1.1s ease-in-out infinite alternate}@keyframes conta-vem{from{opacity:.25}to{opacity:.8}}

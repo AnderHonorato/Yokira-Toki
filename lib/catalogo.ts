@@ -4,7 +4,8 @@
  * `episodios: 0` indica contagem não verificada para séries contínuas.
  * Notas são um retrato editorial da captura, não um ranking ao vivo.
  */
-export type Anime = {
+import type { FichaExtra } from './acervo-util';
+export type Anime = FichaExtra & {
   id: string; slug: string; nome: string; sinopse: string; ano: number;
   nota: number; generos: string[]; tipo: 'Série' | 'Filme';
   status: 'Em exibição' | 'Completo' | 'Em breve'; episodios: number;

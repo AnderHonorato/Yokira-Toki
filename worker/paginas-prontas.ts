@@ -3,7 +3,7 @@
  * então montar de novo a cada visita só gasta processamento. Cada versão publicada tem as próprias páginas.
  */
 type Pronta = { html: string; cabecalhos: string; criadoEm: number };
-const VALIDADE = 180_000, MAXIMO = 400, PARAMETROS = ['p', 'id', 'genero'];
+const VALIDADE = 180_000, MAXIMO = 400, PARAMETROS = ['p', 'id', 'genero', 'artigo'];
 const memoria = new Map<string, Pronta>(), renovando = new Set<string>();
 
 /** Endereço que identifica a página; o resto da busca não muda o que o servidor desenha. */

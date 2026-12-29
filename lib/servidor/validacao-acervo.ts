@@ -1,4 +1,5 @@
 import type { Anime, Editorial } from '../catalogo';
+import { CLASSIFICACOES, ESTACOES_ANO, idDoTrailer } from '../acervo-util';
 import { ErroApi, identificador, inteiro, texto } from './validacao';
 
 export type DadosTitulo = Omit<Anime, 'id'>;
@@ -31,7 +32,11 @@ export function enderecoMidia(valor: unknown, nome: string): string {
 }
 function ano(valor: unknown, nome: string): number { return inteiro(valor, nome, 1900, 2200); }
 function validarTitulo(p: Record<string, unknown>): DadosTitulo {
-    campos(p, ['slug','nome','sinopse','ano','nota','generos','tipo','status','episodios','duracao','poster','capa','estreia'], ['video']);
+    campos(p, ['slug','nome','sinopse','ano','nota','generos','tipo','status','episodios','duracao','poster','capa','estreia'], ['video','nomes','trailer','classificacao','franquia','ordem','estacao','adicionadoEm']);
+    const tem = (chave: string) => Object.hasOwn(p, chave) && p[chave] !== '';
+    if (tem('trailer') && !idDoTrailer(String(p.trailer))) throw new ErroApi('Trailer: cole o link do vídeo no YouTube.');
+    if (tem('classificacao') && !CLASSIFICACOES.includes(String(p.classificacao))) throw new ErroApi('Classificação indicativa inválida.');
+    if (tem('estacao') && !ESTACOES_ANO.includes(String(p.estacao))) throw new ErroApi('Estação de estreia inválida.');
     const slug = texto(p.slug, 'Slug', 1, 120);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new ErroApi('Slug deve conter letras minúsculas, números e hífens.');
     if (p.tipo !== 'Série' && p.tipo !== 'Filme') throw new ErroApi('Tipo de título inválido.');
@@ -48,7 +53,11 @@ function validarTitulo(p: Record<string, unknown>): DadosTitulo {
         ano: ano(p.ano, 'Ano'), nota: p.nota, generos, tipo: p.tipo, status: p.status,
         episodios: inteiro(p.episodios, 'Episódios', 0, 100000), duracao: inteiro(p.duracao, 'Duração', 1, 600),
         poster: enderecoMidia(p.poster, 'Pôster'), capa: enderecoMidia(p.capa, 'Capa'), estreia,
-        ...(Object.hasOwn(p, 'video') ? { video: enderecoMidia(p.video, 'Vídeo') } : {}) };
+        ...(Object.hasOwn(p, 'video') ? { video: enderecoMidia(p.video, 'Vídeo') } : {}),
+        ...(tem('nomes') ? { nomes: texto(p.nomes, 'Outros nomes', 1, 400) } : {}), ...(tem('trailer') ? { trailer: String(p.trailer) } : {}),
+        ...(tem('classificacao') ? { classificacao: String(p.classificacao) } : {}), ...(tem('estacao') ? { estacao: String(p.estacao) } : {}),
+        ...(tem('franquia') ? { franquia: texto(p.franquia, 'Série de filmes e temporadas', 1, 80) } : {}), ...(tem('ordem') ? { ordem: inteiro(p.ordem, 'Ordem para assistir', 1, 999) } : {}),
+        ...(tem('adicionadoEm') ? { adicionadoEm: inteiro(p.adicionadoEm, 'Data de entrada', 0, 1e14) } : {}) };
 }
 function validarEditorial(p: Record<string, unknown>): DadosEditorial {
     campos(p, ['titulo','resumo','corpo','imagem','categoria','data']);

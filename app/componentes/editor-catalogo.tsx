@@ -4,6 +4,7 @@ import { Seletor } from './seletor';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { Anime, Editorial } from '../../lib/catalogo';
+import { CLASSIFICACOES, ESTACOES_ANO } from '../../lib/acervo-util';
 import './editor-catalogo.css';
 import PainelVideos from './videos/painel';
 import { ArrowLeft, Clapperboard, EyeOff, Film, Info, Newspaper, Plus, Search } from 'lucide-react';
@@ -31,7 +32,13 @@ const camposTitulo: Campo[] = [
     { nome: 'duracao', rotulo: 'Duração em minutos', tipo: 'number', min: 1, max: 600 },
     { nome: 'generos', rotulo: 'Gêneros', tamanho: 520, ajuda: 'Separe de 1 a 12 categorias / gêneros por vírgula. Você pode criar categorias escrevendo novos nomes.' },
     { nome: 'poster', rotulo: 'Imagem do pôster', tamanho: 2048 },
-    { nome: 'capa', rotulo: 'Imagem da capa', tamanho: 2048, opcional: true, ajuda: 'Vazia, usa a mesma do pôster.' }
+    { nome: 'capa', rotulo: 'Imagem da capa', tamanho: 2048, opcional: true, ajuda: 'Vazia, usa a mesma do pôster.' },
+    { nome: 'nomes', rotulo: 'Outros nomes', tamanho: 400, opcional: true, ajuda: 'Japonês, inglês, siglas e apelidos, separados por vírgula. A busca também encontra por eles.' },
+    { nome: 'trailer', rotulo: 'Trailer oficial', tamanho: 300, opcional: true, ajuda: 'Link do vídeo no YouTube.' },
+    { nome: 'classificacao', rotulo: 'Classificação indicativa', opcoes: ['', ...CLASSIFICACOES], opcional: true },
+    { nome: 'estacao', rotulo: 'Estação da estreia', opcoes: ['', ...ESTACOES_ANO], opcional: true, ajuda: 'Organiza o guia de estreias na agenda.' },
+    { nome: 'franquia', rotulo: 'História em comum', tamanho: 80, opcional: true, ajuda: 'Escreva o mesmo nome nas temporadas e filmes da mesma história.' },
+    { nome: 'ordem', rotulo: 'Posição na ordem para assistir', tipo: 'number', min: 1, max: 999, opcional: true }
 ];
 const camposEditorial: Campo[] = [
     { nome: 'titulo', rotulo: 'Título editorial', tamanho: 200 },
@@ -113,7 +120,8 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
             for (const chave of ['ano', 'nota', 'episodios', 'duracao']) dados[chave] = Number(form[chave]);
             dados.generos = form.generos.split(',').map(valor => valor.trim());
             if (!form.capa?.trim()) dados.capa = form.poster;
-            if (!form.video?.trim()) delete dados.video;
+            for (const chave of ['video', 'nomes', 'trailer', 'classificacao', 'estacao', 'franquia', 'ordem']) if (!form[chave]?.trim()) delete dados[chave];
+            if (dados.ordem) dados.ordem = Number(form.ordem); delete dados.adicionadoEm;
         }
         try {
             const resposta = await fetch('/api/yokira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'salvar-acervo', tipo, ...(criando ? {} : { alvoId }), dados, oculto: ocultar, motivo: motivo.trim().length < 3 ? (criando ? 'Título criado' : 'Informações editadas') : motivo.trim() }) });
@@ -139,7 +147,7 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
                     const id = 'acervo-' + campo.nome;
                     const comuns = { id, disabled: bloqueado, name: campo.nome, value: form[campo.nome] || '', onChange: (evento: { target: { value: string } }) => atualizarCampo(campo.nome, evento.target.value), required: !campo.opcional, 'aria-describedby': campo.ajuda ? id + '-ajuda' : undefined };
                     return <div key={tipo + ':' + (alvoId || form.tipo) + ':' + campo.nome} className={campo.longo ? 'editor-acervo-longo' : undefined}><label htmlFor={id}>{campo.rotulo}
-                        {campo.opcoes ? <Seletor {...comuns}>{campo.opcoes.map(opcao => <option key={opcao}>{opcao}</option>)}</Seletor> : campo.longo ? <textarea {...comuns} maxLength={campo.tamanho} rows={campo.nome === 'corpo' ? 16 : 4} minLength={10} /> : <input {...comuns} type={campo.tipo || 'text'} min={campo.min} max={campo.max} step={campo.passo || 1} maxLength={campo.tamanho} />}
+                        {campo.opcoes ? <Seletor {...comuns}>{campo.opcoes.map(opcao => <option key={opcao} value={opcao}>{opcao || 'Não informado'}</option>)}</Seletor> : campo.longo ? <textarea {...comuns} maxLength={campo.tamanho} rows={campo.nome === 'corpo' ? 16 : 4} minLength={10} /> : <input {...comuns} type={campo.tipo || 'text'} min={campo.min} max={campo.max} step={campo.passo || 1} maxLength={campo.tamanho} />}
                         {campo.ajuda && <small id={id + '-ajuda'}>{campo.ajuda}</small>}
                     </label>{['poster', 'capa', 'imagem'].includes(campo.nome) && <EnviarMidia key={tipo + alvoId + campo.nome} identidade={tipo + alvoId + campo.nome} tipo="imagem" disabled={bloqueado} onOcupado={valor => envios.ocupar(campo.nome, valor)} onEnviado={url => setForm(atual => ({ ...atual, [campo.nome]: url }))} />}</div>;
     };

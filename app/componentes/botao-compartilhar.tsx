@@ -6,10 +6,10 @@ import { requisicaoSocial } from '@/lib/social-cliente';
 import { conferirPontos } from './marcos';
 
 /** Abre o compartilhamento do aparelho; no computador copia o link. */
-export function BotaoCompartilhar({ id, nome }: { id: string; nome: string }) {
+export function BotaoCompartilhar({ id, nome, caminho }: { id: string; nome: string; caminho: string }) {
  const [feito, setFeito] = useState(false);
  async function compartilhar() {
-  const url = `${location.origin}/?p=titulo&id=${encodeURIComponent(id)}`;
+  const url = location.origin + caminho;
   try {
    if (navigator.share && window.matchMedia('(pointer:coarse)').matches) await navigator.share({ title: nome, text: `Olha esse anime: ${nome}`, url });
    else { await navigator.clipboard.writeText(url); avisarPortal('Link copiado.'); }

@@ -3,7 +3,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Info, Play, Plus, X } from 'lucide-react';
 import { marcarCapa } from '@/lib/transicao';
 import { useTela } from '@/lib/tela';
-import type { Titulo } from './catalogo';
+import { temConta } from '@/lib/favoritos';
+import { tocarTitulo } from '@/lib/titulo-cliente';
+import { recentes } from '@/lib/acervo-util';
+import { SeloNovo, type Titulo } from './catalogo';
 import './cinema.css';
 
 type Nav = (p: string, v?: Record<string, string>) => void;
@@ -25,7 +28,7 @@ function Fileira({ nome, itens, top, ver, ...base }: Base & { nome: string; iten
    <ul ref={trilho}>{itens.map((t, i) => <li key={t.id} data-aberto={aberto === t.id} onPointerEnter={e => abrir(t.id, e.currentTarget, aberto ? 160 : 380)}>
     {top && <span className="cn-numero" aria-hidden="true">{i + 1}</span>}
     <a className="cn-cartao" href={'/anime/' + t.slug} draggable={false} onFocus={e => { if (e.currentTarget.matches(':focus-visible')) abrir(t.id, e.currentTarget.parentElement!, 60); }} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); marcarCapa(e.currentTarget.querySelector('img')); base.navegar('titulo', { id: t.id }); }}>
-     <img src={t.poster} alt={t.nome} loading="lazy"/>{aberto === t.id && <span className="cn-cena"><img src={t.capa || t.poster} alt=""/><b>{t.nome}</b></span>}{t.status === 'Em exibição' && <em>Novos episódios</em>}</a>
+     <img src={t.poster} alt={t.nome} loading="lazy"/>{aberto === t.id && <span className="cn-cena"><img src={t.capa || t.poster} alt=""/><b>{t.nome}</b></span>}<SeloNovo titulo={t}/>{t.status === 'Em exibição' && <em>Novos episódios</em>}</a>
     {aberto === t.id && <div className="cn-ficha"><p><b>{t.generos.slice(0, 2).join(' · ')}</b> · {dados(t)}</p><p>{t.sinopse}</p></div>}
     {aberto === t.id && <Salvar t={t} {...base} curto/>}
    </li>)}</ul>
@@ -38,7 +41,7 @@ function Cartaz({ itens, ...base }: Base & { itens: Titulo[] }) {
  return <section className="cn-cartaz" aria-label="Em destaque" onPointerEnter={() => setParado(true)} onPointerLeave={() => setParado(false)} onFocus={() => setParado(true)} onBlur={() => setParado(false)}>
   <div className="cn-fundo" key={t.id} aria-hidden="true"><img src={t.capa || t.poster} alt=""/><img className="cn-em-pe" src={t.poster} alt=""/></div>
   <div className="cn-texto" key={'t' + t.id}><span className="cn-selo">{t.status === 'Em exibição' ? 'Em exibição' : t.tipo}</span><h1>{t.nome}</h1><p className="cn-dados">{t.nota > 0 && <b>{Math.round(t.nota * 10)}% de aprovação</b>} {dados(t)}</p><p className="cn-sinopse">{t.sinopse}</p><p className="cn-generos">{t.generos.slice(0, 3).join(' · ')}</p>
-   <div className="cn-acoes"><button type="button" className="cn-botao" onClick={() => base.navegar('titulo', { id: t.id })}><Play size={22} fill="currentColor"/>Assistir</button><Salvar t={t} {...base}/><button type="button" className="cn-redondo cn-info" aria-label={`Mais sobre ${t.nome}`} title="Mais informações" onClick={() => base.navegar('titulo', { id: t.id })}><Info size={21}/></button></div></div>
+   <div className="cn-acoes"><button type="button" className="cn-botao" onClick={() => void tocarTitulo(t.id, temConta(), base.navegar)}><Play size={22} fill="currentColor"/>Assistir</button><Salvar t={t} {...base}/><button type="button" className="cn-redondo cn-info" aria-label={`Mais sobre ${t.nome}`} title="Mais informações" onClick={() => base.navegar('titulo', { id: t.id })}><Info size={21}/></button></div></div>
   {itens.length > 1 && <div className="cn-pontos" role="group" aria-label="Escolher destaque">{itens.map((x, i) => <button key={x.id} type="button" aria-label={x.nome} aria-current={i === n} data-parado={parado || calma} onClick={() => setN(i)}><i/></button>)}</div>}
  </section>;
 }
@@ -48,7 +51,7 @@ export default function InicioCinema({ dados: todos, resto, continuar, ...base }
  const f = useMemo(() => {
   const nota = [...todos].sort((a, b) => b.nota - a.nota), conta = new Map<string, number>(); for (const t of todos) for (const g of t.generos) conta.set(g, (conta.get(g) || 0) + 1);
   const destaques = nota.filter(t => t.capa).slice(0, 6);
-  return { nota, destaques: destaques.length ? destaques : nota.slice(0, 6), novos: [...todos].sort((a, b) => b.ano - a.ano || b.nota - a.nota), generos: [...conta].sort((a, b) => b[1] - a[1]).map(x => x[0]) };
+  return { nota, destaques: destaques.length ? destaques : nota.slice(0, 6), novos: [...new Set([...recentes(todos), ...[...todos].sort((a, b) => b.ano - a.ano || b.nota - a.nota)])], generos: [...conta].sort((a, b) => b[1] - a[1]).map(x => x[0]) };
  }, [todos]);
  if (!todos.length) return <>{resto}</>;
  const cat = (v: Record<string, string>) => navegar('catalogo', v), minha = todos.filter(t => lista.includes(t.id));

@@ -36,6 +36,8 @@ export async function salvarAcervo(db: Db, usuario: Usuario, payload: Record<str
     if (p.tipo === 'titulo' && atual.catalogo.some(item => item.id !== p.alvoId && item.slug === p.dados.slug))
         throw new ErroApi('Este slug já pertence a outro título.', 409);
     const id = p.alvoId ?? crypto.randomUUID();
+    // A data de entrada é do servidor: vale a da criação, e editar não faz o anime voltar a ser novo.
+    if (p.tipo === 'titulo') { const antes = atual.catalogo.find(item => item.id === p.alvoId)?.adicionadoEm; delete p.dados.adicionadoEm; if (!p.alvoId) p.dados.adicionadoEm = Date.now(); else if (antes) p.dados.adicionadoEm = antes; }
     const alterar = sql`insert into sobreposicoes_conteudo(tipo,alvo_id,dados,oculto)
         select ${p.tipo},${id},${JSON.stringify(p.dados)},${p.oculto ? 1 : 0} where ${equipeAtiva(usuario.id, true)}
         on conflict(tipo,alvo_id) do update set dados=excluded.dados,oculto=excluded.oculto returning alvo_id as id`;

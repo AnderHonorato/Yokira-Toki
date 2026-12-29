@@ -24,7 +24,10 @@ export const lerContinuar: Leitura = async (db, visitante, q) => {
   }
   itens.push({ tituloId: l.tituloId, episodioId: e.id, numero: e.numero, episodio: e.titulo, poster: e.poster || anime.capa || anime.poster, nome: anime.nome, segundos: novo ? 0 : l.segundos, parte: novo ? 0 : parte, novo });
  }
- return { itens };
+ if (!so) return { itens };
+ const [vistos, parados] = await Promise.all([db.all<{ id: string }>(sql`select v.episodio_id id from episodio_vistos v join episodios e on e.id=v.episodio_id where v.usuario_id=${eu} and e.titulo_id=${so}`),
+  db.all<{ id: string; parte: number }>(sql`select e.id,min(1.0,p.segundos/max(1.0,e.duracao*60.0)) parte from progresso p join episodios e on 'episodio:'||e.id=p.titulo_id where p.usuario_id=${eu} and p.segundos>=20 and e.titulo_id=${so}`)]);
+ return { itens, vistos: vistos.map(v => v.id), parados: Object.fromEntries(parados.map(p => [p.id, p.parte])) };
 };
 export const tirarContinuar: Escrita = async (db, usuario, p) => {
  await preparar(db, usuario); const id = identificador(p.tituloId);
