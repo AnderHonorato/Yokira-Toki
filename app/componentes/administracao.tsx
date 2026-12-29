@@ -7,6 +7,7 @@ import Comunicados from './admin/comunicados';
 import Conversas from './admin/conversas';
 import Pessoas from './admin/pessoas';
 import LimparAcervo from './admin/limpar-acervo';
+import CopiaSeguranca from './admin/copia';
 import EventosAdmin from './admin/eventos';
 import type {PropsAdmin} from './admin/tipos';
 import EvolucaoAdmin from './evolucao-admin';
@@ -108,6 +109,7 @@ export default function Administracao({usuario,catalogo,navegar,notificar,recarr
   {grupo.abas.length>1&&<nav className="segmentos" aria-label={grupo.nome}>{grupo.abas.map(([id,rotulo])=><button type="button" key={id} aria-current={aba===id?'page':undefined} disabled={enviando} onClick={()=>abrir(id)}>{rotulo}</button>)}</nav>}
   <div className="admin-cena" key={aba}>
   <Modulo area="admin" compacto>
+  {aba==='geral'&&administrador&&<CopiaSeguranca notificar={notificar}/>}
   {aba==='geral'&&<AdminGeral abrir={abrir}/>}
   {aba==='usuarios'&&<Pessoas key={alvo} {...comuns}/>}
   {aba==='conversas'&&<Conversas key={alvo} {...comuns}/>}

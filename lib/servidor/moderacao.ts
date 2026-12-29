@@ -62,9 +62,12 @@ function traduzir(erro: unknown) {
     }
     return erro;
 }
-async function executar(db: Db, usuario: Usuario, comando: SQL, acao: string, tipo: string, alvo: string, motivo: string) {
+/** O XP do texto sai quando ele é ocultado e volta quando é restaurado. `onde` usa o alias m. */
+export const acertarXp = (tabela: SQL, onde: SQL, ocultar: boolean) => sql`update usuarios set xp=max(0,xp${ocultar ? sql`-` : sql`+`}(select coalesce(sum(m.xp),0) from ${tabela} m where m.autor_id=usuarios.id and ${onde}))
+    where id in (select m.autor_id from ${tabela} m where m.xp>0 and ${onde})`;
+async function executar(db: Db, usuario: Usuario, comando: SQL, acao: string, tipo: string, alvo: string, motivo: string, antes: SQL[] = []) {
     try {
-        const [alterados] = await loteAtomico(db, [comando, auditoria(usuario, acao, tipo, alvo, motivo)]);
+        const alterados = (await loteAtomico(db, [...antes, comando, auditoria(usuario, acao, tipo, alvo, motivo)]))[antes.length];
         if (!alterados.results.length) throw new ErroApi('Ação não permitida ou registro indisponível.', 403);
         return { ok: true };
     } catch (erro) { throw traduzir(erro); }
@@ -137,7 +140,8 @@ export async function moderar(db: Db, usuario: Usuario, p: Record<string, unknow
         const tipo = tipoAlvo(p.alvoTipo), alvo = identificador(p.alvoId), oculto = booleano(p.oculto);
         const tabela = tipo === 'publicacao' ? sql`publicacoes` : sql`respostas`;
         return executar(db, usuario, sql`update ${tabela} set oculto=${oculto ? 1 : 0} where id=${alvo}
-            and autor_id in (${autorPermitido(usuario.id)}) returning id`, acao, tipo, alvo, `${oculto ? 'Ocultar' : 'Restaurar'}: ${motivo}`);
+            and autor_id in (${autorPermitido(usuario.id)}) returning id`, acao, tipo, alvo, `${oculto ? 'Ocultar' : 'Restaurar'}: ${motivo}`,
+            [acertarXp(tabela, sql`m.id=${alvo} and m.oculto=${oculto ? 0 : 1} and m.autor_id in (${autorPermitido(usuario.id)})`, oculto)]);
     }
     if (acao === 'resolver-denuncia') {
         const alvo = identificador(p.denunciaId), resolvida = booleano(p.resolvida);

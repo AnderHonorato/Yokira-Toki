@@ -5,16 +5,19 @@ export const usuarios = sqliteTable('usuarios', {
     id: text('id').primaryKey(), nome: text('nome').notNull(), papel: text('papel', { enum: ['membro', 'editor', 'moderador', 'administrador'] }).notNull().default('membro'),
     suspenso: integer('suspenso', { mode: 'boolean' }).notNull().default(false),
     xp: integer('xp').notNull().default(0), criadoEm: integer('criado_em').notNull(),
-});
+}, t => [index('usuarios_xp').on(t.xp)]);
 export const publicacoes = sqliteTable('publicacoes', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     tipo: text('tipo').notNull(), titulo: text('titulo').notNull(), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
+    /** XP que rendeu: volta atrás se a equipe ocultar. */
+    xp: integer('xp').notNull().default(0),
 }, t => [index('publicacoes_criado').on(t.criadoEm), index('publicacoes_autor').on(t.autorId, t.criadoEm)]);
 export const respostas = sqliteTable('respostas', {
     id: text('id').primaryKey(), publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     autorId: text('autor_id').notNull().references(() => usuarios.id), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
+    xp: integer('xp').notNull().default(0),
 }, t => [index('respostas_publicacao').on(t.publicacaoId), index('respostas_criado').on(t.criadoEm), index('respostas_autor').on(t.autorId, t.criadoEm)]);
 export const opcoes = sqliteTable('opcoes', {
     publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id), tituloId: text('titulo_id').notNull(),
@@ -44,7 +47,7 @@ export const limites = sqliteTable('limites', {
 
 export const denuncias = sqliteTable('denuncias', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
-    alvoTipo: text('alvo_tipo', { enum: ['publicacao', 'resposta'] }).notNull(), alvoId: text('alvo_id').notNull(),
+    alvoTipo: text('alvo_tipo', { enum: ['publicacao', 'resposta', 'chat', 'sala', 'clube', 'episodio', 'mural', 'perfil'] }).notNull(), alvoId: text('alvo_id').notNull(),
     motivo: text('motivo').notNull(), resolvida: integer('resolvida', { mode: 'boolean' }).notNull().default(false),
     criadoEm: integer('criado_em').notNull(),
 }, t => [uniqueIndex('denuncia_por_pessoa_alvo').on(t.autorId, t.alvoTipo, t.alvoId), index('denuncias_pendentes').on(t.resolvida, t.criadoEm)]);

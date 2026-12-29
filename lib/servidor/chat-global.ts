@@ -7,7 +7,7 @@ import {planoSql} from './apoiadores';
 import {visualComPlano} from '../personalizacao-perfil';
 import {fraseVisivel} from '../frases';
 import {relacaoSql,nomeSeguro} from './social-base';
-import type {AnuncioChat,MensagemChat,PainelChat} from '../chat';
+import type {AnuncioChat,ChatIgual,MensagemChat,PainelChat} from '../chat';
 import {obterConquista,RARIDADES} from '../conquistas';
 import {episodioSalaPublico} from './salas-base';
 
@@ -58,9 +58,17 @@ export async function sinalizarDigitacao(db:Db,usuario:Usuario,p:Record<string,u
   on conflict(usuario_id) do update set ate=excluded.ate`);
  return {ok:true};
 }
+/** Impressão digital da conversa: uma consulta barata diz se vale montar tudo de novo. */
+async function marcaChat(db:Db,id:string){
+ const [l]=await db.all<{m:string}>(sql`select (select coalesce(max(criado_em),0)||':'||count(*) from chat_mensagens where oculto=0)||':'||(select coalesce(max(celebrada_em),0) from notificacoes where celebrada_em>${Date.now()-2*86400000})||':'||
+  coalesce((select atualizado_em from configuracoes where chave='chat'),0)||':'||(select count(*) from bloqueios_sociais where autor_id=${id} or alvo_id=${id}) m`);
+ return l.m;
+}
 /** Cada leitura substitui a janela pública: ocultações e alterações de sala aparecem no próximo ciclo. */
-export async function listarChatGlobal(db:Db,usuario:Usuario|null,aoApagar?:(chaves:string[])=>void):Promise<PainelChat>{
- const id=usuario?.id||'',regras=await lerRegras(db),limite=limiteChat(regras);
+export async function listarChatGlobal(db:Db,usuario:Usuario|null,aoApagar?:(chaves:string[])=>void,conhecida=''):Promise<PainelChat|ChatIgual>{
+ const id=usuario?.id||'',marca=await marcaChat(db,id);
+ if(conhecida&&conhecida===marca)return {igual:true,servidorEm:Date.now(),digitando:await quemDigita(db,id)};
+ const regras=await lerRegras(db),limite=limiteChat(regras);
  const chaves=await apagarVencidas(db,limite);if(chaves.length)aoApagar?.(chaves);
  const linhas=await db.all<Linha>(sql`select c.id,c.corpo,c.criado_em criadoEm,u.id autorId,u.nome,u.papel,p.handle,
    cast(max(0,u.xp)/100 as integer)+1 nivel,max(0,u.xp)%100 progresso,${visualChat()},p.avatar,${relacaoSql(id)},c.imagem_id imagemId,
@@ -82,5 +90,5 @@ export async function listarChatGlobal(db:Db,usuario:Usuario|null,aoApagar?:(cha
  });
  const {palavras:_,...publicas}=regras;void _;
  const [[presentes],anuncios,digitando]=await Promise.all([db.all<{n:number}>(sql`select count(*) n from presencas where dia=${new Date(Date.now()-10800000).toISOString().slice(0,10)}`),anunciosRecentes(db,id,limite),quemDigita(db,id)]);
- return {mensagens,servidorEm:Date.now(),regras:publicas,equipe:!!usuario&&podeModerar(usuario),hoje:Number(presentes?.n||0),anuncios,digitando};
+ return {marca,mensagens,servidorEm:Date.now(),regras:publicas,equipe:!!usuario&&podeModerar(usuario),hoje:Number(presentes?.n||0),anuncios,digitando};
 }

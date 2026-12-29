@@ -9,7 +9,7 @@ import type {SalaDetalhe} from '../../lib/salas';
 import Player from './player';
 import {useAtividadeVideo} from './atividade-video';
 import SalaChat from './sala-chat';
-import {apiSala,lerSala} from './salas-api';
+import {apiSala,lerSala,SalaEncerrada} from './salas-api';
 import './salas.css';
 
 type Props={salaId:string;usuarioId:string;onSair:()=>void};
@@ -18,22 +18,31 @@ export default function Sala({salaId,usuarioId,onSair}:Props) {
  const [escolha,setEscolha]=useState(''),[incorporado,setIncorporado]=useState(''),[confirmar,setConfirmar]=useState(''),[copiado,setCopiado]=useState(false),[compartilhada,setCompartilhada]=useState(false);
  const referencia=useRef<SalaDetalhe|null>(null),ativo=useRef(true),syncExecutando=useRef(false);
  const controle=useRef<{pausado:boolean;posicao:number}|null>(null),timerControle=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
- const aceitar=useCallback((nova:SalaDetalhe)=>{
+ const aceitar=useCallback((lida:Omit<SalaDetalhe,'episodio'>&Partial<Pick<SalaDetalhe,'episodio'>>)=>{
   if(!ativo.current)return;
-  const anterior=referencia.current;
+  const anterior=referencia.current,episodio=lida.episodio||anterior?.episodio;
+  if(!episodio)return;
+  let nova:SalaDetalhe={...lida,episodio};
   if(anterior&&anterior.id===nova.id&&anterior.estado.revisao>nova.estado.revisao)nova={...nova,estado:anterior.estado};
   referencia.current=nova;setSala(nova);setErro('');
  },[]);
  useEffect(()=>{
   ativo.current=true;let cancelado=false,falhas=0,timer:ReturnType<typeof setTimeout>;
   const abort=new AbortController();
+  let sinal='',mudouEm=Date.now(),voltas=0;
+  /** Rápido logo depois de uma novidade; calmo quando nada acontece ou a aba está escondida. */
+  const espera=()=>{const s=referencia.current;if(falhas)return Math.min(30000,2000*2**Math.min(falhas,4));if(document.hidden)return s&&s.participantes>1&&!s.estado.pausado?8000:20000;if(s&&s.participantes<2)return 10000;return Date.now()-mudouEm<20000?2500:5000;};
   const carregar=async()=>{
-   try{aceitar(await lerSala<SalaDetalhe>(salaId,abort.signal));falhas=0;}
-   catch(e){if(!cancelado){falhas++;setErro(e instanceof Error?e.message:'Sala indisponível.');setSala(null);referencia.current=null;}}
-   if(!cancelado)timer=setTimeout(()=>void carregar(),Math.min(30000,2000*2**Math.min(falhas,4)));
+   try{{
+    // De tempos em tempos relê o episódio, para pegar troca de link.
+    const lida=await lerSala<SalaDetalhe>(salaId,abort.signal,!!referencia.current&&++voltas%24!==0);aceitar(lida);
+    const novo=`${lida.estado.revisao}:${lida.mensagens.at(-1)?.id}:${lida.participantes}`;if(novo!==sinal){sinal=novo;mudouEm=Date.now();}falhas=0;}}
+   catch(e){if(!cancelado){falhas++;const acabou=e instanceof SalaEncerrada;setErro(acabou?e.message:referencia.current?'Conexão caiu. Reconectando sem parar o vídeo…':e instanceof Error&&!(e instanceof TypeError)?e.message:'Sem conexão. Tentando de novo…');if(acabou){setSala(null);referencia.current=null;}}}
+   if(!cancelado)timer=setTimeout(()=>void carregar(),espera());
   };
   void carregar();
-  return()=>{cancelado=true;ativo.current=false;abort.abort();clearTimeout(timer);clearTimeout(timerControle.current);controle.current=null;};
+  const voltou=()=>{if(!document.hidden){clearTimeout(timer);void carregar();}};document.addEventListener('visibilitychange',voltou);window.addEventListener('online',voltou);
+  return()=>{document.removeEventListener('visibilitychange',voltou);window.removeEventListener('online',voltou);cancelado=true;ativo.current=false;abort.abort();clearTimeout(timer);clearTimeout(timerControle.current);controle.current=null;};
  },[salaId,aceitar]);
  const atualizar=async()=>aceitar(await lerSala<SalaDetalhe>(salaId));
  const acao=async(nome:string,dados:Record<string,unknown>={})=>{

@@ -19,10 +19,10 @@ export function fatosConquistas(id: string) {
    and json_extract(case when json_valid(dados) then dados else '{}' end,'$.concluido')=1
    and json_extract(case when json_valid(dados) then dados else '{}' end,'$.ganhou')=1) vitorias,
  (select count(*) from amizades where estado='aceita' and (usuario_a=${id} or usuario_b=${id})) amizades,
- (select count(*) from salas where dono_id=${id}) salasCriadas,
+ (select count(*) from salas s where s.dono_id=${id} and exists(select 1 from sala_membros m where m.sala_id=s.id and m.usuario_id<>${id})) salasCriadas,
  (select count(*) from sala_membros m join salas s on s.id=m.sala_id
    where m.usuario_id=${id} and s.dono_id<>${id} and m.expulso=0) salasParticipadas,
- (select coalesce(sum(episodios_vistos),0) from lista where usuario_id=${id}) episodios,
+ (select count(*) from primeira_vez where usuario_id=${id} and tipo='visto') episodios,
  (select count(*) from presencas where usuario_id=${id}) dias,
  (select coalesce(sum(total),0) from chat_contagem where usuario_id=${id}) chat,
  (select count(*) from presencas where usuario_id=${id} and madrugada=1) madrugada,

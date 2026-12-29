@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, identificador, inteiro } from './validacao';
+import { contarPrimeiras } from './primeira-vez';
 import { registrarNivelAlcancado } from './notificacoes';
 import { obterAcervo } from './catalogo-administrativo';
 import { apagar, autorSql, comAutor, entrar, preparar, textoPublico, tituloValido, visivelPara, type Dados, type Escrita, type Leitura } from './comunidade-base';
@@ -9,14 +10,14 @@ import { semanaDe, temporadaAberta, temporadaDe, temporadaPor } from '../tempora
 type Missao = { id: string; nome: string; meta: number; pagina: string; conta: (eu: string, de: number, dia: string) => SQL };
 const desde = (tabela: string, coluna: string, extra = '') => (eu: string, de: number) => sql`(select count(*) from ${sql.raw(tabela)} where ${sql.raw(coluna)}=${eu} and criado_em>=${de}${sql.raw(extra)})`;
 export const MISSOES: readonly Missao[] = [
- { id: 'episodios', nome: 'Veja 3 episódios', meta: 3, pagina: 'catalogo', conta: desde('episodio_vistos', 'usuario_id') },
+ { id: 'episodios', nome: 'Veja 3 episódios', meta: 3, pagina: 'catalogo', conta: contarPrimeiras('visto') },
  { id: 'chat', nome: 'Mande 5 mensagens no chat', meta: 5, pagina: 'comunidade', conta: (eu, _de, dia) => sql`(select coalesce(sum(total),0) from chat_contagem where usuario_id=${eu} and dia>=${dia})` },
- { id: 'favoritos', nome: 'Favorite 2 animes', meta: 2, pagina: 'catalogo', conta: desde('favoritos', 'usuario_id') },
+ { id: 'favoritos', nome: 'Favorite 2 animes', meta: 2, pagina: 'catalogo', conta: contarPrimeiras('favorito') },
  { id: 'dias', nome: 'Volte em 4 dias', meta: 4, pagina: 'inicio', conta: (eu, _de, dia) => sql`(select count(*) from presencas where usuario_id=${eu} and dia>=${dia})` },
  { id: 'comentarios', nome: 'Comente 2 episódios', meta: 2, pagina: 'catalogo', conta: desde('comentarios_episodio', 'autor_id') },
  { id: 'jogos', nome: 'Jogue 2 partidas', meta: 2, pagina: 'jogos', conta: desde('jogos', 'usuario_id') },
  { id: 'recados', nome: 'Deixe um recado para alguém', meta: 1, pagina: 'comunidade', conta: desde('recados', 'autor_id', ' and alvo_id<>autor_id') },
- { id: 'notas', nome: 'Dê nota a 2 animes', meta: 2, pagina: 'listas', conta: (eu, de) => sql`(select count(*) from lista where usuario_id=${eu} and nota is not null and atualizado_em>=${de})` },
+ { id: 'notas', nome: 'Dê nota a 2 animes', meta: 2, pagina: 'listas', conta: contarPrimeiras('nota') },
  { id: 'clube', nome: 'Fale 3 vezes em um clube', meta: 3, pagina: 'clubes', conta: desde('clube_mensagens', 'autor_id') },
  { id: 'respostas', nome: 'Responda 2 tópicos', meta: 2, pagina: 'forum', conta: desde('respostas', 'autor_id', ' and oculto=0') },
 ];

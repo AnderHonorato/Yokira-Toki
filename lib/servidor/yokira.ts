@@ -1,6 +1,9 @@
 import { avisarFimDoPlano, planoDe } from './apoiadores';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { AnyColumn } from 'drizzle-orm';
 import { getDb } from '../../db';
+import { lerConfiguracao } from './configuracoes';
+import { primeiraVez } from './primeira-vez';
 import * as s from '../../db/schema';
 import { catalogo } from '../catalogo';
 import { situacoesColecao, type ItemColecao, type SituacaoColecao } from '../colecao';
@@ -79,8 +82,10 @@ export async function estado(db: Db, usuario: Usuario) {
     if (plano) await avisarFimDoPlano(db, usuario.id);
     return { usuario: { ...publico(usuario), apoiador: !!plano, plano }, titulosOcultos: await titulosOcultos(db), estatisticas: { membros: totalMembros[0]?.total || 0, atividades: totalAtividades[0]?.total || 0 }, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
 }
+/** O bloqueio vale nos dois sentidos, como no chat. */
+const semBloqueio = (eu: string, autor: AnyColumn) => eu ? sql`not exists(select 1 from bloqueios_sociais b where (b.autor_id=${eu} and b.alvo_id=${autor}) or (b.autor_id=${autor} and b.alvo_id=${eu}))` : undefined;
 export async function publicacoes(db: Db, usuarioId: string, id?: string) {
-    const posts = await db.select({ id: s.publicacoes.id, tipo: s.publicacoes.tipo, titulo: s.publicacoes.titulo, corpo: s.publicacoes.corpo, criadoEm: s.publicacoes.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.publicacoes).innerJoin(s.usuarios, eq(s.usuarios.id, s.publicacoes.autorId)).where(and(eq(s.publicacoes.oculto, false), id ? eq(s.publicacoes.id, id) : undefined)).orderBy(desc(s.publicacoes.criadoEm)).limit(id ? 1 : 50);
+    const posts = await db.select({ id: s.publicacoes.id, tipo: s.publicacoes.tipo, titulo: s.publicacoes.titulo, corpo: s.publicacoes.corpo, criadoEm: s.publicacoes.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.publicacoes).innerJoin(s.usuarios, eq(s.usuarios.id, s.publicacoes.autorId)).where(and(eq(s.publicacoes.oculto, false), semBloqueio(usuarioId, s.publicacoes.autorId), id ? eq(s.publicacoes.id, id) : undefined)).orderBy(desc(s.publicacoes.criadoEm)).limit(id ? 1 : 50);
     if (!posts.length)
         return [];
     const ids = posts.map(p => p.id);
@@ -88,9 +93,17 @@ export async function publicacoes(db: Db, usuarioId: string, id?: string) {
         db.select().from(s.opcoes).where(inArray(s.opcoes.publicacaoId, ids)),
         db.select({ publicacaoId: s.votos.publicacaoId, tituloId: s.votos.tituloId, total: sql<number> `count(*)`, meuVoto: sql<number> `max(case when ${s.votos.usuarioId}=${usuarioId} then 1 else 0 end)` }).from(s.votos).where(inArray(s.votos.publicacaoId, ids)).groupBy(s.votos.publicacaoId, s.votos.tituloId),
         db.select({ publicacaoId: s.respostas.publicacaoId, total: sql<number> `count(*)` }).from(s.respostas).where(and(inArray(s.respostas.publicacaoId, ids), eq(s.respostas.oculto, false))).groupBy(s.respostas.publicacaoId),
-        id ? db.select({ id: s.respostas.id, publicacaoId: s.respostas.publicacaoId, corpo: s.respostas.corpo, criadoEm: s.respostas.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.respostas).innerJoin(s.usuarios, eq(s.usuarios.id, s.respostas.autorId)).where(and(eq(s.respostas.publicacaoId, id), eq(s.respostas.oculto, false))).orderBy(desc(s.respostas.criadoEm)).limit(200) : Promise.resolve([])
+        id ? db.select({ id: s.respostas.id, publicacaoId: s.respostas.publicacaoId, corpo: s.respostas.corpo, criadoEm: s.respostas.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.respostas).innerJoin(s.usuarios, eq(s.usuarios.id, s.respostas.autorId)).where(and(eq(s.respostas.publicacaoId, id), eq(s.respostas.oculto, false), semBloqueio(usuarioId, s.respostas.autorId))).orderBy(desc(s.respostas.criadoEm)).limit(200) : Promise.resolve([])
     ]);
     return posts.map(p => ({ ...p, criadoEm: new Date(p.criadoEm).toISOString(), respostas: contagens.find(r => r.publicacaoId === p.id)?.total || 0, votos: votos.filter(v => v.publicacaoId === p.id).reduce((total, v) => total + v.total, 0), opcoes: opcoes.filter(o => o.publicacaoId === p.id).map(o => { const voto = votos.find(v => v.publicacaoId === p.id && v.tituloId === o.tituloId); return { tituloId: o.tituloId, votos: voto?.total || 0, meuVoto: !!voto?.meuVoto }; }), ...(id ? { comentarios: respostas.map(r => ({ ...r, criadoEm: new Date(r.criadoEm).toISOString() })) } : {}) }));
+}
+const XP_TEXTO = { publicacoes: { xp: 10, porDia: 3 }, respostas: { xp: 2, porDia: 10 } } as const;
+/** Só os primeiros textos do dia rendem, e texto repetido não rende nunca. Publicar continua liberado. */
+async function xpDoTexto(db: Db, id: string, tabela: keyof typeof XP_TEXTO, corpo: string, agora: number) {
+    const { xp, porDia } = XP_TEXTO[tabela], t = sql.raw(tabela);
+    const [l] = await db.all<{ hoje: number; repetido: number }>(sql`select (select count(*) from ${t} where autor_id=${id} and xp>0 and criado_em>${agora - 86400000}) hoje,
+        exists(select 1 from ${t} where autor_id=${id} and lower(trim(corpo))=lower(trim(${corpo}))) repetido`);
+    return l.repetido || l.hoje >= porDia ? 0 : xp;
 }
 export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>) {
     exigirAtivo(usuario);
@@ -107,9 +120,18 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
     if (acao === 'denunciar') return denunciar(db, usuario, p);
     if (acao === 'simular-evolucao') {
         if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem simular a evolução.', 403);
+        const guarda = `xp-real:${usuario.id}`;
+        if (p.restaurar === true) {
+            const real = await lerConfiguracao<{ xp: number | null }>(db, guarda, { xp: null });
+            if (real.xp === null) throw new ErroApi('Você já está no seu nível de verdade.', 409);
+            await loteAtomico(db, [sql`update usuarios set xp=${real.xp} where id=${usuario.id}`, sql`delete from configuracoes where chave=${guarda}`]);
+            return { ok: true, xp: real.xp };
+        }
         const xp = Number(p.xp);
         if (!Number.isInteger(xp) || xp < 0 || xp > 10_000_000) throw new ErroApi('XP inválido.');
-        await db.update(s.usuarios).set({ xp }).where(eq(s.usuarios.id, usuario.id));
+        // O XP de verdade fica guardado na primeira mudança e volta com um toque.
+        await loteAtomico(db, [sql`insert or ignore into configuracoes(chave,valor,atualizado_em) select ${guarda},json_object('xp',xp),${agora} from usuarios where id=${usuario.id}`,
+            sql`update usuarios set xp=${xp} where id=${usuario.id}`]);
         return { ok: true, xp };
     }
     if (['suspender-usuario', 'alterar-papel', 'moderar-conteudo', 'resolver-denuncia', 'moderar-catalogo', 'editar-usuario', 'editar-conteudo'].includes(acao)) return moderar(db, usuario, p);
@@ -138,6 +160,7 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
         const nota = p.nota === null ? null : inteiro(p.nota, 'Nota', 1, 10);
         const [item] = await db.insert(s.lista).values({ usuarioId: usuario.id, tituloId, situacao, episodiosVistos, nota, criadoEm: agora, atualizadoEm: agora })
             .onConflictDoUpdate({ target: [s.lista.usuarioId, s.lista.tituloId], set: { situacao, episodiosVistos, nota, atualizadoEm: agora } }).returning();
+        if (nota !== null) await loteAtomico(db, [primeiraVez(usuario.id, 'nota', tituloId)]);
         return { ok: true, item: itemColecao(item) };
     }
     if (acao === 'progresso') {
@@ -169,14 +192,14 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
                 throw new ErroApi('Escolha títulos diferentes.');
         }
         await limitar(db, usuario.id, `publicar:${dia()}`, 20);
-        const id = crypto.randomUUID();
-        const ins = sql`insert into publicacoes(id,autor_id,tipo,titulo,corpo,criado_em)
-            select ${id},${usuario.id},${tipo},${tituloTexto},${corpo},${agora}
+        const id = crypto.randomUUID(), xp = await xpDoTexto(db, usuario.id, 'publicacoes', corpo, agora);
+        const ins = sql`insert into publicacoes(id,autor_id,tipo,titulo,corpo,criado_em,xp)
+            select ${id},${usuario.id},${tipo},${tituloTexto},${corpo},${agora},${xp}
             where exists(select 1 from usuarios where id=${usuario.id} and suspenso=0
                 and (${tipo}<>'editorial' or papel in ('editor','administrador'))) returning id`;
         const [salvo] = await loteAtomico(db, [ins,
-            sql`update usuarios set xp=xp+10 where id=${usuario.id} and changes()>0`,
-            registrarNivelAlcancado(usuario.id, 10, `/?p=${tipo === 'lista' ? 'listas' : 'forum'}&post=${id}`),
+            sql`update usuarios set xp=xp+${xp} where id=${usuario.id} and changes()>0`,
+            registrarNivelAlcancado(usuario.id, xp, `/?p=${tipo === 'lista' ? 'listas' : 'forum'}&post=${id}`),
             ...tituloIds.map(tituloId => sql`insert into opcoes(publicacao_id,titulo_id)
                 select ${id},${tituloId} where exists(select 1 from publicacoes where id=${id} and autor_id=${usuario.id})`)
         ]);
@@ -185,17 +208,18 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
     }
     if (acao === 'responder') {
         const publicacaoId = identificador(p.publicacaoId), corpo = texto(p.corpo, 'Resposta', 1, 4000);
-        const [post] = await db.select({ id: s.publicacoes.id }).from(s.publicacoes).where(and(eq(s.publicacoes.id, publicacaoId), eq(s.publicacoes.oculto, false))).limit(1);
+        const [post] = await db.select({ id: s.publicacoes.id, autorId: s.publicacoes.autorId }).from(s.publicacoes).where(and(eq(s.publicacoes.id, publicacaoId), eq(s.publicacoes.oculto, false))).limit(1);
         if (!post)
             throw new ErroApi('Publicação não encontrada.', 404);
         await limitar(db, usuario.id, `responder:${dia()}`, 100);
-        const id = crypto.randomUUID();
+        // Responder a si mesmo é conversa normal, só não rende.
+        const id = crypto.randomUUID(), xp = post.autorId === usuario.id ? 0 : await xpDoTexto(db, usuario.id, 'respostas', corpo, agora);
         const [salvo] = await loteAtomico(db, [
-            sql`insert into respostas(id,publicacao_id,autor_id,corpo,criado_em) select ${id},${publicacaoId},${usuario.id},${corpo},${agora}
+            sql`insert into respostas(id,publicacao_id,autor_id,corpo,criado_em,xp) select ${id},${publicacaoId},${usuario.id},${corpo},${agora},${xp}
                 where exists(select 1 from publicacoes where id=${publicacaoId} and oculto=0)
                 and exists(select 1 from usuarios where id=${usuario.id} and suspenso=0) returning id`,
-            sql`update usuarios set xp=xp+2 where id=${usuario.id} and changes()>0`,
-            registrarNivelAlcancado(usuario.id, 2, `/?p=forum&post=${publicacaoId}`)
+            sql`update usuarios set xp=xp+${xp} where id=${usuario.id} and changes()>0`,
+            registrarNivelAlcancado(usuario.id, xp, `/?p=forum&post=${publicacaoId}`)
         ]);
         if (!salvo.results.length) throw new ErroApi('Publicação indisponível.', 404);
         return { ok: true, id };

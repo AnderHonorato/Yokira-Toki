@@ -57,7 +57,20 @@ const definir: Escrita = async (db, usuario, p) => {
  if (!resultados[dias === null ? 0 : vestir.length].results?.length) throw new ErroApi(dias === null ? 'Essa pessoa não tem plano para tirar.' : 'Você não pode fazer isso com esta pessoa.', dias === null ? 409 : 403);
  return { ok: true };
 };
+/** Pagamento não encontrado: sai da fila sem tocar no plano que ainda vale. */
+const recusar: Escrita = async (db, usuario, p) => {
+ await preparar(db, usuario);
+ const alvo = identificador(p.usuarioId), agora = Date.now(), pode = sql`${equipeAtiva(usuario.id, true)} and (${alvo}=${usuario.id} or ${podeAgir(usuario.id, alvo)})`;
+ const [r] = await loteAtomico(db, [
+  sql`update apoiadores set avisou_em=null,avisou_plano=null where usuario_id=${alvo} and avisou_em is not null and ${pode} returning usuario_id`,
+  sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em) select ${crypto.randomUUID()},${usuario.id},'apoiador','usuario',${alvo},'Pagamento não encontrado.',${agora} where changes()>0`,
+  avisar(alvo, `apoio-recusado:${agora}`, 'Não encontramos seu pagamento', 'Confira o comprovante e avise de novo. Se você já tinha um plano, ele continua valendo.', '/?p=perfil&plano=1', null, sql`changes()>0`),
+  sql`delete from apoiadores where usuario_id=${alvo} and ate is null and avisou_em is null and ${pode}`,
+ ]);
+ if (!r.results?.length) throw new ErroApi('Essa pessoa não está esperando conferência.', 409);
+ return { ok: true };
+};
 export const leiturasEquipe: Record<string, Leitura> = {};
-export const escritasEquipe: Record<string, Escrita> = { 'pessoa-apoio': definir };
+export const escritasEquipe: Record<string, Escrita> = { 'pessoa-apoio': definir, 'pessoa-apoio-recusar': recusar };
 export const leituras: Record<string, Leitura> = { 'meu-apoio': meu };
 export const escritas: Record<string, Escrita> = { 'apoio-avisar': avisei };

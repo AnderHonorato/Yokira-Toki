@@ -3,7 +3,9 @@ export type ConviteChat={id:string;titulo:string;participantes:number;capacidade
 export type MensagemChat={id:string;corpo:string;criadoEm:number;autor:PessoaSocial&{moldura?:string;progresso?:number;papel?:string;premium?:boolean;destaque?:{tipo:string;efeito:string;frase?:string;badgeId?:string}};imagem:string|null;sala:ConviteChat|null};
 /** Aviso do sistema: um resumo por pessoa do que ela ganhou em sequência. `badgeId` é o emblema mais raro e `mais`, quantos vieram junto. */
 export type AnuncioChat={id:string;criadoEm:number;autor:MensagemChat['autor'];nivel:number|null;badgeId:string|null;mais:number};
-export type PainelChat={anuncios?:AnuncioChat[];mensagens:MensagemChat[];servidorEm:number;digitando?:{nomes:string[];total:number};regras?:Omit<RegrasChat,'palavras'>;equipe?:boolean;hoje?:number};
+/** Nada mudou desde a última consulta: só quem está digitando. */
+export type ChatIgual={igual:true;servidorEm:number;digitando:{nomes:string[];total:number}};
+export type PainelChat={marca?:string;anuncios?:AnuncioChat[];mensagens:MensagemChat[];servidorEm:number;digitando?:{nomes:string[];total:number};regras?:Omit<RegrasChat,'palavras'>;equipe?:boolean;hoje?:number};
 export type RegrasChat={duracaoHoras:number;lento:number;fechado:boolean;aviso:string;palavras:string[]};
 /** Um dia: cada mensagem some 24 horas depois do próprio envio. */
 export const REGRAS_PADRAO:RegrasChat={duracaoHoras:24,lento:0,fechado:false,aviso:'',palavras:[]};

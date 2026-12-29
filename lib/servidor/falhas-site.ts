@@ -3,6 +3,13 @@ import { PADRAO_CODIGO } from '../erros';
 import type { Db } from './permissoes';
 import { ErroApi, texto } from './validacao';
 
+/** Tira o que pode identificar alguém antes de guardar. */
+export const limparErro = (t: string) => t.replace(/[^\s@'"<(]+@[^\s@'">)]+/g, '[e-mail]').replace(/params:[\s\S]*/i, '').replace(/[A-Za-z0-9_-]{32,}/g, '[código]').slice(0, 1200);
+/** A causa costuma vir dentro do erro do banco: mostra a mais funda. */
+export function detalharErro(erro: unknown) {
+ let e = erro; for (let i = 0; e instanceof Error && e.cause && i < 5; i++) e = e.cause;
+ return limparErro(e instanceof Error ? `${e.name}: ${e.message}` : String(e)).replace(/\s+/g, ' ').slice(0, 170);
+}
 /** Uma linha por código: a tabela nunca passa da quantidade de códigos que existem. */
 export async function registrarFalhaSite(db: Db, p: Record<string, unknown>) {
  const codigo = texto(p.codigo, 'Código', 4, 30), detalhe = texto(p.detalhe ?? '', 'Detalhe', 0, 200);

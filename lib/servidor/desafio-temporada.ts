@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { estacaoDe, temporadaDe } from '../temporada';
 import { avisar, entrar, preparar, type Escrita, type Leitura } from './comunidade-base';
+import { contarPrimeiras } from './primeira-vez';
 import { registrarNivelAlcancado } from './notificacoes';
 import { loteAtomico } from './permissoes';
 import { ErroApi } from './validacao';
@@ -9,9 +10,9 @@ type Etapa = { id: string; nome: string; meta: number; pagina: string; conta: (e
 const desde = (tabela: string) => (eu: string, de: number) => sql`(select count(*) from ${sql.raw(tabela)} where usuario_id=${eu} and criado_em>=${de})`;
 export const ETAPAS: readonly Etapa[] = [
  { id: 'dias', nome: 'Volte em 20 dias', meta: 20, pagina: 'inicio', conta: (eu, _de, dia) => sql`(select count(*) from presencas where usuario_id=${eu} and dia>=${dia})` },
- { id: 'episodios', nome: 'Veja 24 episódios', meta: 24, pagina: 'catalogo', conta: desde('episodio_vistos') },
+ { id: 'episodios', nome: 'Veja 24 episódios', meta: 24, pagina: 'catalogo', conta: contarPrimeiras('visto') },
  { id: 'missoes', nome: 'Complete 12 missões', meta: 12, pagina: 'descobrir', conta: (eu, de) => sql`(select count(*) from missoes_concluidas where usuario_id=${eu} and missao<>'_semana' and criado_em>=${de})` },
- { id: 'favoritos', nome: 'Favorite 8 animes', meta: 8, pagina: 'catalogo', conta: desde('favoritos') },
+ { id: 'favoritos', nome: 'Favorite 8 animes', meta: 8, pagina: 'catalogo', conta: contarPrimeiras('favorito') },
  { id: 'jogos', nome: 'Jogue 15 partidas', meta: 15, pagina: 'jogos', conta: desde('jogos') },
  { id: 'conversa', nome: 'Mande 60 mensagens no chat', meta: 60, pagina: 'comunidade', conta: (eu, _de, dia) => sql`(select coalesce(sum(total),0) from chat_contagem where usuario_id=${eu} and dia>=${dia})` },
 ];

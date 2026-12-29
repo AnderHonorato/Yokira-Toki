@@ -20,17 +20,17 @@ export default function EvolucaoAdmin({ xp, notificar, recarregar }: Props) {
   const nivelAtual = useRef(nivel);
   useEffect(() => { nivelAtual.current = nivel; }, [nivel]);
 
-  async function aplicar(novo: number): Promise<boolean> {
+  async function aplicar(novo: number, restaurar = false): Promise<boolean> {
     const escolhido = Math.min(TETO_TECNICO, Math.max(1, Math.round(novo) || 1));
     setEnviando(true);
     try {
       const resposta = await fetch('/api/yokira', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ acao: 'simular-evolucao', xp: (escolhido - 1) * XP_POR_NIVEL }),
+        body: JSON.stringify(restaurar ? { acao: 'simular-evolucao', restaurar: true } : { acao: 'simular-evolucao', xp: (escolhido - 1) * XP_POR_NIVEL }),
       });
-      const resultado = await resposta.json() as { erro?: string };
+      const resultado = await resposta.json() as { erro?: string; xp?: number };
       if (!resposta.ok) throw new Error(resultado.erro || 'Não foi possível mudar o nível.');
-      setAlvo(String(escolhido));
+      setAlvo(String(Math.floor((resultado.xp ?? 0) / XP_POR_NIVEL) + 1));
       await recarregar();
       return true;
     } catch (erro) {
@@ -62,7 +62,7 @@ export default function EvolucaoAdmin({ xp, notificar, recarregar }: Props) {
       <button type="button" className="button button-primary admin-link" onClick={() => setAutomatico(v => !v)}>{automatico ? <Pause size={15}/> : <Play size={15}/>}{automatico ? 'Pausar' : 'Evoluir sozinho'}</button>
       <button type="button" className="button button-subtle" aria-label="Ir para o nível Infinito" disabled={ocupado} onClick={() => aplicar(NIVEL_INFINITO)}><PalavraInfinito/></button>
       <form onSubmit={e => { e.preventDefault(); void aplicar(Number(alvo)); }}><label>Ir ao nível<input type="number" min={1} max={TETO_TECNICO} value={alvo} onChange={e => setAlvo(e.target.value)} /></label><button className="button button-subtle" disabled={ocupado}>Ir</button></form>
-      <button type="button" className="button button-subtle" title="Voltar ao nível 1" aria-label="Voltar ao nível 1" disabled={ocupado} onClick={() => aplicar(1)}><RotateCcw size={16}/></button>
+      <button type="button" className="button button-subtle" disabled={ocupado} onClick={() => aplicar(1, true)}><RotateCcw size={16}/>Meu nível de verdade</button>
     </div>
   </section>;
 }

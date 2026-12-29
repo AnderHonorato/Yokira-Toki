@@ -40,6 +40,7 @@ export function JanelaAcao({ tipo, alvo, notificar, aoFechar, aoConcluir }: { ti
  async function enviar(e: FormEvent) {
   e.preventDefault(); if (!pronto || enviando) return;
   if (tipo === 'papel' && papel === 'administrador' && !await confirmar({ titulo: `Tornar ${alvo.nome} administrador?`, texto: 'Vai poder mudar o site inteiro, a equipe e as contas.', acao: 'Promover', perigo: true, frase: 'PROMOVER' })) return;
+  if (tipo === 'apoio' && prazo < 0 && !await confirmar({ titulo: `Tirar o plano de ${alvo.nome}?`, texto: 'As recompensas somem na hora e os dias que faltam se perdem. Para recusar só um pagamento, use “Pagamento não encontrado”.', acao: 'Tirar plano', perigo: true })) return;
   setEnviando(true); setErro('');
   const base = { usuarioId: alvo.id, motivo: motivo.trim() };
   const dados = { advertir: { acao: 'pessoa-advertir', ...base }, suspender: { acao: 'suspender-usuario', suspenso: true, dias: prazo || null, ...base }, silenciar: { acao: 'chat-comando', comando: 'silenciar', alvoId: alvo.id, minutos: prazo },
@@ -140,6 +141,7 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
  if (!ficha) return <section className="ps-ficha" aria-busy={!erro}>{topo}{erro ? <div className="ps-vazio" role="alert"><p>{erro}</p><button type="button" className="button button-subtle" onClick={() => setVersao(v => v + 1)}>Tentar de novo</button></div> : <><i className="ps-fantasma" data-alto="true"/><i className="ps-fantasma"/><i className="ps-fantasma"/></>}</section>;
  const { pessoa: p, suspensao, pode, conta } = ficha, alvo = { id: p.id, nome: p.nome, papel: p.papel, plano: ficha.apoio?.avisouPlano || ficha.apoio?.plano }, pendentes = ficha.denuncias.filter(d => !d.resolvida).length;
  const fecharMenu = () => document.querySelectorAll<HTMLDetailsElement>('.ps-ficha .admin-menu[open]').forEach(m => { m.open = false; });
+ async function recusarPagamento() { if (await confirmar({ titulo: 'Pagamento não encontrado?', texto: `${p.nome} sai da fila e recebe um aviso para conferir. Um plano que ainda vale não muda.`, acao: 'Avisar' })) await agir({ acao: 'pessoa-apoio-recusar', usuarioId: p.id }, 'Aviso enviado.'); }
  async function reativar() { if (await confirmar({ titulo: `Reativar ${p.nome}?`, texto: 'A conta volta a participar agora.', acao: 'Reativar' })) await agir({ acao: 'suspender-usuario', usuarioId: p.id, suspenso: false, motivo: 'Suspensão encerrada pela equipe.' }, 'Conta reativada!'); }
  async function apagarTudo() {
   fecharMenu();
@@ -158,7 +160,7 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
    <EmblemaNivel nivel={p.nivel} tamanho={64}/>
   </header>
   {p.suspenso && <p className="ps-faixa" data-tom="ruim"><Ban size={17} aria-hidden="true"/><span><b>{suspensao?.ate ? `Suspensa até ${momento(suspensao.ate)}` : 'Suspensa sem prazo'}</b>{suspensao?.motivo}</span></p>}
-  {administrador && ficha.apoio && (ficha.apoio.avisouEm || ficha.apoio.ate !== null) && <p className="ps-faixa" data-tom="alerta"><HeartHandshake size={17} aria-hidden="true"/><b>{ficha.apoio.avisouEm ? `Diz que pagou o ${NOMES_PLANO[ficha.apoio.avisouPlano || 'apoio']} em ${dia(ficha.apoio.avisouEm)}. Confira e ative.` : ficha.apoio.ate === 0 ? `Plano ${NOMES_PLANO[ficha.apoio.plano]} sem prazo` : !ficha.apoio.vale ? `Plano ${NOMES_PLANO[ficha.apoio.plano]} acabou em ${dia(ficha.apoio.ate!)}` : `Plano ${NOMES_PLANO[ficha.apoio.plano]} até ${momento(ficha.apoio.ate!)}`}</b></p>}
+  {administrador && ficha.apoio && (ficha.apoio.avisouEm || ficha.apoio.ate !== null) && <p className="ps-faixa" data-tom="alerta"><HeartHandshake size={17} aria-hidden="true"/><b>{ficha.apoio.avisouEm ? `Diz que pagou o ${NOMES_PLANO[ficha.apoio.avisouPlano || 'apoio']} em ${dia(ficha.apoio.avisouEm)}. Confira e ative.` : ficha.apoio.ate === 0 ? `Plano ${NOMES_PLANO[ficha.apoio.plano]} sem prazo` : !ficha.apoio.vale ? `Plano ${NOMES_PLANO[ficha.apoio.plano]} acabou em ${dia(ficha.apoio.ate!)}` : `Plano ${NOMES_PLANO[ficha.apoio.plano]} até ${momento(ficha.apoio.ate!)}`}</b>{!!ficha.apoio.avisouEm && <button type="button" className="button button-subtle" onClick={() => void recusarPagamento()}>Pagamento não encontrado</button>}</p>}
   {p.silencio && <p className="ps-faixa" data-tom="alerta"><VolumeX size={17} aria-hidden="true"/><b>Em silêncio no chat até {momento(p.silencio)}</b></p>}
   <div className="ps-acoes">
    <button type="button" onClick={() => abrir('conversas', p.id)}><MessagesSquare size={18}/>Conversas</button>

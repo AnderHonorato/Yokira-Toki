@@ -53,7 +53,8 @@ export const marcarVisto: Escrita = async (db, usuario, p) => {
  const id = identificador(p.episodioId);
  if (typeof p.visto !== 'boolean') throw new ErroApi('Informe se o episódio foi visto.');
  await loteAtomico(db, [p.visto ? sql`insert or ignore into episodio_vistos(usuario_id,episodio_id,criado_em) select ${usuario.id},${id},${Date.now()} where ${publico(id)}`
-  : sql`delete from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`]);
+  : sql`delete from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`,
+  ...(p.visto ? [sql`insert or ignore into primeira_vez(usuario_id,tipo,alvo_id,criado_em) select usuario_id,'visto',episodio_id,criado_em from episodio_vistos where usuario_id=${usuario.id} and episodio_id=${id}`] : [])]);
  return { ok: true };
 };
 export const salvarMarcas: Escrita = async (db, usuario, p) => {

@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Autor, Dados, Escrita, Leitura } from './comunidade-base';
 import { lerRegras, limiteChat } from './chat-regras';
+import { acertarXp } from './moderacao';
 import { autorPermitido, equipeAtiva, exigirModeracao, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, identificador, texto } from './validacao';
 
@@ -119,10 +120,10 @@ async function mexer(db: Db, usuario: Usuario, p: Dados, apagar: boolean) {
   const { tabela, volta } = FONTES[lugar];
   const onde = sql`m.id in (${listaIds(ids)}) and m.autor_id in (${autorPermitido(usuario.id)}) ${volta ? sql`and m.oculto=${apagar ? 0 : 1}` : nada}`;
   const escolha = sql`id in (select m.id from ${tabela} m where ${onde})`;
-  return [anotar(usuario, lugar, onde, apagar ? 'apagar-mensagem' : 'restaurar-mensagem', motivo),
+  return [doForum(lugar) ? acertarXp(tabela, onde, apagar) : sql`select 1`, anotar(usuario, lugar, onde, apagar ? 'apagar-mensagem' : 'restaurar-mensagem', motivo),
    volta ? sql`update ${tabela} set oculto=${apagar ? 1 : 0} where ${escolha} returning id` : sql`delete from ${tabela} where ${escolha} returning id`];
  });
- const feitos = (await loteAtomico(db, comandos)).filter((_, i) => i % 2).flatMap(r => (r.results as { id: string }[]).map(l => l.id));
+ const feitos = (await loteAtomico(db, comandos)).filter((_, i) => i % 3 === 2).flatMap(r => (r.results as { id: string }[]).map(l => l.id));
  if (!feitos.length) throw new ErroApi(apagar ? 'Nada foi apagado: a mensagem já saiu ou é de alguém da equipe.' : 'Não deu para trazer esta mensagem de volta.', 403);
  return { ok: true, feitos, recusados: grupos.reduce((n, g) => n + g.ids.length, 0) - feitos.length };
 }

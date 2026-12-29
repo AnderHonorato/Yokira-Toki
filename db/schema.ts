@@ -12,3 +12,4 @@ export * from './esquema-comunidade';
 export * from './esquema-seguranca';
 export * from './esquema-administracao';
 export * from './esquema-eventos';
+export * from './esquema-melhorias';

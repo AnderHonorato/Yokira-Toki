@@ -20,7 +20,7 @@ import { areaDaAcao, codigoErro, erroCompleto } from '../../../lib/erros';
 import { novoCaptcha, turnstileLigado } from '../../../lib/servidor/captcha';
 import { conferirLeitura, conferirSite } from '../../../lib/servidor/site';
 import { excluirConta } from '../../../lib/servidor/excluir-conta';
-import { listarFalhasSite, registrarFalhaSite } from '../../../lib/servidor/falhas-site';
+import { detalharErro, limparErro, listarFalhasSite, registrarFalhaSite } from '../../../lib/servidor/falhas-site';
 import { corpoJson, ErroApi, identificador } from '../../../lib/servidor/validacao';
 import { listarConquistas, equiparConquistas } from '../../../lib/servidor/conquistas';
 import { obterPerfilPublico, obterPerfilSocial, listarAmizades, salvarPerfilSocial, alterarAmizade, consultarHandle } from '../../../lib/servidor/social';
@@ -39,11 +39,14 @@ async function usuarioOpcional(request: Request) {
 function resposta(valor: unknown, status = 200) {
     return Response.json(valor, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
-function falha(erro: unknown, acao = '') {
+async function falha(erro: unknown, acao = '') {
     if (erro instanceof ErroApi)
         return resposta({ erro: erro.message, error: erro.message }, erro.status);
     const area = areaDaAcao(acao), mensagem = erroCompleto(area, 3);
-    console.error(codigoErro(area, 3), acao);
+    const detalhe = detalharErro(erro);
+    console.error(codigoErro(area, 3), acao, detalhe, erro instanceof Error ? limparErro(erro.stack || '') : '');
+    // Fica no painel da equipe; a pessoa só vê o texto amigável.
+    await registrarFalhaSite(getDb(), { codigo: codigoErro(area, 3), detalhe: `${acao}: ${detalhe}`.slice(0, 200) }).catch(() => {});
     return resposta({ erro: mensagem, error: mensagem, codigo: codigoErro(area, 3) }, 500);
 }
 export async function GET(request: Request) {
@@ -56,7 +59,7 @@ export async function GET(request: Request) {
         }
         await conferirLeitura(getDb(), () => usuarioOpcional(request), acao);
         if (acao in leiturasAbertas) return resposta(await leiturasAbertas[acao](getDb(), await usuarioOpcional(request), url.searchParams));
-        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }));
+        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }, url.searchParams.get('marca') || ''));
         if (acao === 'cartao-perfil') return resposta(await obterCartaoPerfil(getDb(), url.searchParams.get('usuarioId'), await usuarioOpcional(request)));
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
         if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
@@ -90,7 +93,7 @@ export async function GET(request: Request) {
         if (acao === 'handle-disponivel') return resposta(await consultarHandle(db, usuario, url.searchParams.get('handle')));
         if (acao === 'amizades') return resposta(await listarAmizades(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'salas') return resposta(await obterSalas(db, usuario));
-        if (acao === 'sala') return resposta(await obterSala(db, usuario, identificador(url.searchParams.get('salaId')), url.origin));
+        if (acao === 'sala') return resposta(await obterSala(db, usuario, identificador(url.searchParams.get('salaId')), url.origin, url.searchParams.get('leve') === '1'));
         if (acao === 'progresso-episodio') return resposta({segundos: await obterProgressoEpisodio(db, usuario, identificador(url.searchParams.get('episodioId')))});
         if (acao === 'notificacoes') return resposta({notificacoes: await listarNotificacoes(db, usuario, url.searchParams.get('leve') === '1'), marcos: await listarMarcos(db, usuario)});
         if (acao === 'temporadas-admin') return resposta(await obterTemporadasAdmin(db, usuario, identificador(url.searchParams.get('tituloId'))));
@@ -121,7 +124,7 @@ export async function GET(request: Request) {
         throw new ErroApi('Ação desconhecida.');
     }
     catch (erro) {
-        return falha(erro, new URL(request.url).searchParams.get('acao') || 'estado');
+        return await falha(erro, new URL(request.url).searchParams.get('acao') || 'estado');
     }
 }
 export async function POST(request: Request) {
@@ -158,6 +161,6 @@ export async function POST(request: Request) {
         return resposta(await mutar(db, usuario, payload));
     }
     catch (erro) {
-        return falha(erro, acao);
+        return await falha(erro, acao);
     }
 }

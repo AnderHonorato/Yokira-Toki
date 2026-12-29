@@ -2,6 +2,7 @@ import { configuracaoAutenticacao, obterAutenticacao, provedoresAtivos } from '.
 import { ehProvedor, retornoSeguro } from '../provedores';
 import { lerEntrada, limitarAutenticacao, validarCredenciais } from './autenticacao-entrada';
 import { conferirCaptcha } from './captcha';
+import { detalharErro, registrarFalhaSite } from './falhas-site';
 import { ErroApi } from './validacao';
 import { getDb } from '../../db';
 import { cadastroAberto, conferirCadastro } from './site';
@@ -83,7 +84,8 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
         }, retorno.status, retorno.headers);
     } catch (erro) {
         if (erro instanceof ErroApi) return resposta({ erro: erro.message, error: erro.message }, erro.status);
-        console.error('yokira_auth_error');
+        console.error('CONTA-03', detalharErro(erro));
+        await registrarFalhaSite(getDb(), { codigo: 'CONTA-03', detalhe: detalharErro(erro) }).catch(() => {});
         return resposta({ erro: 'Não foi possível concluir o acesso. Tente novamente.' }, 500);
     }
 }

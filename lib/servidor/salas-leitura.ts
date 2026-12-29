@@ -1,23 +1,24 @@
 import { sql } from 'drizzle-orm';
 import type { SalaResumo, SalaDetalhe, MembroSala, MensagemSala } from '../salas';
-import { loteAtomico,type Db,type Usuario } from './permissoes';
+import { type Db,type Usuario } from './permissoes';
 import { ErroApi, identificador } from './validacao';
-import { acesso,ativoSocial,gestaoDono,limiteSala } from './salas-base';
+import { acesso,gestaoDono } from './salas-base';
 import { obterEpisodiosPublicos } from './temporadas';
 
 type LinhaSala={id:string;titulo_id:string;episodio_id:string;dono_id:string;modo:'dupla'|'grupo';trancada:number;convite:string;pausado:number;posicao:number;revisao:number;atualizado_em:number;criado_em:number;participantes:number};
 const resumo=(s:LinhaSala):SalaResumo=>({id:s.id,tituloId:s.titulo_id,episodioId:s.episodio_id,donoId:s.dono_id,modo:s.modo,participantes:s.participantes,trancada:!!s.trancada,criadoEm:s.criado_em});
 export async function obterSalas(db:Db,usuario:Usuario):Promise<{salas:SalaResumo[]}> {
  if(usuario.suspenso)throw new ErroApi('Sua conta está suspensa.',403);
- await consumirLeitura(db,usuario.id,'listar',30,ativoSocial(usuario.id));
+ consumirLeitura(usuario.id,'listar',30);
  const salas=await db.all<LinhaSala & {disponivel:number}>(sql`select s.*,${acesso(usuario.id)} disponivel,(select count(*) from sala_membros m where m.sala_id=s.id and m.ativo=1) participantes
  from salas s where (${acesso(usuario.id)} or ${gestaoDono(usuario.id)}) order by (s.dono_id=${usuario.id}) desc,s.criado_em desc limit 30`);
  return {salas:salas.map(s=>({...resumo(s),disponivel:!!s.disponivel,propria:s.dono_id===usuario.id}))};
 }
-export async function obterSala(db:Db,usuario:Usuario,valor:unknown,origem?:string):Promise<SalaDetalhe> {
+/** `leve` é a consulta de rotina: não relê o episódio, que o aparelho já tem. */
+export async function obterSala(db:Db,usuario:Usuario,valor:unknown,origem?:string,leve=false):Promise<Omit<SalaDetalhe,'episodio'>&Partial<Pick<SalaDetalhe,'episodio'>>> {
  const id=identificador(valor);
  if(usuario.suspenso)throw new ErroApi('Sua conta está suspensa.',403);
- await consumirLeitura(db,usuario.id,'ler',90,sql`exists(select 1 from salas s where s.id=${id} and ${acesso(usuario.id)})`);
+ consumirLeitura(usuario.id,'ler',90);
  const [s]=await db.all<LinhaSala>(sql`select s.*,(select count(*) from sala_membros m where m.sala_id=s.id and m.ativo=1) participantes
  from salas s where s.id=${id} and ${acesso(usuario.id)}`);
  if(!s)throw new ErroApi('Sala não encontrada ou acesso indisponível.',404);
@@ -28,18 +29,22 @@ export async function obterSala(db:Db,usuario:Usuario,valor:unknown,origem?:stri
    join salas s on s.id=msg.sala_id where s.id=${id} and msg.oculto=0 and u.suspenso=0 and ${acesso(usuario.id)}
    and not exists(select 1 from bloqueios_sociais bs where (bs.autor_id=${usuario.id} and bs.alvo_id=msg.autor_id) or (bs.alvo_id=${usuario.id} and bs.autor_id=msg.autor_id))
    order by msg.criado_em desc,msg.id desc limit 80`),
-  obterEpisodiosPublicos(db,s.titulo_id,origem)
+  leve?null:obterEpisodiosPublicos(db,s.titulo_id,origem)
  ]);
- const episodio=conteudo.episodios.find(e=>e.id===s.episodio_id);
+ const episodio=conteudo?.episodios.find(e=>e.id===s.episodio_id);
  // Revalida após as consultas paralelas: expulsão, bloqueio e encerramento cancelam todo o DTO.
  const [ainda]=await db.all(sql`select 1 from salas s where s.id=${id} and ${acesso(usuario.id)}`);
- if(!episodio||!ainda)throw new ErroApi('Sala ou episódio indisponível.',404);
+ if((!leve&&!episodio)||!ainda)throw new ErroApi('Sala ou episódio indisponível.',404);
  return {...resumo(s),...(s.dono_id===usuario.id?{convite:s.convite}:{}),membros:membros.map(m=>({...m,dono:!!m.dono})),mensagens:mensagens.reverse(),
   estado:{pausado:!!s.pausado,posicao:s.posicao,revisao:s.revisao,atualizadoEm:s.atualizado_em,servidorEm:Date.now()},
-  episodio:{titulo:episodio.titulo,poster:episodio.poster,fontes:episodio.fontes||[]}};
+  ...(episodio?{episodio:{titulo:episodio.titulo,poster:episodio.poster,fontes:episodio.fontes||[]}}:{})};
 }
 
-async function consumirLeitura(db:Db,usuarioId:string,nome:string,max:number,permitido:import('drizzle-orm').SQL) {
- const [r]=await loteAtomico(db,[limiteSala(usuarioId,nome,max,60000,permitido)]);
- if(!r.results.length)throw new ErroApi('Sala indisponível ou limite de consultas atingido. Aguarde e tente novamente.',404);
+/** Só para segurar abuso, na memória do servidor: contar no banco gastaria uma gravação por consulta. */
+const leituras=new Map<string,{fim:number;n:number}>();
+function consumirLeitura(usuarioId:string,nome:string,max:number) {
+ const agora=Date.now(),chave=`${usuarioId}:${nome}`,l=leituras.get(chave);
+ if(leituras.size>5000)for(const [k,v] of leituras)if(v.fim<agora)leituras.delete(k);
+ if(!l||l.fim<agora)leituras.set(chave,{fim:agora+60000,n:1});
+ else if(++l.n>max)throw new ErroApi('Muitas consultas seguidas. Aguarde um minuto.',429);
 }

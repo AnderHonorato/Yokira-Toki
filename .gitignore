@@ -44,3 +44,7 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Cópias do banco: têm dados pessoais
+/copias/
+yokira-copia-*.json

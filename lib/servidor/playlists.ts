@@ -1,3 +1,4 @@
+import { primeiraVez } from './primeira-vez';
 import { sql } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { amizadeAceita } from './social-base';
@@ -38,7 +39,7 @@ export const favoritar: Escrita = async (db, usuario, p) => {
  const { id } = await tituloValido(db, p.tituloId);
  if (typeof p.favorito !== 'boolean') throw new ErroApi('Informe se é favorito.');
  await loteAtomico(db, [p.favorito ? sql`insert or ignore into favoritos(usuario_id,titulo_id,criado_em) values(${usuario.id},${id},${Date.now()})`
-  : sql`delete from favoritos where usuario_id=${usuario.id} and titulo_id=${id}`]);
+  : sql`delete from favoritos where usuario_id=${usuario.id} and titulo_id=${id}`, ...(p.favorito ? [primeiraVez(usuario.id, 'favorito', id)] : [])]);
  return { ok: true, favorito: p.favorito };
 };
 async function executar(db: Db, consulta: ReturnType<typeof sql>, erro: string, depois: ReturnType<typeof sql>[] = []) {
