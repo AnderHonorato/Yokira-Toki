@@ -1,5 +1,5 @@
 import {sql} from 'drizzle-orm';
-import {equipeAtiva,loteAtomico,type Db,type Usuario} from './permissoes';
+import {autorPermitido,equipeAtiva,loteAtomico,type Db,type Usuario} from './permissoes';
 import {ErroApi,identificador,texto} from './validacao';
 async function equipe(db:Db,usuario:Usuario){
  const [ativa]=await db.all(sql`select 1 where ${equipeAtiva(usuario.id)}`);
@@ -21,7 +21,7 @@ export async function moderarChatGlobal(db:Db,usuario:Usuario,p:Record<string,un
  const editar=p.corpo!==undefined,corpo=editar?texto(p.corpo,'Mensagem',0,1000):null;
  const [alterada]=await loteAtomico(db,[
   sql`update chat_mensagens set oculto=${p.oculto?1:0},corpo=coalesce(${corpo},corpo) where id=${id}
-   and ${equipeAtiva(usuario.id,editar)} and (${editar?1:0}=0 or length(trim(${corpo}))>0 or imagem_id is not null or sala_id is not null) returning id`,
+   and ${equipeAtiva(usuario.id,editar)} and autor_id in (${autorPermitido(usuario.id)}) and (${editar?1:0}=0 or length(trim(${corpo}))>0 or imagem_id is not null or sala_id is not null) returning id`,
   sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em)
    select ${crypto.randomUUID()},${usuario.id},${editar?'editar-chat-global':p.oculto?'ocultar-chat-global':'restaurar-chat-global'},'chat-global',${id},${motivo},${Date.now()} where changes()>0`
  ]);

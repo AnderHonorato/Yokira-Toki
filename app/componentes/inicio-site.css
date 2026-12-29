@@ -1,0 +1,9 @@
+/* O início continua equilibrado quando a equipe esconde um lado. */
+body .home-intro[data-unica=true],body .home-columns[data-unica=true]{grid-template-columns:minmax(0,1fr)}
+body .home-columns[data-unica=true]>.home-sidebar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+body .home-columns .editorial-section[data-so-temporada=true]{display:block}
+.footer-brand .rodape-texto{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.rodape-links{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:8px}
+.rodape-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+.rodape-links a:hover{color:var(--accent)}
+.topbar .marca[data-longa=true]{display:block;max-width:min(230px,34vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

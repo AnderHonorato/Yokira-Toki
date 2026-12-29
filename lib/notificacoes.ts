@@ -1,7 +1,9 @@
 export type Notificacao = {
-    id: string; tipo: 'conquista' | 'nivel' | 'amizade'; titulo: string; descricao: string; destino: string;
+    id: string; tipo: 'conquista' | 'nivel' | 'amizade' | 'aviso'; titulo: string; descricao: string; destino: string;
     badgeId?: string | null;
     criadoEm: number; lidaEm: number | null; celebradaEm: number | null;
+    /** Começo do evento que gerou o aviso: escolhe o ícone do sino. */
+    origem?: string;
 };
 /** Só destinos internos conhecidos; não interpreta URLs, HTML ou protocolos do payload. */
 export function origemNotificacao(destino: unknown): { pagina: string; params: Record<string, string>; caminho: string } {
@@ -10,14 +12,17 @@ export function origemNotificacao(destino: unknown): { pagina: string; params: R
     const url = new URL(destino, 'https://yokira.invalid');
     if (url.origin !== 'https://yokira.invalid' || url.pathname !== '/' || url.hash) return padrao;
     const pagina = url.searchParams.get('p') || '';
-    const permitidos: Record<string, string[]> = { perfil: [], forum: ['post'], jogos: ['modo'], listas: ['editar', 'post'], amizades: ['aba'], salas: [], sala: ['salaId'] };
+    const permitidos: Record<string, string[]> = { perfil: ['plano'], forum: ['post'], jogos: ['modo'], listas: ['editar', 'post'], amizades: ['aba'], salas: ['convite'], sala: ['salaId'], player: ['id', 'episodio'],
+        colecoes: ['lista'], 'perfil-publico': ['handle'], descobrir: ['aba'], clubes: ['id'], titulo: ['id'],
+        admin: ['s', 'alvo'], inicio: [], catalogo: [], agenda: [], comunidade: [], chat: ['com'], tier: ['id'], top100: [], editorial: [] };
     if (!Object.hasOwn(permitidos, pagina)) return padrao;
     const params: Record<string, string> = {};
     for (const [nome, valor] of url.searchParams) {
         if (nome === 'p') continue;
-        if (!permitidos[pagina].includes(nome) || !/^[a-zA-Z0-9_-]{1,160}$/.test(valor)) return padrao;
+        if (!permitidos[pagina].includes(nome) || !(pagina === 'admin' ? /^[a-zA-Z0-9:_-]{1,200}$/ : /^[a-zA-Z0-9_-]{1,160}$/).test(valor)) return padrao;
         if (nome === 'modo' && !['adivinhe', 'gacha', 'duelo', 'tier', 'quiz', 'torneio'].includes(valor)) return padrao;
-        if (nome === 'aba' && !['amigos','recebidas','enviadas','bloqueados'].includes(valor)) return padrao;
+        if (nome === 'aba' && pagina === 'descobrir' && !['hoje', 'semana', 'mata', 'missoes', 'temporada', 'bolao', 'pedidos', 'retrospectiva'].includes(valor)) return padrao;
+        if (nome === 'aba' && pagina === 'amizades' && !['amigos','recebidas','enviadas','bloqueados'].includes(valor)) return padrao;
         params[nome] = valor;
     }
     return { pagina, params, caminho: '/?' + new URLSearchParams({ p: pagina, ...params }).toString() };

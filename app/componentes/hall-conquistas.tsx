@@ -1,50 +1,72 @@
 'use client';
+import EscolherFrase from './escolher-frase';
 import {useState,type CSSProperties} from 'react';
-import {ArrowLeft,ArrowRight,Check,LockKeyhole,Pencil,X} from 'lucide-react';
-import {nomesRaridades,type HallConquistas as PainelConquistas} from '@/lib/conquistas';
+import {ArrowLeft,ArrowRight,Check,ChevronDown,Pencil,Quote,X} from 'lucide-react';
+import {melhoresEmblemas,VAGAS_DESTAQUE,type ConquistaProgresso,type HallConquistas as PainelConquistas,type ModoVitrine} from '@/lib/conquistas';
+import {abrirEmblema} from '@/lib/emblemas';
+import {CATEGORIAS} from '@/lib/categorias';
 import EmblemaConquista from './emblema-conquista';
+import {Gema} from './gema';
 import VitrineDestaques from './vitrine-destaques';
 import './hall-conquistas.css';
 
-type Props={painel:PainelConquistas;onSalvar:(destaques:string[])=>Promise<void>};
+type Escolha={destaques:string[];modo:ModoVitrine;frase:string};
+type Props={painel:PainelConquistas;onSalvar:(escolha:Escolha)=>Promise<void>};
+
 export default function HallConquistas({painel,onSalvar}:Props){
- const [editando,setEditando]=useState(false),[selecao,setSelecao]=useState<string[]>([]),[salvando,setSalvando]=useState(false),[erro,setErro]=useState('');
- const [filtro,setFiltro]=useState('obtidas'),[raridade,setRaridade]=useState('');
- const destaques=editando?selecao:painel.destaques,obtidas=painel.conquistas.filter(c=>c.obtidaEm!==null).length;
- const escolhidas=destaques.flatMap(id=>painel.conquistas.filter(c=>c.badgeId===id));
- const itens=painel.conquistas.filter(c=>(filtro==='todas'||(filtro==='obtidas'?c.obtidaEm!==null:c.obtidaEm===null))&&(!raridade||c.raridade===raridade));
- function selecionar(id:string){
-  setErro('');if(selecao.includes(id))setSelecao(selecao.filter(v=>v!==id));
-  else if(selecao.length<3)setSelecao([...selecao,id]);else setErro('Seu hall tem três espaços. Remova um destaque para trocar.');
+ const [editando,setEditando]=useState(false),[frases,setFrases]=useState(false),[escolha,setEscolha]=useState<Escolha>({destaques:[],modo:'manual',frase:''});
+ const [marcado,setMarcado]=useState(''),[todas,setTodas]=useState(false),[aba,setAba]=useState<'jornada'|'categorias'>('jornada'),[salvando,setSalvando]=useState(false),[erro,setErro]=useState('');
+ const obtidas=painel.conquistas.filter(c=>c.obtidaEm!==null);
+ const destaques=editando?escolha.destaques:painel.destaques;
+ const exibidas=destaques.flatMap(id=>painel.conquistas.filter(c=>c.badgeId===id));
+ const posicao=editando?destaques.indexOf(marcado):-1;
+ const daAba=painel.conquistas.filter(c=>!!c.categoria===(aba==='categorias')),ganhasAba=daAba.filter(c=>c.obtidaEm!==null).length;
+ const familias=[...daAba.reduce((m,c)=>m.set(c.familia,[...(m.get(c.familia)||[]),c]),new Map<string,ConquistaProgresso[]>()).values()];
+
+ function comecar(){setEscolha({destaques:[...painel.destaques],modo:painel.modo,frase:painel.frase});setEditando(true);setErro('');}
+ function ordenar(modo:ModoVitrine){
+  setEscolha(e=>({...e,modo,destaques:modo==='manual'?e.destaques:melhoresEmblemas(obtidas.map(c=>({badgeId:c.badgeId,obtidaEm:c.obtidaEm!})),modo)}));
+ }
+ function alternar(id:string){
+  setErro('');
+  const atual=escolha.destaques;
+  if(!atual.includes(id)&&atual.length>=VAGAS_DESTAQUE){setErro('A pirâmide está cheia.');return;}
+  setEscolha({...escolha,modo:'manual',destaques:atual.includes(id)?atual.filter(v=>v!==id):[...atual,id]});
  }
  function mover(indice:number,direcao:number){
-  const copia=[...selecao],outro=indice+direcao;if(outro<0||outro>=copia.length)return;
-  [copia[indice],copia[outro]]=[copia[outro],copia[indice]];setSelecao(copia);
+  const copia=[...escolha.destaques],outro=indice+direcao;if(outro<0||outro>=copia.length)return;
+  [copia[indice],copia[outro]]=[copia[outro],copia[indice]];setEscolha({...escolha,modo:'manual',destaques:copia});
  }
  async function salvar(){
   if(salvando)return;setSalvando(true);setErro('');
-  try{await onSalvar(selecao);setEditando(false);}catch(e){setErro(e instanceof Error?e.message:'Não foi possível salvar o hall. Tente novamente.');}finally{setSalvando(false);}
+  try{await onSalvar(escolha);setEditando(false);}catch(e){setErro(e instanceof Error?e.message:'Não foi possível salvar. Tente novamente.');}finally{setSalvando(false);}
  }
+ const ganhou=(e:ConquistaProgresso[])=>e.some(c=>c.obtidaEm!==null),comecou=(e:ConquistaProgresso[])=>!ganhou(e)&&e[0].progresso>0;
+ // Primeiro o que a pessoa tem, depois o que está perto; o resto fica recolhido.
+ const visiveis=familias.filter(ganhou),andamento=familias.filter(comecou),trancadas=aba==='categorias'?[]:familias.filter(e=>!ganhou(e)&&!comecou(e)),paradas=aba==='categorias'?familias.filter(e=>!ganhou(e)&&!comecou(e)):[];
+ const ficha=(e:ConquistaProgresso[],i:number)=>{
+  const ganhas=e.filter(c=>c.obtidaEm!==null),atual=ganhas.at(-1)||e[0],proximo=e.find(c=>c.obtidaEm===null),avanco=proximo?proximo.progresso/proximo.meta:1;
+  const naPiramide=editando&&e.some(c=>destaques.includes(c.badgeId));
+  const tocar=()=>{if(!editando){abrirEmblema({tipo:'conquista',badgeId:atual.badgeId,obtidaEm:atual.obtidaEm,dono:true,estagios:e});return;}if(ganhas.length)alternar(e.find(c=>destaques.includes(c.badgeId))?.badgeId||atual.badgeId);};
+  return <button key={atual.familia} type="button" className="hall-familia" data-obtida={!!ganhas.length} aria-pressed={editando?naPiramide:undefined} disabled={editando&&!ganhas.length} onClick={tocar} style={{'--premio-cor':atual.cor,'--i':i} as CSSProperties}>
+   <span className="hall-aro" style={{'--avanco':avanco} as CSSProperties}><EmblemaConquista badgeId={atual.badgeId} tamanho={96} animado={!!ganhas.length} bloqueado={!ganhas.length} rotulo={false}/>{proximo&&<i className="hall-avanco" aria-hidden="true"/>}{naPiramide&&<i className="hall-marca" aria-hidden="true"><Check size={13}/></i>}</span>
+   <strong>{atual.categoria&&!ganhas.length?CATEGORIAS.find(c=>c.id===atual.categoria)?.genero:atual.titulo}</strong>
+   {e.length>1&&<span className="hall-pontos" aria-label={`Estágio ${ganhas.length} de ${e.length}`}>{e.map(c=><Gema key={c.badgeId} corte="marquise" cor={c.obtidaEm!==null?atual.cor:'#3a4152'} tamanho={11}/>)}</span>}
+  </button>;
+ };
  return <section className="hall-conquistas" aria-label="Minha coleção de conquistas">
-  <VitrineDestaques conquistas={escolhidas} proprio acoes={!editando&&<button type="button" className="hall-acao" onClick={()=>{setSelecao([...painel.destaques]);setEditando(true);setErro('');}}><Pencil size={15}/>Editar destaques</button>}
-   acoesItem={(item,indice)=>editando&&<div className="hall-ordem">
-    <button type="button" disabled={salvando||indice===0} onClick={()=>mover(indice,-1)} aria-label={`Mover ${item.titulo} para antes`}><ArrowLeft size={16}/></button>
-    <button type="button" disabled={salvando} onClick={()=>selecionar(item.badgeId)} aria-label={`Remover ${item.titulo} dos destaques`}><X size={16}/></button>
-    <button type="button" disabled={salvando||indice===destaques.length-1} onClick={()=>mover(indice,1)} aria-label={`Mover ${item.titulo} para depois`}><ArrowRight size={16}/></button>
-   </div>}/>
-  {editando&&<div className="hall-edicao"><p>Escolha até três emblemas obtidos. Use as setas para definir a ordem pública.</p><button type="button" className="hall-acao" disabled={salvando} onClick={()=>{setEditando(false);setErro('');}}>Cancelar</button><button type="button" className="hall-acao hall-salvar" disabled={salvando} onClick={()=>void salvar()}>{salvando?'Salvando…':'Salvar destaques'}</button></div>}
-  {erro&&<p className="hall-erro" role="alert">{erro}</p>}
-  <section className="hall-inventario" aria-labelledby="hall-colecao-titulo"><header className="hall-cabecalho"><div><h2 id="hall-colecao-titulo">Minha coleção</h2><p>{obtidas} de {painel.conquistas.length} emblemas obtidos</p></div><div className="hall-total"><progress value={obtidas} max={painel.conquistas.length||1} aria-label="Progresso da coleção"/></div></header>
-   <div className="hall-filtros"><div role="group" aria-label="Filtrar conquistas">{[['todas','Todas'],['obtidas','Obtidas'],['bloqueadas','A conquistar']].map(([id,nome])=><button key={id} type="button" aria-pressed={filtro===id} onClick={()=>setFiltro(id)}>{nome}</button>)}</div><label>Raridade<select value={raridade} onChange={e=>setRaridade(e.target.value)}><option value="">Todas</option>{Object.entries(nomesRaridades).map(([id,nome])=><option key={id} value={id}>{nome}</option>)}</select></label></div>
-   <div className="hall-colecao">{itens.map(item=>{
-    const ganhou=item.obtidaEm!==null,selecionado=destaques.includes(item.badgeId);
-    return <article className="hall-cartao" key={item.badgeId} data-obtida={ganhou} data-raridade={item.raridade} style={{'--premio-cor':item.cor} as CSSProperties} aria-label={item.titulo}>
-     <div className="hall-cartao-topo"><EmblemaConquista badgeId={item.badgeId} tamanho={38} animado={ganhou} rotulo={false}/><div className="hall-dados"><span className="hall-raridade">{nomesRaridades[item.raridade]} · {ganhou?'Obtida':'A conquistar'}</span><h3>{item.titulo}</h3>{selecionado&&<span className="hall-equipada"><Check size={11}/>Em destaque</span>}</div>
-      {editando&&<button type="button" className="hall-selecionar" disabled={!ganhou||salvando} aria-pressed={selecionado} aria-label={`${selecionado?'Remover':'Destacar'} ${item.titulo}`} onClick={()=>selecionar(item.badgeId)}>{!ganhou?<LockKeyhole size={17}/>:selecionado?<Check size={17}/>:<span aria-hidden="true">+</span>}</button>}
-     </div><details className="hall-detalhes"><summary aria-label={`Detalhes de ${item.titulo}`}>Detalhes</summary><p className="hall-descricao">{item.descricao}</p>
-     {ganhou?<time className="hall-data" dateTime={new Date(item.obtidaEm!).toISOString()}>Obtida em {new Date(item.obtidaEm!).toLocaleDateString('pt-BR')}</time>:<div className="hall-progresso"><progress value={item.progresso} max={item.meta} aria-label={`${item.titulo}: ${item.progresso} de ${item.meta}`}/><small>{item.progresso} / {item.meta}</small></div>}
-    </details></article>;
-   })}</div>{!itens.length&&<p className="hall-sem-resultados">Nenhuma conquista neste filtro.</p>}
-  </section>
+  <VitrineDestaques conquistas={exibidas} proprio editando={editando} marcado={marcado} aoMarcar={setMarcado} acoes={!editando&&<button type="button" className="hall-acao hall-so-icone" aria-label="Editar estante" title="Editar estante" onClick={comecar}><Pencil size={16}/></button>}/>
+  {editando&&<div className="hall-edicao">
+   <div className="hall-segmentos" role="group" aria-label="Ordem da estante">{([['manual','Minha'],['raridade','Raridade'],['estagio','Nível']] as const).map(([modo,nome])=><button key={modo} type="button" aria-pressed={escolha.modo===modo} onClick={()=>ordenar(modo)}>{nome}</button>)}</div>
+   {posicao>=0&&<div className="hall-ordem" role="group" aria-label="Mover emblema marcado"><button type="button" disabled={salvando||posicao===0} onClick={()=>mover(posicao,-1)} aria-label="Subir na pirâmide"><ArrowLeft size={16}/></button><button type="button" disabled={salvando} onClick={()=>alternar(marcado)} aria-label="Tirar da pirâmide"><X size={16}/></button><button type="button" disabled={salvando||posicao===destaques.length-1} onClick={()=>mover(posicao,1)} aria-label="Descer na pirâmide"><ArrowRight size={16}/></button></div>}
+   <button type="button" className="hall-acao" onClick={()=>setFrases(true)}><Quote size={15} aria-hidden="true"/>{escolha.frase||'Escolher frase'}</button>{frases&&<EscolherFrase frases={painel.frases} trancadas={painel.trancadas||[]} valor={escolha.frase} escolher={frase=>setEscolha(e=>({...e,frase}))} fechar={()=>setFrases(false)}/>}
+   <div className="hall-final"><button type="button" className="hall-acao" disabled={salvando} onClick={()=>{setEditando(false);setErro('');}}>Cancelar</button><button type="button" className="hall-acao hall-salvar" disabled={salvando} onClick={()=>void salvar()}>{salvando?'Salvando…':'Salvar'}</button></div>
+   {erro&&<p className="hall-erro" role="alert">{erro}</p>}
+  </div>}
+  <div className="hall-colecao-nova">
+   <header className="hall-resumo"><h2 className="sr-only">Coleção</h2><div className="hall-segmentos" role="group" aria-label="Coleção">{([['jornada','Jornada'],['categorias','Categorias']] as const).map(([id,nome])=><button key={id} type="button" aria-pressed={aba===id} onClick={()=>setAba(id)}>{nome}</button>)}</div><progress value={ganhasAba} max={daAba.length||1} aria-label="Progresso da coleção"/><strong>{ganhasAba}/{daAba.length}</strong></header>
+   <div className="hall-familias" key={aba}>{[...visiveis,...andamento,...paradas,...(todas?trancadas:[])].map(ficha)}</div>
+   {!!trancadas.length&&<button type="button" className="hall-mais" aria-expanded={todas} onClick={()=>setTodas(v=>!v)}>{todas?'Recolher':`Descobrir mais ${trancadas.length}`}<ChevronDown size={16}/></button>}
+  </div>
  </section>;
 }

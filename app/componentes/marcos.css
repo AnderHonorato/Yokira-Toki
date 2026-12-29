@@ -1,0 +1,31 @@
+/* Avisos de progresso: entram pela direita, a trilha avança e o ponto do marco acende. */
+.marcos{position:fixed;z-index:120;right:max(16px,env(safe-area-inset-right));top:calc(74px + env(safe-area-inset-top));display:grid;gap:12px;width:min(350px,calc(100vw - 32px));pointer-events:none}
+.marco{position:relative;isolation:isolate;border-radius:20px;background:radial-gradient(110% 140% at 0 50%,color-mix(in srgb,var(--m-cor) 34%,#120d26),#0d0a1c 68%);color:#f5f2ff;box-shadow:0 16px 44px #0009,0 0 34px color-mix(in srgb,var(--m-cor) 28%,transparent);pointer-events:auto;animation:marco-entra .75s cubic-bezier(.18,1.1,.3,1.08) both}
+.marco[data-saindo=true]{animation:marco-sai .38s ease-in both}
+.marco::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;background:linear-gradient(105deg,transparent 40%,#ffffff2e 50%,transparent 60%) 220% 0/220% 100% no-repeat;animation:marco-brilho 1.5s ease-out .5s}
+.marco-abrir{display:flex;align-items:center;gap:12px;width:100%;padding:10px 38px 12px 10px;text-align:left;color:inherit}
+.marco-abrir:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:20px}
+.marco-emblema{flex:none;margin:-14px 0 -14px -6px;animation:marco-emblema .9s cubic-bezier(.2,1.2,.3,1.2) .18s both}
+.marco-texto{display:grid;flex:1;min-width:0;gap:3px}
+.marco-texto strong{font:600 18px/1.2 var(--serif)}
+.marco-texto>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:color-mix(in srgb,var(--m-cor) 45%,#fff)}
+.marco-trilha{position:relative;height:6px;margin:8px 0 5px;border-radius:9px;background:#ffffff1f}
+.marco-trilha i{position:absolute;inset:0 auto 0 0;width:var(--m-ate);border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--m-cor) 55%,#6a4dff),var(--m-cor) 70%,#fff);animation:marco-anda 1.1s cubic-bezier(.3,0,.1,1) .55s backwards}
+.marco-trilha b{position:absolute;top:50%;width:13px;height:13px;translate:-50% -50%;background:#5b5570;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.marco-trilha b[data-feito=true]{background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--m-cor) 70%,#fff) 45%,var(--m-cor))}
+.marco-trilha b[data-atual=true]{animation:marco-acende .8s cubic-bezier(.2,1.4,.3,1) 1.45s backwards}
+.marco-texto small{display:flex;align-items:center;gap:6px;font:600 12px var(--mono)}
+.marco-texto small svg{width:18px;height:9px;overflow:visible;fill:none;stroke:var(--m-cor);stroke-width:4.4;stroke-linecap:round}
+.marco-texto small em{margin-left:auto;font:italic 500 13px var(--serif);color:#cfc8e6}
+.marco-fechar{position:absolute;right:6px;top:6px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#cfc8e6}.marco-fechar:hover{background:#fff2;color:#fff}
+.marco-fagulhas{position:absolute;left:50px;top:50%;z-index:-1}
+.marco-fagulhas i{position:absolute;width:12px;height:12px;margin:-6px;opacity:0;rotate:calc(var(--i)*40deg);background:radial-gradient(closest-side,#fff,color-mix(in srgb,var(--m-cor) 60%,#fff) 40%,transparent);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:marco-fagulha 1.2s ease-out calc(.5s + var(--i)*30ms) both}
+@media(max-width:600px){.marcos{top:calc(12px + env(safe-area-inset-top));right:12px;width:calc(100vw - 24px)}}
+@keyframes marco-entra{from{opacity:0;transform:translateX(110%) scale(.86)}}
+@keyframes marco-sai{to{opacity:0;transform:translateX(60%) scale(.92)}}
+@keyframes marco-brilho{to{background-position:-120% 0}}
+@keyframes marco-emblema{from{opacity:0;transform:scale(.2) rotate(-40deg)}}
+@keyframes marco-anda{from{width:var(--m-de)}}
+@keyframes marco-acende{from{scale:0;rotate:-180deg}60%{scale:1.7}}
+@keyframes marco-fagulha{0%{opacity:0;transform:translateX(14px) scale(.3)}30%{opacity:1}100%{opacity:0;transform:translateX(74px) scale(1)}}
+@media(prefers-reduced-motion:reduce){.marco,.marco *,.marco::before{animation:none!important}}

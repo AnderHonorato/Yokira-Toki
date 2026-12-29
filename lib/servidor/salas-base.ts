@@ -24,6 +24,9 @@ export function donoSala(usuarioId:string):SQL {
  return sql`${gestaoDono(usuarioId)}
  and exists(select 1 from sala_membros m where m.sala_id=s.id and m.usuario_id=${usuarioId} and m.ativo=1 and m.expulso=0)`;
 }
+/** Quem fechou a aba deixa de contar depois de dois minutos, ou na hora se o navegador avisar. */
+export const AUSENTE_MS=120000;
+export function naSala():SQL{return sql`m.ativo=1 and (m.visto_em>${Date.now()-AUSENTE_MS} or m.usuario_id=(select dono_id from salas where id=m.sala_id))`;}
 export function donoAtivo():SQL { return sql`exists(select 1 from usuarios u where u.id=s.dono_id and u.suspenso=0)`; }
 export function acesso(usuarioId:string):SQL {
  return sql`${acessoSalaSemDono(usuarioId)} and ${donoAtivo()}`;

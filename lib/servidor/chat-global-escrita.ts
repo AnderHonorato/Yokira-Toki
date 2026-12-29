@@ -1,14 +1,21 @@
-import {sql} from 'drizzle-orm';
+import {sql,type SQL} from 'drizzle-orm';
+import {visivelPara} from './comunidade-base';
 import {exigirAtivo,loteAtomico,type Db,type Usuario} from './permissoes';
 import {ativoSocial,garantirPerfil} from './social-base';
+import {exigirIdadeNoChat} from './idade';
+import {conferirEnvio,diaLocal} from './chat-regras';
 import {donoSala,episodioSalaPublico} from './salas-base';
 import {idImagemComunidade,imagemDoUsuario} from './imagens-comunidade';
 import {ErroApi,identificador,texto} from './validacao';
 
+/** Só chega a quem existe, está ativo, não é a própria pessoa e não tem bloqueio. */
+const chamar=(quem:SQL,eu:string,mensagem:string,titulo:string,texto:string)=>sql`insert or ignore into avisos(id,usuario_id,evento,titulo,descricao,destino,autor_id,criado_em)
+ select lower(hex(randomblob(16))),u.id,${`chat:${mensagem}`},${titulo},${texto},'/?p=chat',${eu},${Date.now()} from usuarios u where u.id in (${quem}) and u.id<>${eu} and ${visivelPara(eu)}
+ and exists(select 1 from chat_mensagens where id=${mensagem})`;
 const padraoId=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export async function enviarChatGlobal(db:Db,usuario:Usuario,p:Record<string,unknown>){
  exigirAtivo(usuario);
- if(Object.keys(p).some(k=>!['acao','corpo','imagem','salaId','requisicaoId'].includes(k)))throw new ErroApi('Campo de mensagem não permitido.');
+ if(Object.keys(p).some(k=>!['acao','corpo','imagem','salaId','requisicaoId','respostaId','spoiler'].includes(k)))throw new ErroApi('Campo de mensagem não permitido.');
  const corpo=p.corpo===undefined?'':texto(p.corpo,'Mensagem',0,1000);
  const imagem=p.imagem===undefined||p.imagem===''?null:idImagemComunidade(p.imagem);
  const sala=p.salaId===undefined?null:identificador(p.salaId);
@@ -29,12 +36,19 @@ export async function enviarChatGlobal(db:Db,usuario:Usuario,p:Record<string,unk
   return true;
  };
  if(await existente())return {ok:true,id};
+ await exigirIdadeNoChat(db,usuario);await conferirEnvio(db,usuario,corpo);
+ const resposta=p.respostaId?identificador(p.respostaId):null,spoiler=p.spoiler===true&&corpo?1:0;
+ const chamados=[...new Set([...corpo.matchAll(/(?:^|[^\w@])@([a-z0-9][a-z0-9_]{2,23})/gi)].map(m=>m[1].toLowerCase()))].slice(0,5);
  const agora=Date.now();
  const [limite,criada]=await loteAtomico(db,[
   sql`insert into limites(usuario_id,janela,quantidade) select ${usuario.id},${`chat:${Math.floor(agora/10000)}`},1 where ${ativoSocial(usuario.id)}
    on conflict(usuario_id,janela) do update set quantidade=quantidade+1 where quantidade<8 returning quantidade`,
-  sql`insert or ignore into chat_mensagens(id,autor_id,corpo,imagem_id,sala_id,criado_em)
-   select ${id},${usuario.id},${corpo},${imagem},${sala},${agora} where changes()>0 and ${valido} returning id`
+  sql`insert or ignore into chat_mensagens(id,autor_id,corpo,imagem_id,sala_id,criado_em,resposta_id,spoiler)
+   select ${id},${usuario.id},${corpo},${imagem},${sala},${agora},(select id from chat_mensagens where id=${resposta} and oculto=0),${spoiler} where changes()>0 and ${valido} returning id`,
+  sql`insert into chat_contagem(usuario_id,dia,total) select ${usuario.id},${diaLocal(agora)},1 where changes()>0 on conflict(usuario_id,dia) do update set total=total+1`,
+  // Resposta avisa quem escreveu; @menção avisa quem foi chamado. Uma pessoa nunca recebe os dois.
+  ...(resposta?[chamar(sql`select autor_id from chat_mensagens where id=${resposta}`,usuario.id,id,'Responderam você no chat','respondeu sua mensagem.')]:[]),
+  ...chamados.map(h=>chamar(sql`select usuario_id from perfis_sociais where handle=${h}`,usuario.id,id,'Chamaram você no chat','mencionou você.'))
  ]);
  if(criada.results.length||await existente())return {ok:true,id};
  const [ativo]=await db.all(sql`select 1 where ${ativoSocial(usuario.id)}`);

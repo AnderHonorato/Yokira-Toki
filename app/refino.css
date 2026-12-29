@@ -1,0 +1,139 @@
+/* Acabamento visual: ajustes por tamanho de tela e animações. */
+.petalas{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.petalas i{position:absolute;left:var(--x);top:-6%;width:var(--t);height:calc(var(--t)*.72);border-radius:100% 0 100% 0;
+ background:linear-gradient(135deg,#ffd6e8,#f08ab8);opacity:0;animation:petala var(--d) linear var(--a) infinite}
+.intro-main .intro-copy{position:relative;z-index:1}
+@keyframes petala{
+ 0%{translate:0 0;rotate:0deg;opacity:0}
+ 8%{opacity:.85}
+ 50%{translate:-46px 260px;rotate:210deg}
+ 90%{opacity:.6}
+ 100%{translate:-20px 560px;rotate:430deg;opacity:0}
+}
+.home-intro .marca-animada{animation:flutuar 6s ease-in-out infinite;filter:drop-shadow(0 0 18px rgb(139 92 246/.45))}
+@keyframes flutuar{50%{translate:0 -10px}}
+.home-intro .hero-identidade-nome{background:linear-gradient(100deg,var(--text) 35%,#c4a5ff 45%,#ff9ccb 52%,var(--text) 62%) 0 0/250% 100%;
+ -webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 2.4s ease-out .5s 2 both}
+@keyframes brilho{from{background-position:130% 0}to{background-position:-120% 0}}
+.home-intro .intro-copy>*{animation:subir .7s cubic-bezier(.2,.7,.2,1) backwards}
+.home-intro .intro-copy>*:nth-child(2){animation-delay:.12s}
+.home-intro .intro-copy>*:nth-child(3){animation-delay:.24s}
+@keyframes subir{from{opacity:0;translate:0 18px}}
+.hero-actions .button-primary{position:relative;overflow:hidden}
+.hero-actions .button-primary::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgb(255 255 255/.4) 50%,transparent 65%);translate:-120% 0;animation:reflexo 4.5s ease-in-out infinite}
+@keyframes reflexo{0%,60%{translate:-120% 0}90%,100%{translate:120% 0}}
+
+/* Capas do acervo */
+.anime-card{transition:translate .28s ease}
+.poster-wrap{position:relative;isolation:isolate;transition:box-shadow .28s ease}
+.poster-wrap>img{transition:scale .5s ease}
+.poster-wrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgb(255 255 255/.22) 50%,transparent 62%);translate:-130% 0}
+@media(hover:hover){
+ .anime-card:hover,.anime-card:focus-visible{translate:0 -6px}
+ .anime-card .poster-wrap{transition:transform .25s ease-out,box-shadow .28s ease}
+ .anime-card:hover .poster-wrap{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+ .anime-card .poster-wrap::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--lx,50%) var(--ly,50%),rgb(255 255 255/.28),transparent 45%);transition:opacity .3s}
+ .anime-card:hover .poster-wrap::before{opacity:1}
+ .anime-card:hover .poster-wrap,.anime-card:focus-visible .poster-wrap{box-shadow:0 14px 30px -10px color-mix(in srgb,var(--accent) 65%,transparent)}
+ .anime-card:hover .poster-wrap>img{scale:1.07}
+ .anime-card:hover .poster-wrap::after{translate:130% 0;transition:translate .8s ease}
+}
+.game-tile,.sc-game-card,.editorial-card,.sc-editorial-card,.sc-agenda-item{transition:translate .25s ease,border-color .2s ease,box-shadow .25s ease}
+@media(hover:hover){.game-tile:hover,.sc-game-card:hover,.editorial-card:hover,.sc-editorial-card:hover,.sc-agenda-item:hover{translate:0 -4px;box-shadow:0 12px 26px -16px var(--accent)}}
+/* Entrada ao rolar, onde o navegador suporta. */
+@supports (animation-timeline:view()){
+ .anime-card,.game-tile,.sc-game-card,.sc-agenda-item,.editorial-card,.sc-editorial-card{animation:surgir linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
+}
+@keyframes surgir{from{opacity:0;scale:.94}}
+.detail-poster{animation:subir .6s cubic-bezier(.2,.7,.2,1) backwards}
+
+/* Telas muito largas: o conteúdo respira em vez de esticar sem limite. */
+@media(min-width:2200px){
+ body .main-container,body .footer-inner,body .footer-bottom,body .topbar-inner,body .subbar-inner{max-width:2100px;margin-inline:auto}
+}
+/* Tablet: mais capas por linha. */
+@media(min-width:601px) and (max-width:980px){
+ body .anime-grid.catalog-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:20px 14px}
+}
+@media(max-width:600px){
+ body .detail-poster{justify-self:center;margin-inline:auto;width:min(190px,52vw)}
+ body .detail-poster img{width:100%;height:auto}
+ /* Chat recolhido vira um botão redondo, sem cobrir o conteúdo. */
+}
+
+html[data-efeitos=suave] :is(.petalas){display:none}
+html[data-efeitos=suave] :is(.marca-animada,.hero-identidade-nome,.button-primary::after){animation:none}
+@media(prefers-reduced-motion:reduce){
+ .petalas{display:none}
+ .home-intro .marca-animada,.home-intro .hero-identidade-nome,.home-intro .intro-copy>*,.hero-actions .button-primary::after,.anime-card,.game-tile,.sc-game-card,.sc-agenda-item,.editorial-card,.sc-editorial-card,.detail-poster{animation:none}
+ .anime-card,.poster-wrap>img{transition:none}
+}
+
+/* Tela de entrada centralizada */
+body .conta-acesso{margin-inline:auto}
+body :has(>.conta-acesso)>h1{text-align:center}
+
+/* Ligações que eram texto solto viram botões. */
+body .section-title{align-items:center}
+body .section-title .text-link,body .sc-secoes .sc-text-button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text);font-size:12px;text-decoration:none;transition:border-color .2s,background .2s}
+body .section-title .text-link svg{transition:translate .25s}
+@media(hover:hover){body .section-title .text-link:hover,body .sc-secoes .sc-text-button:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}body .section-title .text-link:hover svg{translate:4px 0}}
+@media(max-width:600px){body .section-title .text-link,body .sc-secoes .sc-text-button{min-height:44px}}
+button.community-promo{position:relative;display:block;width:100%;color:var(--text);text-align:left;cursor:pointer;transition:translate .25s,border-color .25s}
+button.community-promo>svg{position:absolute;right:20px;bottom:22px;transition:translate .25s}
+@media(hover:hover){button.community-promo:hover{translate:0 -4px;border-color:var(--accent)}button.community-promo:hover>svg{translate:5px 0}}
+.sc-nota{display:flex;align-items:center;gap:8px;margin:0 0 20px;font-size:13px;color:var(--dim)}
+.hero-actions .button-quiet{background:color-mix(in srgb,var(--bg) 62%,transparent);border-color:var(--border);color:var(--text);padding-inline:14px}
+@media(min-width:1181px){body .main-nav .nav-link{font-size:12px}}
+
+/* Prateleira do início */
+.prateleira{position:relative}
+body .trending-section .anime-grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(148px,15.5vw,230px);gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding-block:10px 6px}
+body .trending-section .anime-card{scroll-snap-align:start}
+.prateleira-seta{position:absolute;top:34%;z-index:3;display:none;place-items:center;width:46px;height:46px;border:1px solid var(--border);border-radius:50%;background:color-mix(in srgb,var(--bg) 82%,transparent);color:var(--text);backdrop-filter:blur(8px);transition:opacity .25s,scale .25s,border-color .25s}
+.prateleira-seta[data-lado=antes]{left:-10px}.prateleira-seta[data-lado=depois]{right:-10px}
+.prateleira-seta:disabled{opacity:0;scale:.6;pointer-events:none}
+@media(hover:hover) and (pointer:fine){.prateleira-seta{display:grid}.prateleira-seta:hover{scale:1.12;border-color:var(--accent)}}
+
+/* Menos rolagem */
+@media(min-width:981px){body .game-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1900px){body .game-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:1000px) and (max-width:1599px){body .sc-ranking{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}body .sc-rank-row{gap:14px;padding:12px 8px}body .sc-rank-row>img{width:56px;height:80px;flex:none}body .sc-rank-content>p{display:none}}
+@media(max-width:600px){
+ body .game-tiles{display:grid;grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:46%;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+ body .editorial-grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;gap:14px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}
+ body :is(.game-tile,.editorial-card){scroll-snap-align:start}
+ body .footer-inner>div:is(:nth-child(2),:nth-child(3)){display:none}
+ body .sc-secoes .sc-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+body .editorial-card{display:flex;flex-direction:column;justify-content:flex-start}
+@media(min-width:601px){body .sc-game-card{display:flex;flex-direction:column}}
+@media(min-width:1000px){body .sc-editorial-card:nth-child(3n+1):last-child:not(:first-child){grid-column:span 2}}
+/* Chat recolhido é um botão redondo em qualquer tela. */
+@media(min-width:601px){
+}
+
+/* Movimento */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.26s}
+::view-transition-group(capa){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}
+body .detail-poster{view-transition-name:capa;animation:none}
+@keyframes surgir-lado{from{opacity:.45;scale:.94}}
+@keyframes linha-ranking{from{opacity:0;translate:-22px 0}}
+@media(prefers-reduced-motion:no-preference){
+ @supports(animation-timeline:view()){
+  html .main-container :is(.anime-grid,.game-tiles,.editorial-grid,.sc-games-grid,.sc-editorial-grid)>*{animation:surgir linear both;animation-timeline:view();animation-range:entry 0% entry 45%;animation-delay:0s}
+  html .main-container .trending-section .anime-grid>*{animation-name:surgir-lado;animation-timeline:view(inline);animation-range:entry 0% entry 35%}
+  @media(max-width:600px){html .main-container :is(.game-tiles,.editorial-grid)>*{animation-name:surgir-lado;animation-timeline:view(inline);animation-range:entry 0% entry 35%}}
+ }
+ .sc-rank-row{animation:linha-ranking .5s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(min(var(--i),10)*45ms)}
+ .mobile-more-panel.is-open .mobile-more-link{animation:subir .32s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,10)*22ms)}
+ .main-nav .nav-link svg,.mobile-bottom-link svg{transition:scale .3s cubic-bezier(.2,.9,.25,1.6),translate .3s}
+ .mobile-bottom-link.active svg{translate:0 -2px;scale:1.12}
+}
+@media(hover:hover){.main-nav .nav-link:hover svg{scale:1.25}}
+html[data-efeitos=suave] .main-container :is(.anime-grid,.game-tiles,.editorial-grid,.sc-games-grid,.sc-editorial-grid)>*,html[data-efeitos=suave] .sc-rank-row{animation:none}
+html[data-efeitos=suave] .anime-card .poster-wrap{transform:none}
+@media(prefers-reduced-motion:reduce){.anime-card .poster-wrap{transform:none!important}}
+.home-intro .hero-actions{gap:12px}
+.weekly-top .top-mini.ranking-primeiro{padding-left:10px}
+@media(min-width:981px){.top-actions[data-com-sessao=false] .avatar-button{display:none}}

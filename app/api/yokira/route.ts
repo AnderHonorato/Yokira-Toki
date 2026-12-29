@@ -1,19 +1,38 @@
 import { getDb } from '../../../db';
+import { avisarAparelhos } from '../../../lib/servidor/aparelho';
+import { listarMarcos } from '../../../lib/servidor/categorias';
 import { contexto, estado, estadoPublico, mutar, obterTier, publicacoes } from '../../../lib/servidor/yokira';
+import { env } from 'cloudflare:workers';
+import { escritas, leituras } from '../../../lib/servidor/comunidade-api';
+import { provedoresAtivos } from '../../../lib/servidor/autenticacao';
+import { PROVEDORES } from '../../../lib/provedores';
+import { temCorreio } from '../../../lib/servidor/senha';
 import { listarModeracao } from '../../../lib/servidor/moderacao';
+import { obterResumoAdmin } from '../../../lib/servidor/resumo-admin';
+import { lerSite } from '../../../lib/servidor/site';
+import { emailContato, obterPublicidade } from '../../../lib/servidor/publicidade';
 import { obterAcervo, salvarAcervo } from '../../../lib/servidor/catalogo-administrativo';
-import { listarNotificacoes, verNotificacoes } from '../../../lib/servidor/notificacoes';
+import { paginaNotificacoes, verNotificacoes } from '../../../lib/servidor/notificacoes';
 import { obterTemporadasAdmin, obterEpisodiosPublicos, salvarTemporada, salvarEpisodio } from '../../../lib/servidor/temporadas';
 import { salvarProgressoEpisodio, obterProgressoEpisodio } from '../../../lib/servidor/progresso-episodios';
-import { exigirAtivo } from '../../../lib/servidor/permissoes';
+import { exigirAtivo, loteAtomico } from '../../../lib/servidor/permissoes';
+import { avisarAdministradores, lerAreas } from '../../../lib/servidor/equipe';
+import { salvarComVersao } from '../../../lib/servidor/versoes';
+import { acaoDaEquipe, escritasAbertas, escritasEquipe, exigirEquipe, exigirEscrita, leiturasAbertas, leiturasEquipe } from '../../../lib/servidor/acesso-equipe';
 import { obterAparencia, salvarAparencia } from '../../../lib/servidor/aparencia';
+import { areaDaAcao, codigoErro, erroCompleto, textoErro } from '../../../lib/erros';
+import { redeDoIp } from '../../../lib/servidor/autenticacao-entrada';
+import { novoCaptcha, turnstileLigado } from '../../../lib/servidor/captcha';
+import { conferirLeitura, conferirSite } from '../../../lib/servidor/site';
+import { excluirConta } from '../../../lib/servidor/excluir-conta';
+import { detalharErro, limparErro, listarFalhasSite, registrarFalhaSite } from '../../../lib/servidor/falhas-site';
 import { corpoJson, ErroApi, identificador } from '../../../lib/servidor/validacao';
 import { listarConquistas, equiparConquistas } from '../../../lib/servidor/conquistas';
 import { obterPerfilPublico, obterPerfilSocial, listarAmizades, salvarPerfilSocial, alterarAmizade, consultarHandle } from '../../../lib/servidor/social';
 import { obterSalas, obterSala, mutarSala } from '../../../lib/servidor/salas';
 import { obterBanners, obterBannersAdmin, salvarBanner, arquivarBanner, configurarBanners } from '../../../lib/servidor/banners';
 import { listarMensagensSalasAdmin, moderarMensagemSala } from '../../../lib/servidor/salas-moderacao';
-import { listarChatGlobal } from '../../../lib/servidor/chat-global';
+import { listarChatGlobal, sinalizarDigitacao } from '../../../lib/servidor/chat-global';
 import { enviarChatGlobal } from '../../../lib/servidor/chat-global-escrita';
 import { listarChatModeracao, moderarChatGlobal } from '../../../lib/servidor/chat-global-moderacao';
 import { obterCartaoPerfil } from '../../../lib/servidor/perfis-ricos';
@@ -25,18 +44,32 @@ async function usuarioOpcional(request: Request) {
 function resposta(valor: unknown, status = 200) {
     return Response.json(valor, { status, headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
-function falha(erro: unknown) {
+async function falha(erro: unknown, acao = '') {
     if (erro instanceof ErroApi)
         return resposta({ erro: erro.message, error: erro.message }, erro.status);
-    console.error('yokira_api_error');
-    return resposta({ erro: 'Não foi possível concluir esta ação. Tente novamente.', error: 'Não foi possível concluir esta ação. Tente novamente.' }, 500);
+    const area = areaDaAcao(acao), mensagem = erroCompleto(area, 3);
+    const detalhe = detalharErro(erro);
+    console.error(codigoErro(area, 3), acao, detalhe, erro instanceof Error ? limparErro(erro.stack || '') : '');
+    // Fica no painel da equipe; a pessoa só vê o texto amigável.
+    await registrarFalhaSite(getDb(), { codigo: codigoErro(area, 3), detalhe: `${acao}: ${detalhe}`.slice(0, 200) }).then(() => loteAtomico(getDb(), [avisarAdministradores(`falha:${codigoErro(area, 3)}:${new Date(Date.now() - 10_800_000).toISOString().slice(0, 10)}`, 'Falha no site', `${codigoErro(area, 3)}: ${textoErro(area, 3)}`, '/?p=admin')])).catch(() => {});
+    return resposta({ erro: mensagem, error: mensagem, codigo: codigoErro(area, 3) }, 500);
 }
 export async function GET(request: Request) {
     try {
         const url = new URL(request.url), acao = url.searchParams.get('acao') || 'estado';
-        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request)));
+        if (acaoDaEquipe(acao)) {
+            const { db, usuario } = await contexto(request);
+            exigirEquipe(usuario, acao, await lerAreas(db, usuario));
+            if (acao in leiturasEquipe) return resposta(await leiturasEquipe[acao](db, usuario, url.searchParams));
+        }
+        await conferirLeitura(getDb(), () => usuarioOpcional(request), acao);
+        if (acao in leiturasAbertas) return resposta(await leiturasAbertas[acao](getDb(), await usuarioOpcional(request), url.searchParams));
+        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }, url.searchParams.get('marca') || '', Math.max(0, Number(url.searchParams.get('antes')) || 0)));
         if (acao === 'cartao-perfil') return resposta(await obterCartaoPerfil(getDb(), url.searchParams.get('usuarioId'), await usuarioOpcional(request)));
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
+        if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
+        if (acao === 'captcha') return resposta(await novoCaptcha(url.searchParams.get('uso') === 'cadastro' ? 'cadastro' : 'entrar'));
+        if (acao === 'provedores') return resposta({provedores: provedoresAtivos(), correio: temCorreio()});
         if (acao === 'banners') return resposta({banners: await obterBanners(getDb())});
         if (acao === 'perfil-publico') return resposta(await obterPerfilPublico(getDb(), url.searchParams.get('handle') || '', await usuarioOpcional(request)));
         // Somente informações públicas: nenhuma lista, nota, progresso ou jogo pessoal.
@@ -61,33 +94,68 @@ export async function GET(request: Request) {
         if (acao === 'banners-admin') return resposta(await obterBannersAdmin(db, usuario));
         if (acao === 'salas-moderacao') return resposta(await listarMensagensSalasAdmin(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'conquistas') return resposta(await listarConquistas(db, usuario));
-        if (acao === 'perfil-social') return resposta(await obterPerfilSocial(db, usuario));
+        if (acao === 'perfil-social') return resposta(await obterPerfilSocial(db, usuario, url.searchParams.get('completo') === '1'));
         if (acao === 'handle-disponivel') return resposta(await consultarHandle(db, usuario, url.searchParams.get('handle')));
         if (acao === 'amizades') return resposta(await listarAmizades(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'salas') return resposta(await obterSalas(db, usuario));
-        if (acao === 'sala') return resposta(await obterSala(db, usuario, identificador(url.searchParams.get('salaId')), url.origin));
+        if (acao === 'sala') return resposta(await obterSala(db, usuario, identificador(url.searchParams.get('salaId')), url.origin, url.searchParams.get('leve') === '1'));
         if (acao === 'progresso-episodio') return resposta({segundos: await obterProgressoEpisodio(db, usuario, identificador(url.searchParams.get('episodioId')))});
-        if (acao === 'notificacoes') return resposta({notificacoes: await listarNotificacoes(db, usuario)});
+        if (acao === 'notificacoes') return resposta({...await paginaNotificacoes(db, usuario, url.searchParams.get('leve') === '1', Number(url.searchParams.get('antes')) || 0), marcos: await listarMarcos(db, usuario)});
         if (acao === 'temporadas-admin') return resposta(await obterTemporadasAdmin(db, usuario, identificador(url.searchParams.get('tituloId'))));
         if (acao === 'acervo-admin') {
             exigirAtivo(usuario);
-            if (usuario.papel !== 'administrador') throw new ErroApi('Somente administradores podem editar o acervo.', 403);
             return resposta(await obterAcervo(db, true));
+        }
+        if (acao === 'resumo-admin') {
+            const resumo = await obterResumoAdmin(db, usuario);
+            const { catalogo } = await obterAcervo(db, true);
+            const ativos = provedoresAtivos();
+            return resposta({ ...resumo, falhas: await listarFalhasSite(db), origem: url.origin, provedores: PROVEDORES.map(p => ({ ...p, pronto: ativos.includes(p.id) })),
+                nomes: Object.fromEntries(resumo.destaques.map(d => [d.tituloId, catalogo.find(t => t.id === d.tituloId)?.nome || d.tituloId])),
+                preparo: [
+                    { id: 'imagens', nome: 'Espaço grande para imagens', pronto: !!(env as unknown as { BUCKET?: unknown }).BUCKET, ajuda: 'As fotos já funcionam pelo banco. Ative o R2 na Cloudflare para ter mais espaço.' },
+                    { id: 'captcha', nome: 'Captcha da Cloudflare', pronto: turnstileLigado(), ajuda: 'O nosso já protege o cadastro. Para trocar, informe TURNSTILE_SITE_KEY e TURNSTILE_SECRET_KEY.' },
+                    { id: 'anuncios', nome: 'Anúncios', pronto: !!obterPublicidade(await lerSite(db)), ajuda: 'Cole os códigos do AdSense em Site, Geral, Propaganda.' },
+                    { id: 'contato', nome: 'E-mail de contato', pronto: !!((await lerSite(db)).buscadores.contato || emailContato()), ajuda: 'Preencha em Site, Geral. Aparece na página de contato e o AdSense confere.' },
+                    { id: 'denuncias', nome: 'Denúncias em dia', pronto: resumo.denuncias === 0, ajuda: `${resumo.denuncias} aguardando análise.` },
+                ] });
         }
         if (acao === 'moderacao') return resposta(await listarModeracao(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'estado') {
-            const [pessoal, acervo, aparencia] = await Promise.all([estado(db, usuario), obterAcervo(db), obterAparencia(db)]);
-            return resposta({...pessoal, ...acervo, aparencia});
+            const [pessoal, acervo, aparencia, areas] = await Promise.all([estado(db, usuario), obterAcervo(db), obterAparencia(db), lerAreas(db, usuario)]);
+            return resposta({...pessoal, ...(areas ? { usuario: { ...pessoal.usuario, areas } } : {}), ...acervo, aparencia});
         }
         throw new ErroApi('Ação desconhecida.');
     }
     catch (erro) {
-        return falha(erro);
+        return await falha(erro, new URL(request.url).searchParams.get('acao') || 'estado');
     }
 }
+/** Toca o aparelho de quem foi avisado, sem segurar a resposta. */
 export async function POST(request: Request) {
+    const inicio = Date.now(), feita = { acao: '', autor: '' }, r = await escrever(request, feita);
+    if (r.ok && feita.autor) avisarAparelhos(getDb(), feita.autor, feita.acao, inicio);
+    return r;
+}
+async function escrever(request: Request, feita: { acao: string; autor: string }) {
+    let acao = '';
     try {
-        const payload = await corpoJson(request), { db, usuario } = await contexto(request);
+        const payload = await corpoJson(request);
+        acao = String(payload.acao || '');
+        if (acao === 'registrar-falha') {
+            const limite = (env as unknown as { LIMITE_FALHA?: RateLimit }).LIMITE_FALHA, rede = redeDoIp(request.headers.get('cf-connecting-ip') || 'sem-ip');
+            if (limite && !(await limite.limit({ key: rede })).success) return resposta({ ok: true });
+            return resposta(await registrarFalhaSite(getDb(), payload));
+        }
+        const { db, usuario } = await contexto(request);
+        feita.acao = acao; feita.autor = usuario.id;
+        exigirEscrita(usuario, acao, acaoDaEquipe(acao) ? await lerAreas(db, usuario) : null);
+        await conferirSite(db, usuario, acao, payload);
+        const escrita = escritasEquipe[acao] || escritasAbertas[acao];
+        if (escrita) return resposta(await escrita(db, usuario, payload));
+        if (typeof payload.acao === 'string' && Object.hasOwn(escritas, payload.acao)) return resposta(await escritas[payload.acao](db, usuario, payload));
+        if (payload.acao === 'excluir-conta') return resposta(await excluirConta(db, usuario, payload, env.BUCKET as R2Bucket | undefined));
+        if (payload.acao === 'chat-digitando') return resposta(await sinalizarDigitacao(db, usuario, payload));
         if (payload.acao === 'chat-global-enviar') return resposta(await enviarChatGlobal(db, usuario, payload));
         if (payload.acao === 'chat-global-moderar') return resposta(await moderarChatGlobal(db, usuario, payload));
         if (payload.acao === 'atividade-video') return resposta(await registrarAtividadeVideo(db, usuario, payload));
@@ -101,13 +169,13 @@ export async function POST(request: Request) {
         if (typeof payload.acao === 'string' && payload.acao.startsWith('sala-')) return resposta(await mutarSala(db, usuario, payload, new URL(request.url).origin));
         if (payload.acao === 'salvar-aparencia') return resposta(await salvarAparencia(db, usuario, payload));
         if (payload.acao === 'notificacoes-ver') return resposta(await verNotificacoes(db, usuario, payload));
-        if (payload.acao === 'salvar-acervo') return resposta(await salvarAcervo(db, usuario, payload));
+        if (payload.acao === 'salvar-acervo') return resposta(await salvarComVersao(db, usuario, payload.tipo === 'editorial' ? 'editorial' : 'titulo', payload, p => salvarAcervo(db, usuario, p)));
         if (payload.acao === 'salvar-temporada') return resposta(await salvarTemporada(db, usuario, payload));
-        if (payload.acao === 'salvar-episodio') return resposta(await salvarEpisodio(db, usuario, payload, new URL(request.url).origin));
+        if (payload.acao === 'salvar-episodio') return resposta(await salvarComVersao(db, usuario, 'episodio', payload, p => salvarEpisodio(db, usuario, p, new URL(request.url).origin)));
         if (payload.acao === 'progresso-episodio') return resposta(await salvarProgressoEpisodio(db, usuario, payload));
         return resposta(await mutar(db, usuario, payload));
     }
     catch (erro) {
-        return falha(erro);
+        return await falha(erro, acao);
     }
 }

@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm build:preview",
+  "outputDirectory": "dist-preview",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://yokira.yokira.workers.dev/$1",
+      "permanent": false
+    }
+  ]
+}

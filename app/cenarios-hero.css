@@ -2,7 +2,7 @@
 .intro-cenarios{position:absolute;inset:-22px -18px;z-index:-1;overflow:hidden;pointer-events:none;contain:paint;isolation:isolate;border-radius:16px;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 93%,transparent)}
 .cenario-camada{position:absolute;inset:0}.cenario-anterior{z-index:0}.cenario-atual{z-index:1;animation:cenario-revelar 1.8s ease-out both}
 .cenario-ilustracao{position:absolute;inset:-4%;transform-origin:70% 55%;animation:cenario-cinematico 32s ease-in-out infinite alternate;will-change:transform}
-.cenario-ilustracao>img{display:block;width:100%;height:100%;object-fit:cover;object-position:66% center}
+.cenario-ilustracao img{display:block;width:100%;height:100%;object-fit:cover;object-position:66% center}
 .intro-cenarios::after{content:'';position:absolute;inset:0;z-index:5;background:linear-gradient(90deg,var(--bg),color-mix(in srgb,var(--bg) 78%,transparent) 22%,color-mix(in srgb,var(--bg) 12%,transparent) 67%,color-mix(in srgb,var(--bg) 35%,transparent));pointer-events:none}
 .cenario-atmosfera{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 .cenario-aurora{position:absolute;inset:-25%;z-index:2;opacity:.14;mix-blend-mode:screen;background:conic-gradient(from 80deg at 70% 45%,transparent 5%,color-mix(in srgb,var(--accent) 45%,transparent) 16%,transparent 26%,color-mix(in srgb,var(--gold) 20%,transparent) 34%,transparent 43%);animation:cenario-aurora 26s ease-in-out infinite alternate;transform-origin:70% 45%}
@@ -15,7 +15,7 @@
 @keyframes cenario-nevoa{from{transform:translateX(-3%);opacity:.4}to{transform:translateX(5%);opacity:.75}}
 @keyframes cenario-raios{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 html[data-efeitos=suave] .cenario-aurora,html[data-efeitos=suave] .cenario-raios{display:none}html[data-efeitos=suave] .cenario-ilustracao{animation:none;will-change:auto}
-@media(max-width:980px){.intro-cenarios{inset:-12px -12px;border-radius:10px}.cenario-ilustracao>img{object-position:72% center}.intro-main{padding-bottom:0}
+@media(max-width:980px){.intro-cenarios{inset:-12px -12px;border-radius:10px}.cenario-ilustracao img{object-position:72% center}.intro-main{padding-bottom:0}
   /* Correção específica da seção abaixo de "O que vale descobrir". */
   .trending-section{min-width:0;max-width:100%;overflow:clip}
   .trending-section .section-title{min-width:0;flex-wrap:wrap}
@@ -26,7 +26,7 @@ html[data-efeitos=suave] .cenario-aurora,html[data-efeitos=suave] .cenario-raios
     width:100%;max-width:100%;margin:0;padding:0;
   }
   .trending-section .anime-card{min-width:0;width:100%;max-width:100%;overflow:clip}
-  .trending-section .poster-wrap,.trending-section .poster-wrap>img{max-width:100%;min-width:0}
+  .trending-section .poster-wrap,.trending-section .poster-wrap img{max-width:100%;min-width:0}
   .trending-section .anime-card>strong,.trending-section .card-meta{
     max-width:100%;min-width:0;overflow-wrap:anywhere;
   }

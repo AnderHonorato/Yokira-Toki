@@ -21,6 +21,8 @@ export const salaMembros = sqliteTable('sala_membros', {
  usuarioId: text('usuario_id').notNull().references(() => usuarios.id),
  ativo: integer('ativo', { mode: 'boolean' }).notNull().default(sql`1`),
  expulso: integer('expulso', { mode: 'boolean' }).notNull().default(sql`0`), entrouEm: integer('entrou_em').notNull(),
+ /** Último sinal de quem está com a sala aberta: sem sinal, a vaga fica livre. */
+ vistoEm: integer('visto_em').notNull().default(0),
 }, t => [primaryKey({ columns: [t.salaId, t.usuarioId] }), index('sala_membros_usuario').on(t.usuarioId, t.ativo, t.salaId),
  check('sala_membros_ativo', sql`${t.ativo} IN (0,1)`), check('sala_membros_expulso', sql`${t.expulso} IN (0,1)`),
 ]);
@@ -28,7 +30,7 @@ export const salaMensagens = sqliteTable('sala_mensagens', {
  id: text('id').primaryKey(), salaId: text('sala_id').notNull().references(() => salas.id, { onDelete: 'cascade' }),
  autorId: text('autor_id').notNull().references(() => usuarios.id), corpo: text('corpo').notNull(),
  oculto: integer('oculto', { mode: 'boolean' }).notNull().default(sql`0`), criadoEm: integer('criado_em').notNull(),
-}, t => [index('sala_mensagens_recentes').on(t.salaId, t.criadoEm, t.id),
+}, t => [index('sala_mensagens_recentes').on(t.salaId, t.criadoEm, t.id), index('sala_mensagens_criado').on(t.criadoEm), index('sala_mensagens_autor').on(t.autorId, t.criadoEm),
  check('sala_mensagens_corpo', sql`length(${t.corpo}) BETWEEN 1 AND 1000`),
  check('sala_mensagens_oculto', sql`${t.oculto} IN (0,1)`),
 ]);

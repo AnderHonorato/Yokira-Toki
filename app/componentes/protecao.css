@@ -1,0 +1,6 @@
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body :is(input,textarea,select,[contenteditable=true],[data-copiavel],[data-copiavel] *,.administracao-area,.administracao-area *){-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none}
+
+/* O menu do link é o do link, e não o de salvar a imagem que está dentro dele. */
+a[href]{-webkit-touch-callout:default}a[href] img{pointer-events:none}

@@ -1,0 +1,45 @@
+.aviso-faixa-entrada{animation:aviso-abre .6s cubic-bezier(.2,.9,.25,1)}
+/* Nunca passa de uma linha. */
+.aviso-faixa{--av:#58b6ff;--av2:#a9e7ff;position:relative;isolation:isolate;max-width:min(88vw,2100px);margin:14px auto 12px;color:var(--text)}
+.aviso-faixa[data-tom=festa]{--av:#a45cff;--av2:#ff8fd4}.aviso-faixa[data-tom=atencao]{--av:#ff5a43;--av2:#ffc35c}.aviso-faixa[data-tom=sakura]{--av:#ff6fae;--av2:#ffd0e2}.aviso-faixa[data-tom=ouro]{--av:#e8a32f;--av2:#ffe6a3}.aviso-faixa[data-tom=jade]{--av:#2fc288;--av2:#c9ff9a}
+/* Vidro com a cor do aviso entrando pela esquerda; o ícone é uma folha viva. */
+.aviso-miolo.vidro{position:relative;display:flex;align-items:center;height:46px;overflow:hidden;border-radius:23px 23px 23px 9px;background-image:linear-gradient(100deg,color-mix(in srgb,var(--av) 42%,transparent),color-mix(in srgb,var(--av) 10%,transparent) 42%,transparent 70%)}
+.aviso-ler{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:100%;padding:0 12px 0 7px;text-align:left;font-size:13.5px}
+.aviso-icone{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:14px 14px 14px 5px;background:linear-gradient(140deg,var(--av2),var(--av));color:#120a1e;box-shadow:0 4px 14px -4px var(--av)}
+.aviso-trilho{flex:1;min-width:0;overflow:hidden;white-space:nowrap}.aviso-trilho>span{display:inline-flex;gap:10px;min-width:max-content}.aviso-trilho strong{font-weight:680}.aviso-trilho span span{opacity:.84}
+.aviso-trilho[data-corre=true]{-webkit-mask:linear-gradient(90deg,transparent,#000 10px calc(100% - 18px),transparent);mask:linear-gradient(90deg,transparent,#000 10px calc(100% - 18px),transparent)}
+.aviso-ir{display:inline-flex;align-items:center;gap:6px;flex:none;height:30px;max-width:38%;margin-right:9px;padding:0 11px;border-radius:99px;background:linear-gradient(120deg,var(--av),color-mix(in srgb,var(--av) 55%,var(--av2)));color:#0a0710;font-size:12px;font-weight:700;position:relative}.aviso-ir::after,.aviso-proximo::after{content:'';position:absolute;inset:-9px -4px}
+.aviso-ir span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aviso-ir svg{flex:none;transition:translate .25s}
+.aviso-proximo{position:relative;display:flex;align-items:center;gap:4px;flex:none;height:100%;margin-left:-8px;padding:0 20px 0 4px;color:var(--dim)}.aviso-proximo>span{display:flex;gap:4px}.aviso-proximo i{width:5px;height:5px;border-radius:9px;background:currentColor;opacity:.5;transition:width .4s,opacity .4s}.aviso-proximo i[data-ativo=true]{width:15px;opacity:1;background:var(--av2)}
+.aviso-faixa button:focus-visible{outline:2px solid var(--av2);outline-offset:-3px;border-radius:9px}
+@media(hover:hover){.aviso-ir:hover svg{translate:3px 0}.aviso-ler:hover strong{text-decoration:underline;text-underline-offset:3px}}
+@media(max-width:760px){.aviso-faixa{max-width:none;margin:10px 12px 8px}.aviso-miolo.vidro{height:44px}.aviso-ler{gap:9px;font-size:13px}.aviso-ir:not(:last-child) span{display:none}.aviso-ir:not(:last-child){width:30px;justify-content:center;padding:0}.aviso-ir span{max-width:84px}.aviso-proximo{padding-right:14px}.aviso-proximo svg{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ .aviso-ler{animation:aviso-troca .55s cubic-bezier(.2,.9,.25,1)}.aviso-icone svg{animation:aviso-pulsa 2.8s ease-in-out infinite}
+ .aviso-trilho[data-corre=true]>span{animation:aviso-corre var(--tempo) ease-in-out 1.2s infinite alternate}
+}
+/* Sem movimento, o texto comprido termina em reticências e abre inteiro ao tocar. */
+@media(prefers-reduced-motion:reduce){.aviso-trilho>span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}.aviso-trilho>span>span{margin-left:10px}}
+html[data-calma=sim] .aviso-trilho>span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+.aviso-janela{width:min(460px,calc(100vw - 28px));max-height:calc(100dvh - 28px);margin:auto;padding:0;overflow:auto;border:1px solid var(--border);border-radius:24px;background:var(--surface);color:var(--text);box-shadow:0 40px 90px -20px #000c}
+.aviso-janela::backdrop{background:#04060cc4;backdrop-filter:blur(6px)}
+.aviso-janela-corpo{--av:var(--accent);position:relative;overflow:hidden;text-align:center}
+.aviso-janela-corpo[data-tom=festa]{--av:#a45cff}.aviso-janela-corpo[data-tom=atencao]{--av:#e59a2f}.aviso-janela-corpo[data-tom=sakura]{--av:#ff6fae}.aviso-janela-corpo[data-tom=ouro]{--av:#e8a32f}.aviso-janela-corpo[data-tom=jade]{--av:#2fc288}
+.aviso-janela-corpo>img{width:100%;height:210px;object-fit:cover;mask-image:linear-gradient(#000 62%,transparent)}
+.aviso-arte{display:grid;place-items:center;height:150px;background:radial-gradient(circle at 50% 110%,color-mix(in srgb,var(--av) 60%,transparent),transparent 68%);color:color-mix(in srgb,var(--av) 70%,var(--text))}
+.aviso-janela-corpo>div{position:relative;padding:6px 24px 24px}
+.aviso-janela-corpo h2{margin:0 0 10px;font:500 25px/1.25 var(--serif);overflow-wrap:anywhere}
+.aviso-janela-corpo p{font-size:15px;line-height:1.6;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
+.aviso-acoes{display:flex;gap:10px;margin-top:22px}.aviso-acoes .button{flex:1;min-height:46px;border-radius:14px;font-size:14px}
+.aviso-confete{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.aviso-confete i{position:absolute;top:-14px;width:7px;height:12px;border-radius:2px;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .aviso-janela[open]{animation:aviso-sobe .5s cubic-bezier(.2,1.3,.35,1)}
+ .aviso-arte svg{animation:aviso-pulsa 2.8s ease-in-out infinite}
+ .aviso-confete i{animation:aviso-cai 2.8s linear infinite}
+}
+@keyframes aviso-abre{from{opacity:0;translate:0 -18px}}@keyframes aviso-raio{0%{opacity:0;translate:0 0}25%{opacity:1}100%{opacity:0;translate:0 var(--sobe,-20px);rotate:90deg}}@keyframes aviso-troca{from{opacity:0;translate:0 14px}}@keyframes aviso-corre{0%,8%{transform:none}92%,100%{transform:translateX(var(--sobra))}}
+@keyframes aviso-sobe{from{opacity:0;translate:0 40px;scale:.94}}
+@keyframes aviso-pulsa{50%{scale:1.12;rotate:-6deg}}
+@keyframes aviso-cai{8%{opacity:1}80%{opacity:.9}to{opacity:0;translate:0 330px;rotate:520deg}}

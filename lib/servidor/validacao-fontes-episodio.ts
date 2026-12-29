@@ -1,7 +1,9 @@
 import { ErroApi, identificador, inteiro, texto } from './validacao';
 import { enderecoMidia } from './validacao-acervo';
+import { ehYoutube, enderecoYoutube, idYoutube } from '../youtube';
 
-export type FonteEpisodio = { id: string; nome: string; tipo: 'direto' | 'drive' | 'incorporado'; url: string; ordem: number; ativo: boolean };
+export type FonteEpisodio = { id: string; nome: string; tipo: 'direto' | 'drive' | 'incorporado'; url: string; ordem: number; ativo: boolean; audio?: AudioFonte };
+export type AudioFonte = '' | 'dublado' | 'legendado';
 /** Validação sintática: nenhum provedor é consultado pelo servidor. */
 function enderecoExterno(valor: unknown, origem?: string): URL {
     const endereco = texto(valor, 'URL do player', 1, 2048);
@@ -24,9 +26,13 @@ export function validarFonteEpisodio(valor: unknown, indice = 0, origem?: string
     if (!valor || typeof valor !== 'object' || Array.isArray(valor)) throw new ErroApi('Fonte de vídeo inválida.');
     const p = valor as Record<string, unknown>;
     if (!['direto', 'drive', 'incorporado'].includes(String(p.tipo))) throw new ErroApi('Tipo de fonte inválido.');
-    const tipo = p.tipo as FonteEpisodio['tipo'];
+    // Link do YouTube serve em qualquer tipo: vira sempre o mesmo endereço, que o player reconhece.
+    const youtube = typeof p.url === 'string' && ehYoutube(p.url) ? idYoutube(p.url) : undefined;
+    if (youtube === null) throw new ErroApi('YouTube: use o link de um vídeo, não de canal ou playlist.');
+    const tipo = youtube ? 'incorporado' : p.tipo as FonteEpisodio['tipo'];
     let url: string;
-    if (tipo === 'direto') url = enderecoMidia(p.url, 'URL do vídeo');
+    if (youtube) url = enderecoYoutube(youtube);
+    else if (tipo === 'direto') url = enderecoMidia(p.url, 'URL do vídeo');
     else {
         const externo = enderecoExterno(p.url, origem);
         if (tipo === 'drive') {
@@ -35,9 +41,10 @@ export function validarFonteEpisodio(valor: unknown, indice = 0, origem?: string
             url = `https://drive.google.com/file/d/${id}/preview`;
         } else url = externo.href;
     }
+    if (p.audio !== undefined && !['', 'dublado', 'legendado'].includes(String(p.audio))) throw new ErroApi('Áudio da fonte inválido.');
     if (p.ativo !== undefined && typeof p.ativo !== 'boolean') throw new ErroApi('Disponibilidade da fonte inválida.');
     return { id: p.id === undefined || p.id === '' ? crypto.randomUUID() : identificador(p.id), nome: texto(p.nome, 'Nome da fonte', 1, 80), tipo, url,
-        ordem: inteiro(p.ordem ?? indice + 1, 'Ordem da fonte', 1, 1000), ativo: p.ativo === undefined ? true : p.ativo };
+        ordem: inteiro(p.ordem ?? indice + 1, 'Ordem da fonte', 1, 1000), ativo: p.ativo === undefined ? true : p.ativo, ...(p.audio ? { audio: p.audio as AudioFonte } : {}) };
 }
 export function validarFontesEpisodio(valor: unknown, origem?: string): FonteEpisodio[] | undefined {
     if (valor === undefined) return undefined;

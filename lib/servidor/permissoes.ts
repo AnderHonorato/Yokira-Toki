@@ -32,6 +32,12 @@ export function equipeAtiva(usuarioId: string, apenasAdmin = false): SQL {
     return sql`exists (select 1 from usuarios agente where agente.id=${usuarioId} and agente.suspenso=0
         and (agente.papel='administrador' or (${!apenasAdmin ? 1 : 0}=1 and agente.papel='moderador')))`;
 }
+/** Administrador ou editor de vídeos, conferido na própria escrita. */
+export const podeVideos = (usuarioId: string): SQL => sql`(${equipeAtiva(usuarioId, true)} or exists(select 1 from usuarios v join equipe_areas a on a.usuario_id=v.id where v.id=${usuarioId} and v.suspenso=0 and v.papel='editor' and instr(a.areas,'"videos"')>0))`;
+/** Primeira barreira, só pelo papel: a escrita confere o resto com `podeVideos`. */
+export const talvezVideos = (u: Usuario | null) => !!u && !u.suspenso && (u.papel === 'administrador' || u.papel === 'editor');
+/** Moderador não mexe no que administrador ou outro moderador escreveu; o que é seu, pode. */
+export const autorPermitido = (agente: string) => sql`select id from usuarios where (${equipeAtiva(agente)} and (id=${agente} or papel in ('membro','editor'))) or ${equipeAtiva(agente, true)}`;
 /** Somente identidade injetada pelo dispatch e configuração privada do Worker. */
 export async function promoverAdministradorConfigurado(db: Db, usuario: Usuario, cabecalhos: Headers): Promise<Usuario> {
     const configuracao = (env as unknown as { YOKIRA_ADMIN_EMAILS?: string }).YOKIRA_ADMIN_EMAILS || '';

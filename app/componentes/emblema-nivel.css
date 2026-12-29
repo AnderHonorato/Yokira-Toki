@@ -1,21 +1,21 @@
-.emblema-nivel{position:relative;display:inline-grid;place-items:center;max-width:100%;flex:none;isolation:isolate;vertical-align:middle}
-.emblema-nivel:before{content:'';position:absolute;inset:16%;z-index:-1;border-radius:50%;background:radial-gradient(circle,var(--nivel-cor),transparent 67%);opacity:var(--nivel-intensidade);filter:blur(12px)}
-.emblema-nivel>svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 4px 7px #0006)}
-.emblema-nivel[data-animado=true] .nivel-casco{animation:nivel-respirar 5s ease-in-out infinite}
-.emblema-nivel[data-animado=true] .nivel-aura{transform-origin:80px 80px;animation:nivel-orbitar 35s linear infinite}
-.emblema-nivel[data-animado=true] .nivel-reflexo{animation:nivel-refletir 7s ease-in-out infinite}
-.nivel-particulas circle{transform-origin:80px 80px;transform:rotate(calc(var(--i) * 360deg / var(--total)));opacity:calc(.2 + var(--nivel-intensidade) * .6)}
-.emblema-nivel[data-animado=true] .nivel-particulas circle{animation:nivel-faiscar 4s calc(var(--i) * -.4s) ease-in-out infinite}
-.emblema-nivel[data-tier="0"]:before{filter:blur(5px);opacity:.1}
-.emblema-nivel[data-tier="0"] .nivel-particulas{opacity:calc(.15 + var(--nivel-progresso) * .5)}
-.emblema-nivel[data-tier="7"] .nivel-asas{filter:drop-shadow(0 0 3px var(--nivel-cor))}
-@keyframes nivel-respirar{50%{filter:brightness(calc(1.04 + var(--nivel-intensidade) * .22))}}
-@keyframes nivel-orbitar{to{transform:rotate(360deg)}}
-@keyframes nivel-refletir{0%,25%{transform:translateX(-95px)}55%,100%{transform:translateX(190px)}}
-@keyframes nivel-faiscar{0%,100%{opacity:.12}50%{opacity:calc(.3 + var(--nivel-intensidade) * .7);transform:rotate(calc(var(--i) * 360deg / var(--total))) translateY(-3px)}}
-html[data-efeitos=suave] .emblema-nivel *{animation:none!important}
-html[data-efeitos=equilibrado] .nivel-particulas circle:nth-child(2n){display:none}
-@media(prefers-reduced-motion:reduce){.emblema-nivel *{animation:none!important}.nivel-reflexo{display:none}}
-
-.nivel-marca{position:absolute;left:28%;top:22%;width:44%;height:44%;pointer-events:none}
-.nivel-marca>.marca-animada{width:100%;height:100%}
+/* Número do nível: na placa forjada quando há espaço, solto e contornado nos tamanhos pequenos. */
+.nivel-numero{position:absolute;left:50%;top:80.9%;transform:translate(-50%,-50%);color:#fff;font-family:var(--mono);font-weight:800;line-height:1;letter-spacing:.02em;text-shadow:0 0 .6em var(--e-cor),0 1px 1px #000}
+.emblema-nivel[data-placa=false] .nivel-numero{top:86%;text-shadow:0 0 2px #05030f,0 0 3px #05030f,0 1px 3px #05030f,0 0 5px #05030f}
+.palavra-infinito{display:inline-flex;align-items:center;gap:.35em;vertical-align:middle}
+.palavra-infinito svg{width:1.9em;height:1em;overflow:visible;fill:none}
+.palavra-infinito path{stroke:#ff9ccb;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:62 38;filter:drop-shadow(0 0 4px #a970ff);animation:infinito-correr 2.6s linear infinite}
+.palavra-infinito b{font-family:var(--serif);font-style:italic;font-weight:650;font-size:1.15em;background:linear-gradient(100deg,#7fb2ff,#c49bff,#ff9ccb,#ffd9a0,#7fb2ff) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:infinito-cor 6s linear infinite}
+:root[data-theme=light] .palavra-infinito b{background-image:linear-gradient(100deg,#2f62c9,#7a3fd0,#c2307d,#2f62c9)}
+@keyframes infinito-correr{to{stroke-dashoffset:-100}}
+@keyframes infinito-cor{to{background-position:-250% 0}}
+html[data-efeitos=suave] .palavra-infinito :is(path,b){animation:none}
+@media(prefers-reduced-motion:reduce){.palavra-infinito :is(path,b){animation:none}}
+/* A partir do nível 100 só o infinito aparece; o número troca de lugar com ele ao passar o mouse ou focar. */
+.nivel-infinito{display:inline-grid;place-items:center;vertical-align:-.08em;line-height:1}.nivel-infinito>*{grid-area:1/1;transition:opacity .25s,scale .35s cubic-bezier(.2,1.4,.4,1)}
+.nivel-infinito svg{width:1.95em;height:1em;overflow:visible;fill:none;filter:drop-shadow(0 0 .22em var(--n-cor,#b48bff))}.nivel-infinito path{stroke-linecap:round}.nivel-infinito .ni-base{stroke:color-mix(in srgb,var(--n-cor,#c79bff) 72%,#fff);stroke-width:4.2}.nivel-infinito .ni-luz{stroke:#fff;stroke-width:3;stroke-dasharray:20 80}
+/* `visibility`: título com degradê recortado pinta até letra com opacidade zero. */
+.nivel-infinito b{visibility:hidden;opacity:0;scale:.5;font:inherit;font-variant-numeric:tabular-nums;color:var(--ni-num,inherit)}
+.emblema-3d:hover .nivel-infinito>svg,.nivel-infinito:hover>svg,:is(button,a):is(:hover,:focus-visible) .nivel-infinito>svg{opacity:0;scale:.5}
+.nivel-infinito:hover>b,.emblema-3d:hover .nivel-infinito>b,:is(button,a):is(:hover,:focus-visible) .nivel-infinito>b{visibility:visible;opacity:1;scale:1}
+.nivel-numero.nivel-infinito{display:inline-grid;text-shadow:none}.nivel-numero.nivel-infinito b{text-shadow:0 0 .6em var(--e-cor),0 1px 2px #000}.nivel-numero.nivel-infinito svg{--n-cor:var(--e-cor)}
+@media(prefers-reduced-motion:no-preference){.nivel-infinito .ni-luz{animation:infinito-correr 2.4s linear infinite}}html[data-efeitos=suave] .nivel-infinito .ni-luz{animation:none}

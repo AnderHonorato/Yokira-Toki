@@ -1,0 +1,1 @@
+ALTER TABLE `perfis_sociais` ADD `ocultos` text DEFAULT '[]' NOT NULL;

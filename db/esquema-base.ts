@@ -5,17 +5,21 @@ export const usuarios = sqliteTable('usuarios', {
     id: text('id').primaryKey(), nome: text('nome').notNull(), papel: text('papel', { enum: ['membro', 'editor', 'moderador', 'administrador'] }).notNull().default('membro'),
     suspenso: integer('suspenso', { mode: 'boolean' }).notNull().default(false),
     xp: integer('xp').notNull().default(0), criadoEm: integer('criado_em').notNull(),
-});
+}, t => [index('usuarios_xp').on(t.xp)]);
 export const publicacoes = sqliteTable('publicacoes', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     tipo: text('tipo').notNull(), titulo: text('titulo').notNull(), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('publicacoes_criado').on(t.criadoEm)]);
+    spoiler: integer('spoiler').notNull().default(0), editadoEm: integer('editado_em'),
+    /** XP que rendeu: volta atrás se a equipe ocultar. */
+    xp: integer('xp').notNull().default(0),
+}, t => [index('publicacoes_criado').on(t.criadoEm), index('publicacoes_autor').on(t.autorId, t.criadoEm)]);
 export const respostas = sqliteTable('respostas', {
     id: text('id').primaryKey(), publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     autorId: text('autor_id').notNull().references(() => usuarios.id), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('respostas_publicacao').on(t.publicacaoId)]);
+    xp: integer('xp').notNull().default(0), spoiler: integer('spoiler').notNull().default(0), editadoEm: integer('editado_em'),
+}, t => [index('respostas_publicacao').on(t.publicacaoId), index('respostas_criado').on(t.criadoEm), index('respostas_autor').on(t.autorId, t.criadoEm)]);
 export const opcoes = sqliteTable('opcoes', {
     publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id), tituloId: text('titulo_id').notNull(),
 }, t => [primaryKey({ columns: [t.publicacaoId, t.tituloId] })]);
@@ -27,7 +31,7 @@ export const lista = sqliteTable('lista', {
     situacao: text('situacao', { enum: situacoesColecao }).notNull().default('planejado'),
     episodiosVistos: integer('episodios_vistos').notNull().default(0), nota: integer('nota'),
     atualizadoEm: integer('atualizado_em').notNull().default(0),
-}, t => [primaryKey({ columns: [t.usuarioId, t.tituloId] }),
+}, t => [primaryKey({ columns: [t.usuarioId, t.tituloId] }), index('lista_titulo').on(t.tituloId, t.usuarioId),
     check('lista_situacao_valida', sql`${t.situacao} in ('planejado','assistindo','concluido','pausado','abandonado')`),
     check('lista_episodios_validos', sql`${t.episodiosVistos} >= 0 and ${t.episodiosVistos} <= 100000`),
     check('lista_nota_valida', sql`${t.nota} is null or (${t.nota} >= 1 and ${t.nota} <= 10)`),
@@ -44,7 +48,7 @@ export const limites = sqliteTable('limites', {
 
 export const denuncias = sqliteTable('denuncias', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
-    alvoTipo: text('alvo_tipo', { enum: ['publicacao', 'resposta'] }).notNull(), alvoId: text('alvo_id').notNull(),
+    alvoTipo: text('alvo_tipo', { enum: ['publicacao', 'resposta', 'chat', 'sala', 'clube', 'episodio', 'mural', 'perfil'] }).notNull(), alvoId: text('alvo_id').notNull(),
     motivo: text('motivo').notNull(), resolvida: integer('resolvida', { mode: 'boolean' }).notNull().default(false),
     criadoEm: integer('criado_em').notNull(),
 }, t => [uniqueIndex('denuncia_por_pessoa_alvo').on(t.autorId, t.alvoTipo, t.alvoId), index('denuncias_pendentes').on(t.resolvida, t.criadoEm)]);
@@ -52,7 +56,7 @@ export const registros = sqliteTable('registros_moderacao', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
     acao: text('acao').notNull(), alvoTipo: text('alvo_tipo').notNull(), alvoId: text('alvo_id').notNull(),
     motivo: text('motivo').notNull(), criadoEm: integer('criado_em').notNull(),
-}, t => [index('registros_criado').on(t.criadoEm)]);
+}, t => [index('registros_criado').on(t.criadoEm), index('registros_alvo').on(t.alvoId, t.criadoEm)]);
 export const disponibilidadeCatalogo = sqliteTable('catalogo_disponibilidade', {
     tituloId: text('titulo_id').primaryKey(), oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
 });
@@ -98,9 +102,9 @@ export const notificacoes = sqliteTable('notificacoes', {
     evento: text('evento').notNull(), tipo: text('tipo', { enum: ['conquista', 'nivel'] }).notNull(),
     titulo: text('titulo').notNull(), descricao: text('descricao').notNull(), destino: text('destino').notNull(),
     criadoEm: integer('criado_em').notNull(), lidaEm: integer('lida_em'), celebradaEm: integer('celebrada_em'),
-    badgeId: text('badge_id'),
+    badgeId: text('badge_id'), apagada: integer('apagada').notNull().default(0),
 }, t => [uniqueIndex('notificacoes_evento_usuario').on(t.usuarioId, t.evento),
-    index('notificacoes_usuario_criado').on(t.usuarioId, t.criadoEm),
+    index('notificacoes_usuario_criado').on(t.usuarioId, t.criadoEm), index('notificacoes_celebradas').on(t.celebradaEm),
     check('notificacoes_tipo_valido', sql`${t.tipo} IN ('conquista','nivel')`),
     check('notificacoes_destino_valido', sql`substr(${t.destino},1,4)='/?p=' AND length(${t.destino})<=400 AND instr(${t.destino},':')=0 AND instr(${t.destino},char(92))=0`),
 ]);
@@ -109,7 +113,7 @@ export const episodioFontes = sqliteTable('episodio_fontes', {
     id: text('id').primaryKey(), episodioId: text('episodio_id').notNull().references(() => episodios.id),
     nome: text('nome').notNull(), tipo: text('tipo', { enum: ['direto', 'drive', 'incorporado'] }).notNull(),
     url: text('url').notNull(), ordem: integer('ordem').notNull().default(1),
-    ativo: integer('ativo', { mode: 'boolean' }).notNull().default(sql`1`),
+    ativo: integer('ativo', { mode: 'boolean' }).notNull().default(sql`1`), audio: text('audio').notNull().default(''),
 }, t => [index('episodio_fontes_ordem').on(t.episodioId, t.ordem, t.id),
     check('episodio_fontes_tipo_valido', sql`${t.tipo} IN ('direto','drive','incorporado')`),
     check('episodio_fontes_ordem_valida', sql`${t.ordem} BETWEEN 1 AND 1000`),
@@ -126,7 +130,7 @@ export const midia = sqliteTable('midia', {
 }, t => [index('midia_dono_status').on(t.donoId, t.status),
     check('midia_tipo_valido', sql`${t.tipo} IN ('video','imagem')`),
     check('midia_mime_valido', sql`${t.mime} IN ('video/mp4','video/webm','image/png','image/jpeg','image/webp','image/avif')`),
-    check('midia_tamanho_valido', sql`${t.tamanho} BETWEEN 1 AND 104857600`),
+    check('midia_tamanho_valido', sql`${t.tamanho} BETWEEN 1 AND 5368709120`),
     check('midia_status_valido', sql`${t.status} IN ('enviando','pronto','falhou')`),
 ]);
 

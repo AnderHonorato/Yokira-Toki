@@ -1,43 +1,36 @@
 'use client';
-import { useId, type CSSProperties } from 'react';
-import { BookOpen, BookMarked, Crown, Eye, Flag, Flame, Gem, HeartHandshake, House, Library, ListChecks,
- MessageCircle, MessagesSquare, Orbit, PenLine, ShieldCheck, Sparkles, Sprout, Swords, Trophy } from 'lucide-react';
-import { nomesRaridades, obterConquista } from '@/lib/conquistas';
+import type { CSSProperties } from 'react';
+import { BookOpen, BookMarked, Crown, Flame, Gem, HeartHandshake, House, ListChecks, LockKeyhole, MessageCircle,
+ MessagesSquare, Moon, Orbit, PenLine, Sparkles, Sprout, Star, Swords, Trophy, Tv, Users, CalendarCheck, Cake, Target, Heart, ScrollText, CalendarHeart, MessageSquareQuote, Shield, StickyNote, Ticket, Layers } from 'lucide-react';
+import { conquistas, nomesRaridades, obterConquista, RARIDADES, type ConquistaDefinicao, type FormaConquista } from '@/lib/conquistas';
+import Emblema3D from './emblema-3d';
 import './emblema-conquista.css';
-import {useMovimentoVisivel} from './movimento-visivel';
-const icones = { 'boas-vindas': Sprout, 'primeira-publicacao': PenLine, 'primeiro-jogo': Swords,
- 'primeira-colecao': BookMarked, colecionador: Eye, 'biblioteca-viva': Library, 'tres-finais': Flag,
- 'vinte-finais': BookOpen, 'cem-finais': Crown, critico: Gem, cronista: MessageCircle,
- conversador: MessagesSquare, 'voz-ativa': ListChecks, 'dez-desafios': ShieldCheck,
- 'explorador-jogos': Orbit, 'cinco-vitorias': Flame, 'primeiro-vinculo': HeartHandshake,
- anfitriao: House, companhia: Sparkles, 'presenca-lendaria': Trophy };
-const formas = {
- semente: 'M50 5C80 16 93 38 90 61C88 82 69 95 50 95C31 95 12 82 10 61C7 38 20 16 50 5Z',
- escudo: 'M50 5L89 20V53C89 73 71 88 50 97C29 88 11 73 11 53V20Z',
- losango: 'M50 3L94 50L50 97L6 50Z',
- hexagono: 'M26 7H74L98 50L74 93H26L2 50Z',
- estrela: 'M50 2L63 27L91 21L84 49L98 72L69 76L50 98L31 76L2 72L16 49L9 21L37 27Z',
- coroa: 'M8 24L31 42L50 7L69 42L92 24L84 81L50 97L16 81Z',
-};
-export function EmblemaConquista({ badgeId, tamanho = 76, animado = false, rotulo = true }: {
- badgeId: string; tamanho?: number; animado?: boolean; rotulo?: boolean;
+
+const icones = { 'boas-vindas': Sprout, colecao: BookMarked, finais: BookOpen, maratona: Tv, critico: Gem, forum: PenLine,
+ conversa: MessagesSquare, chat: MessageCircle, votos: ListChecks, jogos: Swords, vitorias: Flame, amizade: HeartHandshake,
+ anfitriao: House, companhia: Users, presenca: CalendarCheck, nivel: Trophy, 'explorador-jogos': Orbit, 'mestre-modos': Crown,
+ missoes: ScrollText, semana: CalendarHeart, favoritos: Heart, comentarista: MessageSquareQuote, clubes: Shield, recados: StickyNote, bolao: Ticket, album: Layers,
+ coruja: Moon, 'gosto-perfeito': Star, 'um-ano': Cake };
+/** Onde fica o cristal de cada modelo, para o símbolo assentar nele. */
+const CENTRO: Record<FormaConquista, [topo: number, escala: number]> = { lua: [53, .19], dragao: [53, .17], oni: [80.6, .12], fenix: [52.4, .17], objeto: [84, .13] };
+/** Emblema sem irmãos já nasce no acabamento da própria raridade. */
+function acabamento(c: ConquistaDefinicao) {
+ const unico = c.familia !== 'boas-vindas' && conquistas.filter(o => o.familia === c.familia).length === 1;
+ return unico ? RARIDADES.indexOf(c.raridade) + 1 : c.estagio;
+}
+/** Modelos que têm peças móveis atrás do corpo a partir de cada acabamento. */
+const COM_ASAS: Record<FormaConquista, number> = { lua: 3, dragao: 3, oni: 3, fenix: 1, objeto: 2 };
+export const temAsas = (badgeId: string) => { const c = obterConquista(badgeId); return !!c && acabamento(c) >= COM_ASAS[c.forma]; };
+export function EmblemaConquista({ badgeId, tamanho = 76, animado = false, rotulo = true, bloqueado = false }: {
+ badgeId: string; tamanho?: number; animado?: boolean; rotulo?: boolean; bloqueado?: boolean;
 }) {
- const id = useId().replace(/:/g, ''), conquista = obterConquista(badgeId),{referencia:referenciaMovimento,ativo:movimentoAtivo}=useMovimentoVisivel<HTMLSpanElement>(animado&&!!conquista);
+ const conquista = obterConquista(badgeId);
  if (!conquista) return null;
- const Icone = icones[badgeId as keyof typeof icones] || Gem;
- return <span ref={referenciaMovimento} className="emblema-conquista" data-raridade={conquista.raridade} data-animado={movimentoAtivo}
-  style={{ '--emblema-cor': conquista.cor, '--emblema-tamanho': `${tamanho}px` } as CSSProperties}
-  role={rotulo ? 'img' : undefined} aria-label={rotulo ? `${conquista.titulo}, ${nomesRaridades[conquista.raridade]}` : undefined}
-  aria-hidden={!rotulo || undefined}>
-  <span className="emblema-conquista-aura"/><svg viewBox="0 0 100 100" aria-hidden="true">
-   <defs><linearGradient id={`${id}-metal`} x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stopColor="#fff"/><stop offset=".3" stopColor={conquista.cor}/><stop offset=".72" stopColor={conquista.cor} stopOpacity=".5"/><stop offset="1" stopColor="#fff"/>
-   </linearGradient></defs>
-   <path d={formas[conquista.forma]} fill="#111522" stroke={`url(#${id}-metal)`} strokeWidth="3"/>
-   <path d={formas[conquista.forma]} fill={conquista.cor} fillOpacity=".13" transform="translate(9 9) scale(.82)" stroke={conquista.cor} strokeWidth=".9"/>
-   <path d="M27 72L38 77M62 77L73 72" fill="none" stroke={conquista.cor} strokeWidth="2"/>
-  </svg><Icone className="emblema-conquista-icone" size={tamanho * .35} strokeWidth={1.6}/>
-  <span className="emblema-conquista-luz"/>
- </span>;
+ const Icone = bloqueado ? (conquista.secreta ? Sparkles : LockKeyhole) : icones[conquista.familia as keyof typeof icones] || Target;
+ const n = acabamento(conquista), [topo, escala] = CENTRO[conquista.forma];
+ return <Emblema3D arquivo={badgeId} asas={n >= COM_ASAS[conquista.forma]} tamanho={tamanho} animado={animado && !bloqueado} cor={conquista.cor} brilho={bloqueado ? 0 : .25 + n * .12} classe="emblema-conquista"
+  rotulo={rotulo ? `${conquista.titulo}, ${nomesRaridades[conquista.raridade]}` : undefined} dados={{ 'data-raridade': conquista.raridade, 'data-bloqueado': bloqueado }}>
+  {(bloqueado || conquista.forma !== 'objeto') && <span className="emblema-simbolo" style={{ '--topo': `${topo}%` } as CSSProperties}><Icone size={Math.max(9, tamanho * escala)} strokeWidth={tamanho < 64 ? 2.6 : 2.1}/></span>}
+ </Emblema3D>;
 }
 export default EmblemaConquista;

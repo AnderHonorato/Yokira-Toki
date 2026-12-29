@@ -1,0 +1,24 @@
+/* Sem anúncio preenchido não sobra caixa, rótulo nem espaço. */
+.anuncio { max-width: 970px; margin-inline: auto; text-align: center; }
+.anuncio ins { display: block; }
+.anuncio > span { display: none; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.anuncio:has(ins[data-ad-status="filled"]) { margin-top: 40px; }
+.anuncio:has(ins[data-ad-status="filled"]) > span { display: block; }
+.anuncio:has(ins[data-ad-status="unfilled"]) { display: none; }
+
+.anuncio-simulado{width:100%;max-width:970px;margin:40px auto 0;text-align:center}
+.anuncio-simulado small{display:block;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.anuncio-simulado>div{position:relative;display:grid;place-content:center;gap:4px;height:250px;overflow:hidden;border-radius:10px;border:1px dashed color-mix(in srgb,var(--accent) 55%,transparent);background:linear-gradient(120deg,#1a2147,#3b2458 50%,#1b3358)}
+.anuncio-simulado i{position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff1f 50%,transparent 65%);translate:-100% 0;animation:simulado-brilho 4s ease-in-out infinite}
+.anuncio-simulado b{color:#fff;font-size:22px}.anuncio-simulado span{color:#cfd6f2;font:12px var(--mono)}
+.anuncio-simulado[data-formato=retangulo]{max-width:300px}
+.anuncio-simulado[data-formato=celular]{max-width:320px}.anuncio-simulado[data-formato=celular]>div{height:100px}
+.anuncio-simulado[data-formato=celular] b{font-size:16px}
+@media(max-width:600px){.anuncio-simulado[data-formato=faixa]>div{height:180px}}
+@keyframes simulado-brilho{to{translate:100% 0}}
+@media(prefers-reduced-motion:reduce){.anuncio-simulado i{animation:none}}
+
+.anuncio-lugar{grid-column:1/-1;min-width:0;width:100%}.anuncio-lugar:has(.anuncio-simulado){margin:14px 0 26px}.anuncio-lugar .anuncio-simulado{margin-top:0}
+
+.anuncio-tirar{display:none;margin:6px auto 0;padding:0 16px;min-height:40px;border-radius:20px;color:var(--dim);font-size:13px;text-decoration:underline;text-underline-offset:3px}.anuncio-tirar:hover{color:var(--text)}
+.anuncio-lugar:has([data-ad-status=filled],.anuncio-simulado) .anuncio-tirar{display:block}

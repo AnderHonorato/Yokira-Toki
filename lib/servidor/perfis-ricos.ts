@@ -3,7 +3,9 @@ import type { Db, Usuario } from './permissoes';
 import { ErroApi, identificador } from './validacao';
 import { ativoSocial, colunasPessoa, pessoa, relacaoSql, semBloqueio } from './social-base';
 import { obterAcervo } from './catalogo-administrativo';
-import { listarDestaquesConquistas } from './conquistas';
+import { listarDestaquesConquistas, obterFrasePerfil } from './conquistas';
+import { planoDe } from './apoiadores';
+import { fraseVisivel } from '../frases';
 import {visualEquipado} from './personalizacao-perfil';
 import {visualPerfilPadrao} from '../personalizacao-perfil';
 import type { AtividadePerfil, CartaoPerfil, PessoaSocial } from '../social';
@@ -46,8 +48,10 @@ export async function obterCartaoPerfil(db: Db, valor: unknown, usuario: Usuario
  left join amizades a on a.usuario_a=min(${id},u.id) and a.usuario_b=max(${id},u.id)
  where u.id=${alvoId} and u.suspenso=0 and ${semBloqueio(id, alvoId)} limit 1`);
  if (!linha) throw new ErroApi('Perfil não encontrado ou indisponível.', 404);
- const conquistas = linha.acessivel && (linha.mostrar || linha.id === id) ? (await listarDestaquesConquistas(db, alvoId)).slice(0, 3) : [];
+ const conquistas = linha.acessivel && (linha.mostrar || linha.id === id) ? await listarDestaquesConquistas(db, alvoId) : [];
+ const frase = linha.acessivel && (linha.mostrar || linha.id === id) ? await obterFrasePerfil(db, alvoId) : '';
  const visual=linha.acessivel?await visualEquipado(db,alvoId,linha.visual):{...visualPerfilPadrao};
+ const plano = linha.acessivel ? await planoDe(db, alvoId) : null;
  return { perfil: { ...pessoa(linha), visual, avatar: linha.avatar, banner:visual.capa==='pessoal'?linha.banner:'', acessivel: !!linha.acessivel,
-  conquistas, atividade: linha.acessivel ? await obterAtividadePerfil(db, alvoId, id) : null } };
+  conquistas, frase: fraseVisivel(frase, plano === 'yokira'), plano, atividade: linha.acessivel ? await obterAtividadePerfil(db, alvoId, id) : null } };
 }

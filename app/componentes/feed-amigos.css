@@ -1,0 +1,6 @@
+.feed-amigos{margin:4px 0 26px}.feed-amigos h2{font-size:18px;margin:0 0 12px}.feed-amigos>div{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:4px 2px 8px}
+.feed-amigos article{flex:0 0 286px;display:flex;align-items:center;gap:9px;padding:11px;border-radius:20px;scroll-snap-align:start;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 11%,var(--surface)),var(--surface));animation:surge .5s calc(var(--i)*55ms) both cubic-bezier(.2,.8,.2,1);transition:translate .25s}.feed-amigos article:hover{translate:0 -4px}
+.feed-amigos article>button{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;font-size:13px;color:var(--dim)}.feed-amigos article>button>span{min-width:0}.feed-amigos b{color:var(--text)}.feed-amigos strong{display:block;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.feed-amigos small{font-size:12px;color:var(--muted)}.feed-amigos article img:not(.social-avatar img){width:44px;height:60px;object-fit:cover;border-radius:9px}
+@keyframes surge{from{opacity:0;transform:translateY(12px)}}@media(prefers-reduced-motion:reduce){.feed-amigos article{animation:none}}
+
+.sc-atalhos{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}

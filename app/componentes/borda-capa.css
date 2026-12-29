@@ -1,0 +1,24 @@
+/* O friso da arte passa a 40% do canto; o resto do ornamento sobra para fora. */
+.borda-capa{position:absolute;z-index:1;inset:calc(var(--b-canto)*-.36);pointer-events:none;filter:drop-shadow(0 3px 7px #0009)}
+.borda-capa::before,.borda-capa i{content:'';position:absolute;inset:0;border:var(--b-canto) solid transparent;border-image:var(--b-arte) 34% / var(--b-canto) stretch}
+.borda-capa i{filter:brightness(2.1) saturate(1.2);-webkit-mask:linear-gradient(115deg,transparent 44%,#000 50%,transparent 56%) 130% 0/300% 100% no-repeat border-box;mask:linear-gradient(115deg,transparent 44%,#000 50%,transparent 56%) 130% 0/300% 100% no-repeat border-box}
+@media(prefers-reduced-motion:no-preference){.borda-capa i{animation:borda-brilho 5.2s ease-in-out infinite}.borda-capa::before{animation:borda-respira 4s ease-in-out infinite}}
+@keyframes borda-brilho{0%,30%{-webkit-mask-position:130% 0;mask-position:130% 0}80%,100%{-webkit-mask-position:-30% 0;mask-position:-30% 0}}
+@keyframes borda-respira{50%{filter:brightness(1.22)}}
+html[data-efeitos=suave] .borda-capa *{animation:none}
+/* Veneno: a gosma respira, as luzes verdes piscam por dentro e os rasgos acendem de dentro para fora. */
+.borda-capa[data-veneno]{filter:drop-shadow(0 5px 12px #2a0866cc)}
+.borda-capa[data-veneno] b{position:absolute;inset:0;border:var(--b-canto) solid transparent;border-image:url(/emblemas/borda-yokira-l.webp) 34% / var(--b-canto) stretch;filter:drop-shadow(0 0 6px #4dff62b0)}
+.borda-garras{position:absolute;left:calc(var(--b-canto)*.02);top:calc(var(--b-canto)*-.06);width:calc(var(--b-canto)*2.1);aspect-ratio:1;filter:drop-shadow(0 0 7px #52ff66aa) drop-shadow(0 0 2px #000)}
+.borda-garras img{display:block;width:100%;height:100%;max-width:none}
+@media(prefers-reduced-motion:no-preference){.borda-capa[data-veneno] b{animation:veneno-pisca 4.7s linear infinite}.borda-garras{animation:garras-luz 3.6s ease-in-out infinite}.borda-garras img{animation:garras-rasga .75s cubic-bezier(.7,0,.2,1) .25s both}}
+@keyframes veneno-pisca{0%,9%,13%,37%,43%,68%,71%,74%,100%{opacity:1}11%,40%,69.5%{opacity:.12}72.500%{opacity:.45}85%{opacity:.62}}
+@keyframes garras-luz{50%{filter:drop-shadow(0 0 13px #7dff8ce0) drop-shadow(0 0 2px #000)}}
+@keyframes garras-rasga{from{clip-path:polygon(100% 100%,100% 100%,100% 100%)}to{clip-path:polygon(100% 100%,-130% 100%,100% -130%)}}
+/* Lados compridos com gotas de verdade: 1 unidade da arte vale canto/1,394 e o tubo fica a 0,55 unidade da beirada. */
+.borda-escorre{--u:calc(var(--b-canto)/1.394);--m:linear-gradient(90deg,transparent,#000 calc(var(--b-canto)*.42),#000 calc(100% - var(--b-canto)*.42),transparent);position:absolute;inset:0 calc(var(--b-canto)*.62)}
+.borda-escorre::before,.borda-escorre::after{-webkit-mask:var(--m);mask:var(--m);content:'';position:absolute;left:0;right:0;height:calc(var(--u)*1.4);background:url(/emblemas/borda-yokira-baixo.webp) 0 0/calc(var(--u)*16) 100% repeat-x;bottom:calc(var(--u)*-.45);transform-origin:50% 28%}
+.borda-escorre::after{bottom:auto;top:calc(var(--u)*.03);background-image:url(/emblemas/borda-yokira-cima.webp);transform-origin:50% 36%}
+.borda-escorre-luz::before{background-image:url(/emblemas/borda-yokira-baixo-l.webp)}.borda-escorre-luz::after{background-image:url(/emblemas/borda-yokira-cima-l.webp)}
+@media(prefers-reduced-motion:no-preference){.borda-escorre::before,.borda-escorre::after{animation:borda-escorre 4.6s ease-in-out infinite}.borda-escorre-luz{animation:veneno-pisca 5.3s linear -1.7s infinite}}
+@keyframes borda-escorre{50%{transform:scaleY(1.07)}}

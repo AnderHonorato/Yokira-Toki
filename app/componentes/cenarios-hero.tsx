@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {adiantarArte,arteCelular,CELULAR} from '@/lib/arte-celular';
 import AtmosferaCenario from './atmosfera-cenario';
 import {useMovimentoVisivel} from './movimento-visivel';
 
@@ -16,7 +17,7 @@ export const NOMES_CENARIOS = ['Sakura ao luar','Metrópole sob chuva','Ilhas ce
 type Cena = {atual:number;anterior:number|null};
 function Arte({indice}:{indice:number}) {
  const endereco=CENARIOS_HERO[indice];
- return <div className="cenario-ilustracao" data-cenario-src={endereco}><img src={endereco} alt="" decoding="async" fetchPriority="high" onError={evento=>{const imagem=evento.currentTarget;if(!imagem.dataset.fallback){imagem.dataset.fallback='true';imagem.src=endereco.replace('.webp','.svg');}}}/></div>;
+ return <div className="cenario-ilustracao" data-cenario-src={endereco}><picture><source media={CELULAR} srcSet={arteCelular(endereco)}/><img src={endereco} alt="" decoding="async" fetchPriority="high" onError={evento=>{const imagem=evento.currentTarget;if(!imagem.dataset.fallback){imagem.dataset.fallback='true';imagem.previousElementSibling?.remove();imagem.src=endereco.replace('.webp','.svg');}}}/></picture></div>;
 }
 export default function CenariosHero({indice=0}:{indice?:number}) {
  const {referencia:referenciaMovimento,ativo:movimentoAtivo}=useMovimentoVisivel<HTMLDivElement>();
@@ -25,9 +26,9 @@ export default function CenariosHero({indice=0}:{indice?:number}) {
  useEffect(()=>{
   if(cena.atual===seguro)return;
   let ativo=true;
-  const imagem=new Image();
+  const imagem=adiantarArte(CENARIOS_HERO[seguro]);
   const aplicar=()=>{if(ativo)setCena(antes=>antes.atual===seguro?antes:{atual:seguro,anterior:antes.atual});};
-  imagem.onload=aplicar;imagem.onerror=aplicar;imagem.src=CENARIOS_HERO[seguro];
+  imagem.onload=aplicar;imagem.onerror=aplicar;
   return()=>{ativo=false;};
  },[seguro,cena.atual]);
  useEffect(()=>{

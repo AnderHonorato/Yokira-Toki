@@ -8,8 +8,8 @@ export function MarcaAnimada({tamanho=52,destaque=false,animado=true}:{tamanho?:
  const id=useId().replace(/:/g,''),{referencia:raiz,ativo:animar}=useMovimentoVisivel<SVGSVGElement>(animado);
  const recorte='M71 15C101-5 159-2 172 43L180 78 154 102 124 96 98 80 82 63 95 45 79 31Z';
  const cabeca='M109 50C127 46 160 54 176 73L170 96 150 103 125 92 111 77Z';
- const arte=<image href="/marca/emblema-192.png" width="192" height="192"/>;
- return <svg ref={raiz} className="marca-animada" data-destaque={destaque} data-original="/marca/emblema-192.png" data-animado={animar} width={tamanho} height={tamanho} viewBox="0 0 192 192" aria-hidden="true" focusable="false">
+ const arte=<image href="/marca/emblema-192.webp" width="192" height="192"/>;
+ return <svg ref={raiz} className="marca-animada" data-destaque={destaque} data-original="/marca/emblema-192.webp" data-animado={animar} width={tamanho} height={tamanho} viewBox="0 0 192 192" aria-hidden="true" focusable="false">
   <defs>
    <clipPath id={`${id}-cobra`}><path d={recorte}/></clipPath>
    <clipPath id={`${id}-cabeca`}><path d={cabeca}/></clipPath>

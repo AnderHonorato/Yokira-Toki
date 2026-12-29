@@ -2,7 +2,7 @@ import { ErroApi, identificador, inteiro, texto } from './validacao';
 export function camposBanner(payload: Record<string, unknown>, nomes: string[]) {
  const permitidos = new Set(['acao', 'motivo', ...nomes]);
  if (Object.keys(payload).some(chave => !permitidos.has(chave))) throw new ErroApi('Campo de banner não permitido.');
- return texto(payload.motivo, 'Motivo', 3, 500);
+ return payload.motivo === undefined || payload.motivo === '' ? 'Sem observação.' : texto(payload.motivo, 'Motivo', 3, 500);
 }
 /** Somente recursos locais absolutos ou HTTPS, sem credenciais, controles ou protocolos ativos. */
 export function urlBanner(valor: unknown, imagem = false, opcional = false): string {

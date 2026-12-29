@@ -1,0 +1,21 @@
+name: Site no ar
+# O GitHub manda e-mail para o dono quando esta conferida falha. Só roda sozinha a partir da branch main.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Abrir o site e ler os dados
+        env:
+          SITE: https://yokira.yokira.workers.dev
+        run: |
+          for tentativa in 1 2 3; do
+            if curl -fsS -m 25 -o /dev/null "$SITE/" && curl -fsS -m 25 "$SITE/api/yokira?acao=publico" | grep -q catalogo; then echo "No ar."; exit 0; fi
+            sleep 30
+          done
+          echo "::error::O site não respondeu em três tentativas."; exit 1

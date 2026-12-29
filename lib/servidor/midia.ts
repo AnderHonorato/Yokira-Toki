@@ -1,13 +1,14 @@
+import { erroCompleto } from '../erros';
 import { sql } from 'drizzle-orm';
 import { obterAcervo } from './catalogo-administrativo';
-import { equipeAtiva, loteAtomico, type Db, type Usuario } from './permissoes';
+import { podeVideos, talvezVideos, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
-import { intervaloMidia, limitarFluxoMidia, validarEnvioMidia } from './validacao-midia';
+import { intervaloMidia, limitarFluxoMidia, validarEnvioMidia, validarInicioVideo, PARTE_VIDEO } from './validacao-midia';
 
 type Midia = { id: string; chave: string; tipo: 'video' | 'imagem'; mime: string; tamanho: number };
 export function falhaMidia(erro: unknown) {
-    const mensagem = erro instanceof ErroApi ? erro.message : 'Não foi possível concluir o envio ou abrir a mídia. Tente novamente.';
-    if (!(erro instanceof ErroApi)) console.error('yokira_midia_error');
+    const mensagem = erro instanceof ErroApi ? erro.message : erroCompleto('imagem', 3);
+    if (!(erro instanceof ErroApi)) console.error('IMAGEM-03');
     return Response.json({ erro: mensagem, error: mensagem }, {
         status: erro instanceof ErroApi ? erro.status : 500,
         headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
@@ -18,18 +19,18 @@ export function exigirBucket(bucket?: R2Bucket): R2Bucket {
     return bucket;
 }
 async function administradorAtivo(db: Db, usuario?: Usuario): Promise<boolean> {
-    if (!usuario || usuario.suspenso || usuario.papel !== 'administrador') return false;
-    const [ativo] = await db.all<{ ativo: number }>(sql`select 1 as ativo where ${equipeAtiva(usuario.id, true)}`);
+    if (!usuario || !talvezVideos(usuario)) return false;
+    const [ativo] = await db.all<{ ativo: number }>(sql`select 1 as ativo where ${podeVideos(usuario.id)}`);
     return !!ativo;
 }
 export async function enviarMidia(db: Db, usuario: Usuario, bucket: R2Bucket, request: Request) {
-    if (usuario.suspenso || usuario.papel !== 'administrador') throw new ErroApi('Somente administradores ativos podem enviar mídia.', 403);
+    if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode enviar mídia.', 403);
     const p = validarEnvioMidia(request), id = crypto.randomUUID();
     const chave = `midia/${crypto.randomUUID()}.${p.extensao}`, agora = Date.now();
     const [criado] = await db.all<{ id: string }>(sql`insert into midia(id,dono_id,chave,nome,tipo,mime,tamanho,status,criado_em,atualizado_em)
         select ${id},${usuario.id},${chave},${p.nome},${p.tipo},${p.mime},${p.tamanho},'enviando',${agora},${agora}
-        where ${equipeAtiva(usuario.id, true)} returning id`);
-    if (!criado) throw new ErroApi('Sua permissão de administrador não está mais ativa.', 403);
+        where ${podeVideos(usuario.id)} returning id`);
+    if (!criado) throw new ErroApi('Sua permissão não está mais ativa.', 403);
     const cancelamento = new AbortController();
     try {
         // R2 exige tamanho conhecido: FixedLengthStream preserva streaming e confere o comprimento.
@@ -37,10 +38,10 @@ export async function enviarMidia(db: Db, usuario: Usuario, bucket: R2Bucket, re
         const fluxo = limitarFluxoMidia(request.body!, p.tamanho).pipeTo(fixo.writable, { signal: cancelamento.signal });
         await Promise.all([fluxo, bucket.put(chave, fixo.readable, { httpMetadata: { contentType: p.mime } })]);
         const [concluido] = await loteAtomico(db, [sql`update midia set status='pronto',atualizado_em=${Date.now()}
-            where id=${id} and status='enviando' and ${equipeAtiva(usuario.id, true)} returning id`,
+            where id=${id} and status='enviando' and ${podeVideos(usuario.id)} returning id`,
             sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em)
                 select ${crypto.randomUUID()},${usuario.id},'enviar-midia','midia',${id},'Arquivo enviado para o armazenamento do servidor.',${Date.now()} where changes()>0`]);
-        if (!concluido.results?.length) throw new ErroApi('Sua permissão de administrador mudou durante o envio. O arquivo não foi publicado.', 403);
+        if (!concluido.results?.length) throw new ErroApi('Sua permissão mudou durante o envio. O arquivo não foi publicado.', 403);
         return { id, url: `/api/midia/${id}`, tipo: p.tipo, tamanho: p.tamanho };
     } catch (erro) {
         cancelamento.abort();
@@ -50,6 +51,48 @@ export async function enviarMidia(db: Db, usuario: Usuario, bucket: R2Bucket, re
         ]);
         throw erro;
     }
+}
+type EmAndamento = { chave: string; tamanho: number };
+async function envioAberto(db: Db, usuario: Usuario, id: unknown): Promise<EmAndamento & { id: string }> {
+    if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) throw new ErroApi('Envio não encontrado.', 404);
+    const [m] = await db.all<EmAndamento>(sql`select chave,tamanho from midia where id=${id} and dono_id=${usuario.id} and tipo='video' and status='enviando' and ${podeVideos(usuario.id)}`);
+    if (!m) throw new ErroApi('Envio não encontrado.', 404);
+    return { ...m, id };
+}
+const idEnvio = (v: unknown) => { if (typeof v !== 'string' || !v || v.length > 2048) throw new ErroApi('Envio não encontrado.', 404); return v; };
+/** Vídeos grandes chegam em pedaços: cada pedido é pequeno e uma queda de conexão não perde o que já subiu. */
+export async function envioEmPartes(db: Db, usuario: Usuario, bucket: R2Bucket, request: Request, etapa: string) {
+    if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode enviar mídia.', 403);
+    const origem = request.headers.get('origin');
+    if (request.headers.get('sec-fetch-site') === 'cross-site' || (origem && origem !== new URL(request.url).origin)) throw new ErroApi('Origem não permitida.', 403);
+    if (etapa === 'parte') {
+        const q = new URL(request.url).searchParams, m = await envioAberto(db, usuario, q.get('id')), numero = Number(q.get('n')), total = Math.ceil(m.tamanho / PARTE_VIDEO);
+        if (!Number.isInteger(numero) || numero < 1 || numero > total) throw new ErroApi('Pedaço inválido.');
+        const esperado = numero === total ? m.tamanho - PARTE_VIDEO * (total - 1) : PARTE_VIDEO;
+        if (Number(request.headers.get('content-length')) !== esperado) throw new ErroApi('O pedaço chegou incompleto.');
+        const corpo = await request.arrayBuffer(); if (corpo.byteLength !== esperado) throw new ErroApi('O pedaço chegou incompleto.');
+        const parte = await bucket.resumeMultipartUpload(m.chave, idEnvio(q.get('envio'))).uploadPart(numero, corpo);
+        return { etag: parte.etag };
+    }
+    const p = await request.json().catch(() => null) as Record<string, unknown> | null; if (!p) throw new ErroApi('Dados do envio inválidos.');
+    if (etapa === 'iniciar') {
+        const v = validarInicioVideo(p), id = crypto.randomUUID(), chave = `midia/${crypto.randomUUID()}.${v.extensao}`, agora = Date.now();
+        const [criado] = await db.all<{ id: string }>(sql`insert into midia(id,dono_id,chave,nome,tipo,mime,tamanho,status,criado_em,atualizado_em)
+            select ${id},${usuario.id},${chave},${v.nome},'video',${v.mime},${v.tamanho},'enviando',${agora},${agora} where ${podeVideos(usuario.id)} returning id`);
+        if (!criado) throw new ErroApi('Sua permissão não está mais ativa.', 403);
+        try { const envio = await bucket.createMultipartUpload(chave, { httpMetadata: { contentType: v.mime } }); return { id, envio: envio.uploadId, parte: PARTE_VIDEO }; }
+        catch (erro) { await db.run(sql`update midia set status='falhou',atualizado_em=${Date.now()} where id=${id}`); throw erro; }
+    }
+    const m = await envioAberto(db, usuario, p.id), aberto = bucket.resumeMultipartUpload(m.chave, idEnvio(p.envio));
+    if (etapa === 'cancelar') { await aberto.abort().catch(() => {}); await db.run(sql`update midia set status='falhou',atualizado_em=${Date.now()} where id=${m.id}`); return { ok: true }; }
+    if (etapa !== 'concluir') throw new ErroApi('Etapa de envio inválida.');
+    const total = Math.ceil(m.tamanho / PARTE_VIDEO);
+    if (!Array.isArray(p.etags) || p.etags.length !== total || p.etags.some(e => typeof e !== 'string' || !e || e.length > 200)) throw new ErroApi('Faltam pedaços do vídeo.');
+    const objeto = await aberto.complete(p.etags.map((etag, i) => ({ partNumber: i + 1, etag: etag as string })));
+    if (objeto.size !== m.tamanho) { await bucket.delete(m.chave); await db.run(sql`update midia set status='falhou',atualizado_em=${Date.now()} where id=${m.id}`); throw new ErroApi('O vídeo chegou incompleto. Envie de novo.'); }
+    await loteAtomico(db, [sql`update midia set status='pronto',atualizado_em=${Date.now()} where id=${m.id} and status='enviando' and ${podeVideos(usuario.id)}`,
+        sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em) select ${crypto.randomUUID()},${usuario.id},'enviar-midia','midia',${m.id},'Vídeo enviado para o armazenamento do servidor.',${Date.now()} where changes()>0`]);
+    return { id: m.id, url: `/api/midia/${m.id}` };
 }
 async function midiaPublica(db: Db, id: string, tipo: Midia['tipo']) {
     const url = `/api/midia/${id}`;
@@ -77,8 +120,8 @@ export async function obterMidia(db: Db, bucket: R2Bucket, request: Request, id:
     if (!await administradorAtivo(db, usuario) && !await midiaPublica(db, id, midia.tipo)) throw new ErroApi('Mídia não encontrada.', 404);
     const headers = new Headers({
         'Content-Type': midia.mime, 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes',
-        // Consulta a visibilidade em cada requisição, inclusive depois de ocultar um título.
-        'Cache-Control': 'private, no-store', 'Content-Length': String(midia.tamanho)
+        // Vídeo consulta a visibilidade a cada pedido, inclusive depois de ocultar um título. Capa e banner nunca mudam de conteúdo.
+        'Cache-Control': midia.tipo === 'imagem' ? 'private, max-age=604800, immutable' : 'private, no-store', 'Content-Length': String(midia.tamanho)
     });
     let range;
     try { range = intervaloMidia(request.headers.get('range'), midia.tamanho); }
