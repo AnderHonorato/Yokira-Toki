@@ -112,9 +112,10 @@ export default function PlayerYoutube({ id, titulo, poster, inicio = 0, onProgre
  return <div className="player-shell">
   <div className="yt-player" ref={caixa} tabIndex={0} role="group" aria-label={`Player: ${titulo}`} data-inteira={inteira} data-esticado={esticado} data-tocando={tocando} onKeyDown={teclado}>
    <div className="yt-palco" onPointerEnter={() => { sobre.current = true; }} onPointerLeave={() => { sobre.current = false; }}>
-    <div ref={palco} className="yt-quadro" hidden={!ligado}/>
+    <div ref={palco} className="yt-quadro" hidden={!ligado || terminou}/>
     {!ligado && (falha ? <div className="yt-falha" role="alert"><p>{FALHAS[falha] || 'Não deu para tocar este vídeo agora.'}</p><span><button type="button" className="button" onClick={comecar}>Tentar de novo</button>{qualidades?.opcoes.filter(o => o.id !== qualidades.atual).map(o => <button key={o.id} type="button" className="button" onClick={() => qualidades.escolher(o.id)}>{o.nome}</button>)}</span></div>
      : <button type="button" className="yt-capa" onClick={comecar} aria-label={`Assistir ${titulo}`}><img src={poster || capaYoutube(id)} alt=""/><span className="yt-play"><Play size={34} fill="currentColor"/></span></button>)}
+    {ligado && terminou && <button type="button" className="yt-capa" onClick={alternar} aria-label={`Assistir ${titulo} de novo`}><img src={poster || capaYoutube(id)} alt=""/><span className="yt-play"><RotateCcw size={32}/></span></button>}
    </div>
    <div className="yt-barra">
     {(naAbertura && !pref.pularAbertura && !sala.bloqueado || noFim) && <div className="yt-aviso">

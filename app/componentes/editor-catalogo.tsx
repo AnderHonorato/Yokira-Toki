@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { Anime, Editorial } from '../../lib/catalogo';
 import './editor-catalogo.css';
-import { EditorTemporadas } from './editor-temporadas';
+import PainelVideos from './videos/painel';
+import { ArrowLeft, Clapperboard, EyeOff, Film, Info, Newspaper, Plus, Search } from 'lucide-react';
+import { confirmar } from '@/lib/confirmar';
 import { EnviarMidia } from './enviar-midia';
 import { useEnviosMidia } from './envios-midia';
 
@@ -14,6 +16,8 @@ type ItemEditorial = Editorial & { oculto: boolean };
 type Acervo = { catalogo: ItemTitulo[]; editoriais: ItemEditorial[] };
 type Props = { usuario: { id?: string; papel?: string; suspenso?: boolean } | null; notificar: (mensagem: string) => void; recarregar: () => void | Promise<void> };
 type Campo = { nome: string; rotulo: string; tipo?: string; min?: number; max?: number; passo?: number; tamanho?: number; ajuda?: string; opcoes?: string[]; longo?: boolean; opcional?: boolean };
+const ESSENCIAIS = new Set(['nome', 'sinopse', 'generos', 'tipo', 'poster', 'capa', 'titulo', 'categoria', 'data', 'imagem', 'resumo', 'corpo']), POR_PAGINA = 24;
+const limpo = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const camposTitulo: Campo[] = [
     { nome: 'nome', rotulo: 'Nome do título', tamanho: 200 },
     { nome: 'slug', rotulo: 'Endereço do título (slug)', tamanho: 120, ajuda: 'Gerado a partir do nome nos novos títulos. Você pode personalizar usando letras minúsculas, números e hífens.' },
@@ -27,7 +31,7 @@ const camposTitulo: Campo[] = [
     { nome: 'duracao', rotulo: 'Duração em minutos', tipo: 'number', min: 1, max: 600 },
     { nome: 'generos', rotulo: 'Gêneros', tamanho: 520, ajuda: 'Separe de 1 a 12 categorias / gêneros por vírgula. Você pode criar categorias escrevendo novos nomes.' },
     { nome: 'poster', rotulo: 'Imagem do pôster', tamanho: 2048 },
-    { nome: 'capa', rotulo: 'Imagem da capa', tamanho: 2048 }
+    { nome: 'capa', rotulo: 'Imagem da capa', tamanho: 2048, opcional: true, ajuda: 'Vazia, usa a mesma do pôster.' }
 ];
 const camposEditorial: Campo[] = [
     { nome: 'titulo', rotulo: 'Título editorial', tamanho: 200 },
@@ -53,10 +57,13 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
     const [oculto, setOculto] = useState(false);
     const [motivo, setMotivo] = useState('');
     const [erro, setErro] = useState('');
-    const [sucesso, setSucesso] = useState('');
     const [carregando, setCarregando] = useState(false);
     const [enviando, setEnviando] = useState(false);
     const [versao, setVersao] = useState(0);
+    const [aba, setAba] = useState<'videos' | 'infos'>('videos');
+    const [busca, setBusca] = useState('');
+    const [quantos, setQuantos] = useState(POR_PAGINA);
+    const detalhes = useRef<HTMLDetailsElement>(null);
     useEffect(() => {
         if (!permitido) return;
         const controle = new AbortController();
@@ -69,7 +76,7 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
                 setAcervo(resultado);
                 if (!selecao.current.criando) {
                     const itens = selecao.current.tipo === 'titulo' ? resultado.catalogo : resultado.editoriais;
-                    const item = itens.find(valor => valor.id === selecao.current.id) || itens[0];
+                    const item = itens.find(valor => valor.id === (selecao.current.id || new URLSearchParams(location.search).get('id')));
                     if (item) { selecao.current.id = item.id; setAlvoId(item.id); setForm(formulario(item)); setOculto(item.oculto); setMotivo(''); }
                 }
             } catch (falha) { if (!controle.signal.aborted) setErro(falha instanceof Error ? falha.message : 'Não foi possível carregar o acervo.'); }
@@ -80,10 +87,10 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
     function selecionar(novoTipo: typeof tipo, id = '') {
         if (envios.temEnvios()) return;
         const itens = novoTipo === 'titulo' ? acervo?.catalogo : acervo?.editoriais;
-        const item = itens?.find(valor => valor.id === id) || itens?.[0];
+        const item = itens?.find(valor => valor.id === id);
         slugPersonalizado.current = true;
         selecao.current = { tipo: novoTipo, id: item?.id || '', criando: false };
-        setTipo(novoTipo); setCriando(false); setAlvoId(item?.id || ''); setErro(''); setSucesso(''); setMotivo('');
+        setTipo(novoTipo); setCriando(false); setAlvoId(item?.id || ''); setErro(''); setMotivo(''); setAba(novoTipo === 'titulo' ? 'videos' : 'infos'); window.scrollTo({ top: 0 });
         if (item) { setForm(formulario(item)); setOculto(item.oculto); }
     }
     function atualizarCampo(chave: string, valor: string) {
@@ -94,26 +101,26 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
         if (envios.temEnvios()) return;
         slugPersonalizado.current = false;
         selecao.current = { tipo: 'titulo', id: '', criando: true };
-        setTipo('titulo'); setCriando(true); setAlvoId(''); setOculto(true); setMotivo(''); setErro(''); setSucesso('');
+        setTipo('titulo'); setAba('infos'); setCriando(true); setAlvoId(''); setOculto(true); setMotivo(''); setErro('');
         const ano = String(new Date().getFullYear());
         setForm({ nome: '', slug: '', sinopse: '', ano, estreia: ano, nota: '0', tipo: formato, status: 'Em breve', episodios: formato === 'Filme' ? '1' : '0', duracao: formato === 'Filme' ? '90' : '24', generos: '', poster: '', capa: '', video: '' });
     }
-    async function salvar(evento: React.FormEvent<HTMLFormElement>) {
-        evento.preventDefault();
-        if (!permitido || enviando || envios.temEnvios() || (!alvoId && !criando) || motivo.trim().length < 3) return;
-        setEnviando(true); setErro(''); setSucesso('');
+    async function salvar(ocultar = oculto) {
+        if (!permitido || enviando || envios.temEnvios() || (!alvoId && !criando)) return;
+        setEnviando(true); setErro('');
         const dados: Record<string, unknown> = { ...form };
         if (tipo === 'titulo') {
             for (const chave of ['ano', 'nota', 'episodios', 'duracao']) dados[chave] = Number(form[chave]);
             dados.generos = form.generos.split(',').map(valor => valor.trim());
+            if (!form.capa?.trim()) dados.capa = form.poster;
             if (!form.video?.trim()) delete dados.video;
         }
         try {
-            const resposta = await fetch('/api/yokira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'salvar-acervo', tipo, ...(criando ? {} : { alvoId }), dados, oculto, motivo: motivo.trim() }) });
+            const resposta = await fetch('/api/yokira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'salvar-acervo', tipo, ...(criando ? {} : { alvoId }), dados, oculto: ocultar, motivo: motivo.trim().length < 3 ? (criando ? 'Título criado' : 'Informações editadas') : motivo.trim() }) });
             const resultado = await resposta.json() as { id?: string; erro?: string; error?: string };
             if (!resposta.ok) throw new Error(resultado.erro || resultado.error || 'Não foi possível salvar as alterações.');
-            setSucesso('Conteúdo salvo. A alteração e seu motivo foram registrados na auditoria.'); setMotivo('');
-            notificar('Acervo atualizado com sucesso.');
+            setMotivo(''); setOculto(ocultar);
+            notificar(criando ? 'Criado. Agora adicione os vídeos.' : 'Salvo.'); if (criando) setAba('videos');
             selecao.current = { tipo, id: resultado.id || alvoId, criando: false };
             setAcervo(null); setAlvoId(resultado.id || alvoId); setCriando(false); setVersao(valor => valor + 1);
             try { await recarregar(); } catch { notificar('Conteúdo salvo. Atualize a página para ver a versão pública.'); }
@@ -122,36 +129,45 @@ export default function EditorCatalogo({ usuario, notificar, recarregar }: Props
     }
     if (!usuario) return <section className="editor-acervo"><h1>Entre para editar o acervo</h1><p>Use sua conta de administrador para continuar.</p><Link className="button button-primary" href="/?p=perfil&voltar=admin">Entrar</Link></section>;
     if (!permitido) return <section className="editor-acervo"><h1>Acesso restrito</h1><p>{usuario.suspenso ? 'Sua conta está suspensa.' : 'A edição do acervo está disponível para administradores.'}</p><Link className="button button-subtle" href="/?p=perfil">Voltar ao perfil</Link></section>;
-    const itens = tipo === 'titulo' ? acervo?.catalogo : acervo?.editoriais;
+    const itens: (ItemTitulo | ItemEditorial)[] = (tipo === 'titulo' ? acervo?.catalogo : acervo?.editoriais) || [];
+    const nomeDe = (i: ItemTitulo | ItemEditorial) => 'nome' in i ? i.nome : i.titulo;
     const bloqueado = carregando || enviando || envios.ocupado;
     const tituloSalvo = tipo === 'titulo' && !criando ? acervo?.catalogo.find(item => item.id === alvoId) : undefined;
-    return <section className="editor-acervo">
-        <header className="editor-acervo-cabecalho"><span>ACERVO</span><h1>Editar acervo</h1><p>Crie séries e filmes ou atualize títulos, imagens e textos editoriais. Toda alteração exige um motivo e fica registrada.</p><Link href="/?p=admin&s=catalogo">Voltar à administração</Link></header>
-        <div className="editor-acervo-acoes editor-acervo-novo"><button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => novo('Série')}>Nova série</button><button type="button" className="button button-subtle" disabled={bloqueado} onClick={() => novo('Filme')}>Novo filme</button></div>
-        <div className="editor-acervo-selecao">
-            <label htmlFor="acervo-tipo">Conteúdo<Seletor id="acervo-tipo" value={tipo} disabled={bloqueado} onChange={evento => selecionar(evento.target.value as typeof tipo)}><option value="titulo">Títulos do catálogo</option><option value="editorial">Editoriais</option></Seletor></label>
-            <label htmlFor="acervo-item">Selecionar para editar<Seletor id="acervo-item" value={alvoId} disabled={bloqueado || !itens?.length} onChange={evento => selecionar(tipo, evento.target.value)}>{criando && <option value="">Novo conteúdo · Rascunho</option>}{!itens?.length && !criando && <option value="">Nenhum conteúdo disponível</option>}{itens?.map(item => <option key={item.id} value={item.id}>{'nome' in item ? item.nome : item.titulo}{item.oculto ? ' · Oculto' : ''}</option>)}</Seletor></label>
-        </div>
-        {erro && <div className="editor-acervo-aviso" role="alert"><p>{erro}</p>{!acervo && <button className="button button-subtle" disabled={bloqueado} onClick={() => setVersao(valor => valor + 1)}>Tentar novamente</button>}</div>}
-        {sucesso && <p className="editor-acervo-aviso" role="status">{sucesso}</p>}
-        {carregando && <p role="status">Carregando acervo…</p>}
-        {(criando || (acervo && alvoId)) && <form onSubmit={salvar} aria-busy={bloqueado} className="editor-acervo-form">
-            <fieldset disabled={carregando || enviando}><legend>{tipo === 'titulo' ? 'Dados do título' : 'Dados editoriais'}</legend>
-                <p className="editor-acervo-ajuda">Envie imagens do dispositivo ou informe um caminho local (ex.: /arte/imagem.webp) ou URL HTTPS sem credenciais. As alterações só são publicadas ao salvar.</p>
-                {tipo === 'titulo' && <p className="editor-acervo-ajuda">{criando ? 'Salve o título para cadastrar seus vídeos nas temporadas ou no filme abaixo.' : 'Cadastre os vídeos nas temporadas ou no filme, na seção abaixo.'}</p>}
-                <div className="editor-acervo-campos">{(tipo === 'titulo' ? camposTitulo : camposEditorial).map(campo => {
+    const achados = itens.filter(i => limpo(nomeDe(i)).includes(limpo(busca.trim())));
+    const aberto = criando || !!alvoId;
+    const desenhar = (campo: Campo) => {
                     const id = 'acervo-' + campo.nome;
                     const comuns = { id, disabled: bloqueado, name: campo.nome, value: form[campo.nome] || '', onChange: (evento: { target: { value: string } }) => atualizarCampo(campo.nome, evento.target.value), required: !campo.opcional, 'aria-describedby': campo.ajuda ? id + '-ajuda' : undefined };
                     return <div key={tipo + ':' + (alvoId || form.tipo) + ':' + campo.nome} className={campo.longo ? 'editor-acervo-longo' : undefined}><label htmlFor={id}>{campo.rotulo}
                         {campo.opcoes ? <Seletor {...comuns}>{campo.opcoes.map(opcao => <option key={opcao}>{opcao}</option>)}</Seletor> : campo.longo ? <textarea {...comuns} maxLength={campo.tamanho} rows={campo.nome === 'corpo' ? 16 : 4} minLength={10} /> : <input {...comuns} type={campo.tipo || 'text'} min={campo.min} max={campo.max} step={campo.passo || 1} maxLength={campo.tamanho} />}
                         {campo.ajuda && <small id={id + '-ajuda'}>{campo.ajuda}</small>}
                     </label>{['poster', 'capa', 'imagem'].includes(campo.nome) && <EnviarMidia key={tipo + alvoId + campo.nome} identidade={tipo + alvoId + campo.nome} tipo="imagem" disabled={bloqueado} onOcupado={valor => envios.ocupar(campo.nome, valor)} onEnviado={url => setForm(atual => ({ ...atual, [campo.nome]: url }))} />}</div>;
-                })}</div>
-                <label className="editor-acervo-disponibilidade" htmlFor="acervo-oculto"><input id="acervo-oculto" type="checkbox" disabled={bloqueado} checked={oculto} onChange={evento => setOculto(evento.target.checked)} />Ocultar da versão pública</label><p className="editor-acervo-ajuda">O conteúdo oculto continua disponível neste editor para correções e restauração.</p>
-                <label htmlFor="acervo-motivo">Motivo da alteração<textarea disabled={bloqueado} id="acervo-motivo" value={motivo} onChange={evento => setMotivo(evento.target.value)} required minLength={3} maxLength={500} rows={3} aria-describedby="acervo-motivo-ajuda" /></label><small id="acervo-motivo-ajuda">De 3 a 500 caracteres. Explique o que foi alterado para a auditoria.</small>
-            </fieldset>
-            <div className="editor-acervo-acoes"><button className="button button-primary" disabled={bloqueado || motivo.trim().length < 3}>{enviando ? 'Salvando…' : 'Salvar alterações'}</button><span>{oculto ? 'Será mantido oculto' : 'Será exibido ao público'}</span></div>
-        </form>}
-        {tituloSalvo && <EditorTemporadas onOcupado={valor => envios.ocupar('temporadas', valor)} bloqueado={carregando || enviando} key={tituloSalvo.id} tituloId={tituloSalvo.id} tipo={tituloSalvo.tipo} />}
+    };
+    const campos = tipo === 'titulo' ? camposTitulo : camposEditorial, extras = campos.filter(c => !ESSENCIAIS.has(c.nome));
+    const sair = async () => { const original = itens.find(i => i.id === alvoId); if ((criando ? !!form.nome : !!original && JSON.stringify(formulario(original)) !== JSON.stringify(form)) && !await confirmar({ titulo: 'Sair sem salvar?', texto: 'As mudanças nas informações serão perdidas.', acao: 'Sair', perigo: true })) return; selecionar(tipo); };
+    return <section className="editor-acervo">
+        {erro && <div className="editor-acervo-aviso" role="alert"><p>{erro}</p>{!acervo && <button className="button button-subtle" disabled={bloqueado} onClick={() => setVersao(valor => valor + 1)}>Tentar novamente</button>}</div>}
+        {!aberto ? <>
+            <header className="ea-topo"><Link href="/?p=admin&s=catalogo" className="ea-voltar" aria-label="Voltar à administração"><ArrowLeft size={20}/></Link><h1>Vídeos e acervo</h1>
+                <div className="ea-tipos" role="group" aria-label="Conteúdo"><button type="button" aria-pressed={tipo === 'titulo'} onClick={() => { selecionar('titulo'); setBusca(''); }}><Clapperboard size={17}/>Animes</button><button type="button" aria-pressed={tipo === 'editorial'} onClick={() => { selecionar('editorial'); setBusca(''); }}><Newspaper size={17}/>Editoriais</button></div></header>
+            <label className="ea-busca"><Search size={19}/><span className="sr-only">Buscar</span><input type="search" value={busca} onChange={e => { setBusca(e.target.value); setQuantos(POR_PAGINA); }} placeholder={tipo === 'titulo' ? 'Em qual anime você quer mexer?' : 'Buscar editorial'}/></label>
+            {carregando && !acervo && <p role="status">Carregando acervo…</p>}
+            <div className="ea-grade">
+                {tipo === 'titulo' && <><button type="button" className="ea-novo" disabled={bloqueado} onClick={() => novo('Série')}><Plus size={28}/><b>Nova série</b></button><button type="button" className="ea-novo" disabled={bloqueado} onClick={() => novo('Filme')}><Film size={26}/><b>Novo filme</b></button></>}
+                {achados.slice(0, quantos).map(i => <button key={i.id} type="button" className="ea-item" disabled={bloqueado} onClick={() => selecionar(tipo, i.id)}><span><img src={'poster' in i ? i.poster : i.imagem} alt="" loading="lazy"/>{i.oculto && <i><EyeOff size={13}/>Escondido</i>}</span><b>{nomeDe(i)}</b></button>)}
+            </div>
+            {!!acervo && !achados.length && <p role="status">Nada com esse nome.</p>}
+            {achados.length > quantos && <button type="button" className="button button-subtle ea-mais" onClick={() => setQuantos(q => q + POR_PAGINA)}>Mostrar mais</button>}
+        </> : <>
+            <header className="ea-topo"><button type="button" className="ea-voltar" aria-label="Escolher outro" disabled={envios.ocupado || enviando} onClick={() => void sair()}><ArrowLeft size={20}/></button>{form.poster && tipo === 'titulo' && <img src={form.poster} alt=""/>}<h1>{criando ? (form.tipo === 'Filme' ? 'Novo filme' : 'Nova série') : form.nome || form.titulo}</h1>
+                {tituloSalvo && <div className="ea-tipos" role="tablist" aria-label="Partes"><button type="button" role="tab" aria-selected={aba === 'videos'} disabled={envios.ocupado} onClick={() => setAba('videos')}><Clapperboard size={17}/>Vídeos</button><button type="button" role="tab" aria-selected={aba === 'infos'} disabled={envios.ocupado} onClick={() => setAba('infos')}><Info size={17}/>Informações</button></div>}</header>
+            {tituloSalvo && aba === 'videos' ? <PainelVideos key={tituloSalvo.id} tituloId={tituloSalvo.id} nome={tituloSalvo.nome} tipo={tituloSalvo.tipo} duracao={tituloSalvo.duracao} oculto={tituloSalvo.oculto} bloqueado={carregando || enviando} notificar={notificar} onOcupado={valor => envios.ocupar('temporadas', valor)} aoMostrar={() => void salvar(false)}/>
+            : (acervo || criando) && <form onSubmit={e => { e.preventDefault(); void salvar(); }} onInvalidCapture={() => { if (detalhes.current) detalhes.current.open = true; }} aria-busy={bloqueado} className="editor-acervo-form">
+                <div className="editor-acervo-campos">{campos.filter(c => ESSENCIAIS.has(c.nome)).map(desenhar)}</div>
+                <details className="ea-detalhes" ref={detalhes}><summary>Mais detalhes</summary><div className="editor-acervo-campos">{extras.map(desenhar)}
+                    <label className="editor-acervo-longo" htmlFor="acervo-motivo">Observação para o histórico<input disabled={bloqueado} id="acervo-motivo" value={motivo} onChange={evento => setMotivo(evento.target.value)} maxLength={500} placeholder="Opcional"/></label></div></details>
+                <div className="editor-acervo-acoes"><label className="editor-acervo-disponibilidade" htmlFor="acervo-oculto"><input id="acervo-oculto" type="checkbox" disabled={bloqueado} checked={!oculto} onChange={evento => setOculto(!evento.target.checked)} />Mostrar no site</label><button className="button button-primary" disabled={bloqueado}>{enviando ? 'Salvando…' : criando ? 'Criar' : 'Salvar'}</button></div>
+            </form>}
+        </>}
     </section>;
 }

@@ -126,7 +126,7 @@ export const midia = sqliteTable('midia', {
 }, t => [index('midia_dono_status').on(t.donoId, t.status),
     check('midia_tipo_valido', sql`${t.tipo} IN ('video','imagem')`),
     check('midia_mime_valido', sql`${t.mime} IN ('video/mp4','video/webm','image/png','image/jpeg','image/webp','image/avif')`),
-    check('midia_tamanho_valido', sql`${t.tamanho} BETWEEN 1 AND 104857600`),
+    check('midia_tamanho_valido', sql`${t.tamanho} BETWEEN 1 AND 5368709120`),
     check('midia_status_valido', sql`${t.status} IN ('enviando','pronto','falhou')`),
 ]);
 

@@ -1,0 +1,78 @@
+/** Neve e fogos desenhados numa tela só, por cima do site e sem receber toques. */
+export type Cena = { parar: () => void; soltar: (x?: number, y?: number, quantos?: number) => void };
+const entre = (a: number, b: number) => a + Math.random() * (b - a), escolher = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
+function tela(canvas: HTMLCanvasElement) {
+ const c = canvas.getContext('2d')!; let w = 0, h = 0;
+ const medir = () => { const r = Math.min(1.5, devicePixelRatio || 1); w = innerWidth; h = innerHeight; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); c.setTransform(r, 0, 0, r, 0, 0); };
+ medir(); addEventListener('resize', medir);
+ return { c, get w() { return w; }, get h() { return h; }, soltar: () => removeEventListener('resize', medir) };
+}
+function rodar(quadro: (dt: number, t: number) => void) {
+ let id = 0, antes = 0, vivo = true;
+ const passo = (t: number) => { if (!vivo) return; id = requestAnimationFrame(passo); if (t - antes < 15) return; const dt = Math.min(.05, (t - antes) / 1000 || .016); antes = t; quadro(dt, t / 1000); };
+ const ver = () => { cancelAnimationFrame(id); if (vivo && document.visibilityState === 'visible') { antes = performance.now(); id = requestAnimationFrame(passo); } };
+ document.addEventListener('visibilitychange', ver); ver();
+ return () => { vivo = false; cancelAnimationFrame(id); document.removeEventListener('visibilitychange', ver); };
+}
+const desenho = (lado: number, f: (c: CanvasRenderingContext2D) => void) => { const k = document.createElement('canvas'); k.width = k.height = lado; f(k.getContext('2d')!); return k; };
+/** Cristal de seis pontas, com ramos sorteados: cada modelo sai diferente. */
+function cristal(claro: boolean) {
+ const ramos = Array.from({ length: 4 }, (_, i) => ({ em: .28 + i * .2, tam: entre(.12, .3) * (1 - i * .13), ang: entre(.8, 1.15) }));
+ return desenho(72, c => { c.translate(36, 36); c.strokeStyle = claro ? '#7ea2d8' : '#fff'; c.lineCap = 'round'; c.shadowColor = claro ? '#7ea2d8' : '#bcd9ff'; c.shadowBlur = 5;
+  for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.lineWidth = 2.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -31); c.stroke(); c.lineWidth = 1.5; for (const r of ramos) for (const l of [-1, 1]) { c.beginPath(); c.moveTo(0, -31 * r.em); c.lineTo(l * Math.sin(r.ang) * 31 * r.tam, -31 * r.em - Math.cos(r.ang) * 31 * r.tam); c.stroke(); } } });
+}
+export function nevar(canvas: HTMLCanvasElement, claro: boolean): Cena {
+ const t = tela(canvas), { c } = t, cristais = Array.from({ length: 5 }, () => cristal(claro));
+ const cor = claro ? '150,178,224' : '235,244,255', floco = desenho(32, k => { const g = k.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, `rgba(${cor},1)`); g.addColorStop(.35, `rgba(${cor},.85)`); g.addColorStop(1, `rgba(${cor},0)`); k.fillStyle = g; k.fillRect(0, 0, 32, 32); });
+ const novo = (y?: number) => { const z = Math.random() ** 1.7, grande = z > .72 && Math.random() < .55; return { x: entre(-60, t.w + 60), y: y ?? entre(-80, -10), z, r: grande ? entre(7, 14) : 1.6 + z * 5, v: 22 + z * 62, fase: entre(0, 7), giro: entre(-.7, .7), a: entre(0, 6), arte: grande ? escolher(cristais) : floco, alfa: grande ? .8 : .35 + z * .6 }; };
+ const flocos = Array.from({ length: Math.round(Math.min(190, Math.max(46, t.w * t.h / 11000))) }, () => novo(entre(-40, t.h)));
+ let vento = 0, mx = -999, my = -999; const mover = (e: PointerEvent) => { mx = e.clientX; my = e.clientY; }; addEventListener('pointermove', mover, { passive: true });
+ const parar = rodar((dt, s) => {
+  c.clearRect(0, 0, t.w, t.h); vento += ((Math.sin(s * .21) * 26 + Math.sin(s * .073) * 34) - vento) * dt;
+  for (const f of flocos) {
+   f.y += f.v * dt; f.x += (vento * (.4 + f.z) + Math.sin(s * 1.1 + f.fase) * 13) * dt; f.a += f.giro * dt;
+   const dx = f.x - mx, dy = f.y - my, d = dx * dx + dy * dy; if (d < 8100) { const e = Math.sqrt(d) || 1; f.x += dx / e * (90 - e) * 2.4 * dt; f.y += dy / e * (90 - e) * 1.6 * dt; }
+   if (f.y > t.h + 20 || f.x < -90 || f.x > t.w + 90) Object.assign(f, novo());
+   c.globalAlpha = f.alfa; if (f.arte === floco) c.drawImage(floco, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); else { c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.drawImage(f.arte, -f.r, -f.r, f.r * 2, f.r * 2); c.restore(); }
+  }
+  c.globalAlpha = 1;
+ });
+ return { parar: () => { parar(); t.soltar(); removeEventListener('pointermove', mover); c.clearRect(0, 0, t.w, t.h); }, soltar: () => {} };
+}
+const CORES = [['#ffd98a', '#fff3cf'], ['#5fa0ff', '#cfe2ff'], ['#b57bff', '#ecdcff'], ['#ff6fa8', '#ffd6e6'], ['#54e0b4', '#d5fff1'], ['#ff8a4f', '#ffe0c9']] as const;
+type Faisca = { x: number; y: number; px: number; py: number; vx: number; vy: number; vida: number; total: number; cor: string; peso: number; freio: number; larg: number; estala: boolean };
+type Foguete = { x: number; y: number; vx: number; vy: number; alvo: number; cor: readonly [string, string]; forma: number; forca: number };
+export function soltarFogos(canvas: HTMLCanvasElement, claro: boolean): Cena {
+ const t = tela(canvas), { c } = t; let faiscas: Faisca[] = [], foguetes: Foguete[] = [], proximo = .4; const inicio = performance.now();
+ const papel = Array.from({ length: Math.round(Math.min(46, t.w / 34)) }, () => ({ x: entre(0, t.w), y: entre(-t.h, t.h), v: entre(20, 46), l: entre(4, 8), a: entre(0, 6), g: entre(1, 3), cor: escolher(['#ffd98a', '#f2b84b', '#fff3cf', '#a970ff', '#4f8bff', '#ff6fa8']) }));
+ const lancar = (x = entre(t.w * .08, t.w * .92), y = entre(t.h * .12, t.h * .42), forca = entre(.75, 1.2)) => { if (foguetes.length > 14) return; const de = x + entre(-90, 90), sobe = Math.sqrt(2 * 520 * Math.max(120, t.h - y)); foguetes.push({ x: de, y: t.h + 6, vx: (x - de) / (sobe / 520), vy: -sobe, alvo: y, cor: escolher(CORES), forma: Math.floor(entre(0, 5)), forca }); };
+ const estourar = (f: Foguete) => {
+  if (faiscas.length > 1700) return; const n = Math.round((t.w < 700 ? 58 : 96) * f.forca), segunda = escolher(CORES);
+  const por = (a: number, v: number, extra: Partial<Faisca> = {}) => { const vida = entre(.9, 1.6); faiscas.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida, total: vida, cor: f.cor[0], peso: 95, freio: 1.7, larg: entre(1.3, 2.3), estala: false, ...extra }); };
+  for (let i = 0; i < n; i++) {
+   const a = i / n * Math.PI * 2, v = 330 * f.forca;
+   if (f.forma === 1) { por(a, v * .95, { larg: 2 }); if (i % 2) por(a, v * .5, { cor: segunda[0] }); }
+   else if (f.forma === 2) por(a + entre(-.03, .03), v * entre(.25, .85), { cor: '#ffcf70', vida: entre(1.8, 2.8), total: 2.8, peso: 130, freio: 2.1, larg: 1.6, estala: i % 3 === 0 });
+   else if (f.forma === 3) { const h = i / n * Math.PI * 2, hx = 16 * Math.sin(h) ** 3, hy = -(13 * Math.cos(h) - 5 * Math.cos(2 * h) - 2 * Math.cos(3 * h) - Math.cos(4 * h)); por(Math.atan2(hy, hx), Math.hypot(hx, hy) * 17 * f.forca, { cor: '#ff6fa8', vida: 1.5, total: 1.5, peso: 40, larg: 2.2 }); }
+   else por(entre(0, 6.283), v * Math.sqrt(entre(.05, 1.15)), { cor: f.forma === 4 ? escolher(CORES)[0] : i % 4 ? f.cor[0] : f.cor[1], estala: i % 5 === 0 });
+  }
+  faiscas.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: 0, vy: 0, vida: .3, total: .3, cor: f.cor[1], peso: 0, freio: 0, larg: 130 * f.forca, estala: false });
+ };
+ const parar = rodar((dt, s) => {
+  c.globalCompositeOperation = 'destination-out'; c.fillStyle = `rgba(0,0,0,${1 - Math.pow(.0009, dt)})`; c.fillRect(0, 0, t.w, t.h); c.globalCompositeOperation = claro ? 'source-over' : 'lighter'; c.lineCap = 'round';
+  proximo -= dt; if (proximo <= 0) { const festa = performance.now() - inicio < 11_000; lancar(); if (Math.random() < (festa ? .55 : .2)) setTimeout(lancar, entre(120, 420)); proximo = festa ? entre(.5, 1.2) : entre(3.8, 7.5); }
+  foguetes = foguetes.filter(f => { const y = f.y, x = f.x; f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; c.globalAlpha = 1; c.strokeStyle = '#ffe2a6'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, y); c.lineTo(f.x, f.y); c.stroke(); if (Math.random() < .7) faiscas.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: entre(-16, 16), vy: entre(20, 70), vida: .45, total: .45, cor: '#ffb85c', peso: 60, freio: 1, larg: 1, estala: false }); if (f.vy >= -70 || f.y <= f.alvo) { estourar(f); return false; } return true; });
+  const novas: Faisca[] = [];
+  faiscas = faiscas.filter(p => {
+   p.vida -= dt; if (p.vida <= 0) { if (p.estala) for (let i = 0; i < 4; i++) { const a = entre(0, 6.283), v = entre(30, 90); novas.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: .3, total: .3, cor: '#fff6da', peso: 40, freio: 3, larg: 1, estala: false }); } return false; }
+   const k = p.vida / p.total;
+   if (p.larg > 20) { const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.larg); g.addColorStop(0, p.cor); g.addColorStop(1, 'transparent'); c.globalAlpha = k * .07; c.fillStyle = g; c.fillRect(p.x - p.larg, p.y - p.larg, p.larg * 2, p.larg * 2); return true; }
+   p.px = p.x; p.py = p.y; const fr = Math.exp(-p.freio * dt); p.vx *= fr; p.vy = p.vy * fr + p.peso * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+   c.globalAlpha = Math.min(1, k * 1.7) * (k < .35 && Math.random() < .35 ? .35 : 1); c.strokeStyle = p.cor; c.lineWidth = p.larg * (.5 + k * .5); c.beginPath(); c.moveTo(p.px, p.py); c.lineTo(p.x, p.y + .4); c.stroke(); return true;
+  }); faiscas.push(...novas);
+  c.globalCompositeOperation = 'source-over';
+  for (const p of papel) { p.y += p.v * dt; p.x += Math.sin(s * p.g + p.a) * 16 * dt; p.a += p.g * dt; if (p.y > t.h + 12) { p.y = -12; p.x = entre(0, t.w); } c.save(); c.translate(p.x, p.y); c.rotate(p.a * .6); c.scale(1, Math.cos(p.a * 2.2)); c.globalAlpha = .34; c.fillStyle = p.cor; c.beginPath(); c.moveTo(-p.l, -p.l * .35); c.quadraticCurveTo(0, -p.l * .8, p.l, -p.l * .2); c.lineTo(p.l, p.l * .35); c.quadraticCurveTo(0, -p.l * .2, -p.l, p.l * .3); c.fill(); c.restore(); }
+  c.globalAlpha = 1;
+ });
+ return { parar: () => { parar(); t.soltar(); c.clearRect(0, 0, t.w, t.h); }, soltar: (x, y, quantos = 1) => { for (let i = 0; i < quantos; i++) setTimeout(() => lancar(i ? undefined : x, i ? undefined : y, entre(1, 1.4)), i * 190); } };
+}

@@ -9,6 +9,15 @@ const formatos: Record<string, { tipo: 'video' | 'imagem'; extensoes: string[] }
     'image/webp': { tipo: 'imagem', extensoes: ['webp'] },
     'image/avif': { tipo: 'imagem', extensoes: ['avif'] }
 };
+export const PARTE_VIDEO = 16 * 1024 * 1024, LIMITE_VIDEO = 5 * 1024 * 1024 * 1024;
+export function validarInicioVideo(p: Record<string, unknown>) {
+    const nome = typeof p.nome === 'string' ? p.nome.trim() : '', mime = String(p.mime), tamanho = p.tamanho, formato = formatos[mime], extensao = nome.split('.').at(-1)?.toLowerCase() || '';
+    if (!nome || nome.length > 240 || /[\u0000-\u001f\u007f/\\]/.test(nome)) throw new ErroApi('Nome de arquivo inválido.');
+    if (formato?.tipo !== 'video' || !formato.extensoes.includes(extensao)) throw new ErroApi('Converta o vídeo para MP4 ou WebM antes de enviar.', 415);
+    if (typeof tamanho !== 'number' || !Number.isSafeInteger(tamanho) || tamanho < 1) throw new ErroApi('Tamanho de arquivo inválido.');
+    if (tamanho > LIMITE_VIDEO) throw new ErroApi('O limite por vídeo é 5 GB.', 413);
+    return { nome, mime, extensao, tamanho };
+}
 export function validarEnvioMidia(request: Request) {
     if (request.headers.get('sec-fetch-site') === 'cross-site') throw new ErroApi('Origem não permitida.', 403);
     const origem = request.headers.get('origin');
