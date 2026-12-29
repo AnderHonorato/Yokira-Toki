@@ -8,6 +8,7 @@ import { AnimesSugeridos } from './sugestoes';
 import type { Titulo } from './catalogo';
 import './agenda-semana.css';
 import { local } from '@/lib/local';
+import { pedirAvisos, usePermissoes } from '@/lib/permissoes-aparelho';
 
 type Navegar = (p: string, v?: Record<string, string>) => void;
 const DIA = 86_400_000;
@@ -27,10 +28,10 @@ export function Contagem({ ate, aoZerar, curta = false }: { ate: number; aoZerar
 }
 /** Faixa da página do anime. Sem horário cadastrado, não ocupa espaço. */
 export function ProximoEpisodio({ tituloId }: { tituloId: string }) {
- const { horarios } = useHorarios(), [agora, setAgora] = useState(() => Date.now()), proximo = horarios && proximaExibicao(horarios, tituloId, agora);
+ const { horarios } = useHorarios(), [agora, setAgora] = useState(() => Date.now()), proximo = horarios && proximaExibicao(horarios, tituloId, agora), avisos = usePermissoes()?.avisos;
  const [virar] = useState(() => () => { setTimeout(() => setAgora(Date.now()), 60_000); });
  if (!proximo) return null;
- return <section className="proximo-ep" aria-label="Próximo episódio"><CalendarClock size={26} aria-hidden="true"/><div><strong>Episódio {proximo.episodio}</strong><small>{new Date(proximo.quando).toLocaleDateString(local(), { weekday: 'long', day: 'numeric', month: 'short' })}, {hora(proximo.quando)}</small></div><Contagem ate={proximo.quando} aoZerar={virar}/></section>;
+ return <section className="proximo-ep" aria-label="Próximo episódio"><CalendarClock size={26} aria-hidden="true"/><div><strong>Episódio {proximo.episodio}</strong><small>{new Date(proximo.quando).toLocaleDateString(local(), { weekday: 'long', day: 'numeric', month: 'short' })}, {hora(proximo.quando)}</small></div><Contagem ate={proximo.quando} aoZerar={virar}/>{avisos === 'pedir' && <button type="button" className="button proximo-avisar" onClick={() => void pedirAvisos()}><BellRing size={17}/>Avisar no aparelho</button>}</section>;
 }
 /** Sete dias a partir de hoje, no horário do aparelho. */
 export default function AgendaSemana({ catalogo, lista, navegar }: { catalogo: Titulo[]; lista: string[]; navegar: Navegar }) {

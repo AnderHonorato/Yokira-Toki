@@ -29,24 +29,24 @@ function ListaPermissoes({ comSom = false }: { comSom?: boolean }) {
  if (!p) return null;
  return <ul className="permissoes">
   {comSom && <Linha icone={<Music4 size={20}/>} nome="Som" texto="Trilha de fundo e efeitos, sem voz." situacao={som.ligado ? 'permitido' : 'pedir'} pedir={() => ajustarSom({ ligado: true, efeitos: true })} trocar={() => ajustarSom({ ligado: false, efeitos: false })}/>}
-  <Linha icone={<Bell size={20}/>} nome="Notificações" texto="Episódios, respostas e mensagens, mesmo com o site fechado." situacao={p.avisos} pedir={() => void pedirAvisos()}/>
-  <Linha icone={<Camera size={20}/>} nome="Câmera" texto="Só para tirar sua foto de perfil." situacao={p.camera} pedir={() => void pedirCamera()}/>
+  {!comSom && <Linha icone={<Bell size={20}/>} nome="Notificações" texto="Episódios, respostas e mensagens, mesmo com o site fechado." situacao={p.avisos} pedir={() => void pedirAvisos()}/>}
+  {!comSom && <Linha icone={<Camera size={20}/>} nome="Câmera" texto="Só para tirar sua foto de perfil." situacao={p.camera} pedir={() => void pedirCamera()}/>}
   <Linha icone={<Cookie size={20}/>} nome="Cookies de anúncios" texto="Os necessários já ficam ligados." situacao={cookies === 'todos' ? 'permitido' : 'pedir'} pedir={() => guardarConsentimento('todos')} trocar={() => guardarConsentimento('necessarios')}/>
  </ul>;
 }
-/** Primeira visita: tudo que o site pode pedir, em uma janela só. Quem recusa volta a ser perguntado apenas ao usar o recurso. */
+/** Primeira visita: só som e cookies. Câmera e avisos do aparelho são pedidos na hora em que a pessoa usa cada um. */
 export function BoasVindas({ nome }: { nome: string }) {
- const janela = useRef<HTMLDialogElement>(null), p = usePermissoes(), cookies = useConsentimento(), som = useSom(), [pedindo, setPedindo] = useState(false);
+ const janela = useRef<HTMLDialogElement>(null), p = usePermissoes(), cookies = useConsentimento(), som = useSom();
  const quer = !!p && !p.respondida && !ehRobo(); useVezDaJanela(quer, janela, { atraso: 500 });
  if (!quer) return null;
  const fim = () => { if (cookies !== 'todos') guardarConsentimento('necessarios'); concluirPermissoes(); };
- const tudo = async () => { setPedindo(true); ajustarSom({ ligado: true, efeitos: true }); guardarConsentimento('todos'); if (p.avisos === 'pedir') await pedirAvisos().catch(() => {}); if (p.camera === 'pedir') await pedirCamera(); concluirPermissoes(); };
- const algo = som.ligado || cookies === 'todos' || p.avisos === 'permitido' || p.camera === 'permitido';
+ const tudo = () => { ajustarSom({ ligado: true, efeitos: true }); guardarConsentimento('todos'); concluirPermissoes(); };
+ const algo = som.ligado || cookies === 'todos';
  return <dialog ref={janela} className="boas-vindas" aria-labelledby="boas-vindas-titulo" onCancel={e => { e.preventDefault(); fim(); }}>
   <div className="boas-vindas-cena" aria-hidden="true"><i/><i/><i/><img src="/marca/emblema-180.png" alt="" width={76} height={76}/></div>
   <h2 id="boas-vindas-titulo">Boas-vindas ao {nome}</h2><p>Escolha o que o site pode usar. Dá para mudar depois em “Mais”.</p>
   <ListaPermissoes comSom/>
-  <div className="boas-vindas-acoes"><button type="button" className="button" disabled={pedindo} onClick={fim}>{algo ? 'Continuar' : 'Agora não'}</button><button type="button" className="button button-primary" disabled={pedindo} onClick={() => void tudo()}>{pedindo ? 'Responda ao navegador…' : 'Permitir tudo'}</button></div>
+  <div className="boas-vindas-acoes"><button type="button" className="button" onClick={fim}>{algo ? 'Continuar' : 'Agora não'}</button><button type="button" className="button button-primary" onClick={tudo}>Permitir tudo</button></div>
   {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Página de texto, fora do portal. */}
   <a href="/privacidade">Como usamos seus dados</a>
  </dialog>;

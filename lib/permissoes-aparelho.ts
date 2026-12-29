@@ -1,6 +1,6 @@
 'use client';
 import { useSyncExternalStore } from 'react';
-/** Câmera e notificações: pedidas juntas na primeira visita e, se recusadas, só quando a pessoa usar o recurso. */
+/** Câmera e notificações: pedidas só quando a pessoa usa o recurso. */
 export type SituacaoPermissao = 'permitido' | 'negado' | 'pedir' | 'indisponivel';
 export type Permissoes = { camera: SituacaoPermissao; avisos: SituacaoPermissao; /** A janela da primeira visita já foi respondida. */ respondida: boolean };
 const CHAVE = 'yokira-permissoes', EVENTO = 'yokira:permissoes';

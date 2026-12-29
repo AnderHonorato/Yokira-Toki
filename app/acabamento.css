@@ -64,3 +64,16 @@ html body .card-extra{display:contents}html body .card-meta i{display:block!impo
 /* O lugar do anúncio que ainda não chegou fica fora do fluxo; sem este limite ele alargava a página no celular. */
 html body .anuncio-lugar:not(:has([data-ad-status=filled],.anuncio-simulado)){width:min(100%,calc(100vw - 28px));max-width:calc(100vw - 28px);overflow:hidden}
 html[data-estilo=cinema] body .apelido{position:relative;z-index:6}@media(min-width:761px){html[data-estilo=cinema] body .apelido{margin-top:64px;margin-bottom:-120px}}
+/* Baú esperando: um botão pequeno, que a pessoa abre quando quiser. */
+.bau-solto{position:fixed;z-index:80;left:max(18px,env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;place-items:center;width:92px;height:88px;animation:bau-chega .8s cubic-bezier(.2,1.5,.4,1) backwards}
+.bau-solto img{position:relative;width:76px;height:auto;filter:drop-shadow(0 12px 14px #000a);animation:bau-pula 3.6s 1.2s ease-in-out infinite;transform-origin:50% 100%}
+.bau-solto>i{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,#ffd77a8c,#a45cff4d 45%,transparent 68%);animation:bau-luz 2.6s ease-in-out infinite}
+.bau-solto em{position:absolute;top:2px;right:2px;display:grid;place-items:center;min-width:25px;height:25px;padding:0 6px;border-radius:13px;background:#c62a4b;color:#fff;font:700 13px var(--sans);box-shadow:0 0 0 2px var(--bg)}
+.bau-solto:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:24px}@media(hover:hover){.bau-solto:hover img{scale:1.1}}.bau-solto img{transition:scale .3s cubic-bezier(.2,1.6,.4,1)}
+body:has(.convite-app,.cookies,.yokira-player,.yt-player,.administracao-area,dialog[open]) .bau-solto{display:none}
+@media(max-width:760px){.bau-solto{left:8px;bottom:calc(var(--mobile-reserva,72px) + 8px);width:76px;height:72px}.bau-solto img{width:62px}}
+@keyframes bau-chega{from{opacity:0;translate:0 90px;rotate:-14deg}}@keyframes bau-luz{50%{opacity:.45;scale:.86}}@keyframes bau-pula{0%,62%,100%{transform:none}68%{transform:translateY(-13px) rotate(-5deg)}74%{transform:scale(1.07,.9)}80%{transform:translateY(-6px) rotate(4deg)}87%{transform:scale(1.03,.96)}}
+@media(prefers-reduced-motion:reduce){.bau-solto,.bau-solto :is(img,i),.bau-solto>i{animation:none}}
+.sino-aparelho{display:flex;align-items:center;gap:10px;width:calc(100% - 36px);min-height:46px;margin:0 18px 12px;padding:0 16px;border-radius:15px;font-weight:600;background:color-mix(in srgb,var(--accent) 16%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.proximo-avisar{min-height:44px}
+@media(min-width:2200px){.bau-solto,.chat-abrir,.convite-app{zoom:var(--z)}}

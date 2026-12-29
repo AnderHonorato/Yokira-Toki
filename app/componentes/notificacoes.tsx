@@ -2,7 +2,8 @@
 
 import { local } from '@/lib/local';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AtSign, Bell, CheckCheck, CircleCheck, Clapperboard, Gem, Gift, Heart, ListVideo, Megaphone, MessageSquareText, Reply, Sparkles, Trash2, Trophy, TriangleAlert, Tv, X, ChevronRight, Users } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { AtSign, Bell, BellRing, CheckCheck, CircleCheck, Clapperboard, Gem, Gift, Heart, ListVideo, Megaphone, MessageSquareText, Reply, Sparkles, Trash2, Trophy, TriangleAlert, Tv, X, ChevronRight, Users } from 'lucide-react';
 import { ligarAparelho } from '@/lib/aparelho';
 import { confirmar } from '@/lib/confirmar';
 import { usePulso } from '@/lib/pulso';
@@ -10,7 +11,7 @@ import { requisicaoSocial } from '@/lib/social-cliente';
 import './mensagem-social.css';
 import './texto-forum.css';
 import { origemNotificacao, type Notificacao } from '@/lib/notificacoes';
-import { avisarNoAparelho, usePermissoes } from '@/lib/permissoes-aparelho';
+import { avisarNoAparelho, pedirAvisos, usePermissoes } from '@/lib/permissoes-aparelho';
 import { obterConquista } from '@/lib/conquistas';
 import { abrirPlanos } from '@/lib/planos';
 import type { Marco } from '@/lib/categorias';
@@ -45,7 +46,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  const [lista, setLista] = useState<Notificacao[]>([]), [total, setTotal] = useState(0), [mais, setMais] = useState(false), [buscando, setBuscando] = useState(false);
  const sinal = String(usePulso()?.sino || ''), ultimoSinal = useRef('');
  const [aberto, setAberto] = useState(false);
- const [erro, setErro] = useState('');
+ const [erro, setErro] = useState(''), [chamou, setChamou] = useState(false);
  const [cena, setCena] = useState<Cena | null>(null), [vistas, setVistas] = useState<ReadonlySet<string>>(new Set());
  const [pronto, setPronto] = useState(''), [marcos, setMarcos] = useState<Marco[]>([]);
  const raiz = useRef<HTMLDivElement>(null), sino = useRef<HTMLButtonElement>(null), painel = useRef<HTMLElement>(null);
@@ -81,7 +82,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  }, [recarregar, usuario?.xp, usuario?.nivel]);
  useEffect(() => { if (!sinal || sinal === ultimoSinal.current) return; const primeiro = !ultimoSinal.current; ultimoSinal.current = sinal; if (!primeiro) queueMicrotask(() => void recarregar(true)); }, [sinal, recarregar]);
  const navegarRef = useRef(navegar); useEffect(() => { navegarRef.current = navegar; });
- const avisosLigados = usePermissoes()?.avisos === 'permitido';
+ const permissaoAvisos = usePermissoes()?.avisos, avisosLigados = permissaoAvisos === 'permitido';
  useEffect(() => { if (avisosLigados && usuario?.id) void ligarAparelho(usuario.id); }, [avisosLigados, usuario?.id]);
  useEffect(() => {
   const ouvir = (e: MessageEvent) => { if (e.data?.tipo !== 'abrir') return; const d = origemNotificacao(String(e.data.destino)); navegarRef.current(d.pagina, d.params); };
@@ -90,14 +91,15 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  const pendentes = lista.filter(item => (item.tipo === 'nivel' || item.tipo === 'conquista') && item.celebradaEm === null && !vistas.has(item.id));
  const baus = pendentes.filter(item => item.tipo === 'conquista').length + (pendentes.some(item => item.tipo === 'nivel') ? 1 : 0);
  useEffect(() => {
-  // Vídeo em tela cheia tem prioridade; o baú espera a pessoa sair dele.
-  if (!chave || pronto !== chave || cena || !pendentes.length || document.visibilityState !== 'visible' || document.fullscreenElement) return;
+  // O baú só abre quando a pessoa toca no botão; depois disso, os seguintes vêm em sequência.
+  if (!chamou || !chave || pronto !== chave || cena || !pendentes.length || document.visibilityState !== 'visible' || document.fullscreenElement) return;
   // Vários níveis de uma vez cabem em um baú só: sai o emblema antigo e entra o do nível mais alto.
   const niveis = pendentes.filter(item => item.tipo === 'nivel').sort((a, b) => numero(b) - numero(a));
   const proxima: Cena = niveis.length ? { evento: niveis[0], ids: niveis.map(n => n.id), antes: numero(niveis[niveis.length - 1]) - 1 } : { evento: [...pendentes].sort((a, b) => estagio(a) - estagio(b))[0], ids: [] };
   if (!proxima.ids.length) proxima.ids = [proxima.evento.id];
   queueMicrotask(() => setCena(atual => atual || proxima));
- }, [pendentes, cena, pronto, chave]);
+ }, [pendentes, cena, pronto, chave, chamou]);
+ useEffect(() => { if (chamou && !cena && !pendentes.length) queueMicrotask(() => setChamou(false)); }, [chamou, cena, pendentes]);
  useEffect(() => {
   if (!cena) { dialogo.current?.close(); return; }
   if (!dialogo.current?.open) dialogo.current?.showModal();
@@ -144,6 +146,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   {aberto && <section id="notificacoes-historico" className="notificacoes-painel" ref={painel} tabIndex={-1} aria-label="Histórico de notificações">
    <header><div><h2>Notificações</h2></div><button aria-label="Fechar notificações" onClick={() => { setAberto(false); sino.current?.focus(); }}><X size={18}/></button></header>
    {lista.length > 0 && <div className="sino-acoes">{lista.some(n => n.lidaEm === null) && <button type="button" onClick={() => void ler(lista.filter(item => item.lidaEm === null).slice(0, 200))}><CheckCheck size={15}/>Marcar como lidas</button>}{lista.some(n => n.lidaEm !== null) && <button type="button" onClick={() => void apagar()}><Trash2 size={15}/>Apagar lidas</button>}</div>}
+   {permissaoAvisos === 'pedir' && <button type="button" className="sino-aparelho" onClick={() => void pedirAvisos()}><BellRing size={18}/>Receber também no aparelho</button>}
    {erro && <p className="notificacoes-erro" role="alert">{erro} <button onClick={() => void recarregar()}>Tentar novamente</button></p>}
    {!lista.length && !erro && <div className="notificacoes-vazio"><Sparkles size={25}/><p>Nenhuma notificação ainda.</p></div>}
    <ol>{lista.map(item => <li key={item.id}><button className={item.lidaEm === null ? 'nao-lida' : ''} onClick={() => origem(item)}><span className={`notificacoes-insignia ${item.tipo}`}>{item.tipo === 'amizade' ? <Users size={20}/> : item.tipo === 'aviso' ? <IconeAviso origem={item.origem}/> : item.tipo === 'nivel' ? <EmblemaNivel nivel={Number(/^Nível (\d+) alcançado$/.exec(item.titulo)?.[1]) || 1} tamanho={37} animado={false}/> : <EmblemaConquista badgeId={item.badgeId || 'boas-vindas'} tamanho={32} rotulo={false}/>}</span><span className="notificacoes-conteudo"><strong>{item.titulo}</strong><span>{item.descricao}</span><small>{new Intl.DateTimeFormat(local(), { dateStyle: 'short', timeStyle: 'short' }).format(item.criadoEm)}</small></span><ChevronRight size={16}/></button><button type="button" className="sino-apagar" aria-label={`Apagar: ${item.titulo}`} title="Apagar" onClick={() => void apagar(item.id)}><Trash2 size={15}/></button></li>)}</ol>
@@ -151,6 +154,7 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
    <footer>Seu histórico é privado e acompanha sua conta.</footer>
   </section>}
   <Marcos novos={marcos} pausado={!!cena} aoVer={chaves => void fetch('/api/yokira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'marcos-ver', chaves }) }).catch(() => {})}/>
+  {!!pendentes.length && pronto === chave && !cena && !chamou && createPortal(<button type="button" className="bau-solto" onClick={() => setChamou(true)} aria-label={baus > 1 ? `Abrir ${baus} baús` : 'Abrir seu baú'}><i aria-hidden="true"/><img src="/emblemas/bau-mini.webp" alt="" width={76} height={62}/>{baus > 1 && <em>{baus}</em>}</button>, document.body)}
   <dialog ref={dialogo} className="notificacoes-celebracao" aria-labelledby="notificacoes-celebracao-titulo" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} onCancel={e => e.preventDefault()}
    onClose={() => { if (cena && !dialogo.current?.open) dialogo.current?.showModal(); }}>
    {cena && <Celebracao key={cena.evento.id} usar evento={cena.evento} antes={cena.antes} restantes={baus - 1} fechar={() => guardar(cena.ids)} pular={() => guardar(pendentes.map(p => p.id))}/>}
