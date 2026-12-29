@@ -18,6 +18,7 @@ const config = JSON.parse(readFileSync(caminho, 'utf8'));
 config.name = config.topLevelName = 'yokira';
 config.d1_databases = [{ binding: 'DB', database_name: 'yokira', database_id: id, migrations_dir: '../../drizzle' }];
 config.r2_buckets = process.env.SEM_R2 ? [] : [{ binding: 'BUCKET', bucket_name: 'yokira-midia' }];
+config.triggers = { crons: ['*/15 * * * *'] };
 config.vars = { ...config.vars, HOSPEDAGEM_PROPRIA: '1', VERSAO: `${readFileSync('dist/server/BUILD_ID', 'utf8').trim()}-${Date.now().toString(36)}` };
 writeFileSync(caminho, JSON.stringify(config));
 

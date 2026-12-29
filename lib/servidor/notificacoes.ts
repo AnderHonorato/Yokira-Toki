@@ -3,8 +3,8 @@ import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
 import { sincronizarConquistas } from './conquistas';
 import { mapaCategorias } from './categorias';
-import { listarNotificacoesSociais, lerNotificacoesSociais } from './notificacoes-sociais';
-import { gerarAvisosEpisodio, lerAvisos, listarAvisos, nomearAvisos } from './avisos';
+import { contarSociais, listarNotificacoesSociais, lerNotificacoesSociais } from './notificacoes-sociais';
+import { contarAvisos, gerarAvisosEpisodio, lerAvisos, listarAvisos, nomearAvisos } from './avisos';
 import { origemNotificacao, type Notificacao } from '../notificacoes';
 
 export type { Notificacao } from '../notificacoes';
@@ -24,7 +24,11 @@ function eventos(resultado: { results?: unknown[] }): Notificacao[] {
     }));
 }
 /** As condições e o XP vêm do banco; a identidade vem exclusivamente da sessão. */
-export async function listarNotificacoes(db: Db, usuario: Usuario, leve = false): Promise<Notificacao[]> {
+export async function listarNotificacoes(db: Db, usuario: Usuario, leve = false): Promise<Notificacao[]> { return (await paginaNotificacoes(db, usuario, leve)).notificacoes; }
+const PAGINA = 30;
+/** Uma página por vez. Os baús que ainda não foram abertos vêm sempre, mesmo que sejam antigos. */
+export async function paginaNotificacoes(db: Db, usuario: Usuario, leve = false, antes = 0): Promise<{ notificacoes: Notificacao[]; mais: boolean; naoLidas: number }> {
+    if (antes) leve = true;
     const agora = Date.now(), id = usuario.id;
     const resultado = await loteAtomico(db, [
         // A checagem automática só lê; a apuração completa roda ao entrar, ao ganhar pontos e de tempos em tempos.
@@ -35,14 +39,29 @@ export async function listarNotificacoes(db: Db, usuario: Usuario, leve = false)
             ) insert or ignore into notificacoes(id,usuario_id,evento,tipo,titulo,descricao,destino,criado_em)
             select lower(hex(randomblob(16))),${id},'nivel:'||n,'nivel','Nível '||n||' alcançado',
                 'Sua participação abriu um novo capítulo da sua jornada.','/?p=perfil',${agora} from niveis`]),
-        sql`select ${colunas} from notificacoes where usuario_id=${id} order by criado_em desc,rowid desc`,
-        listarNotificacoesSociais(id),
+        sql`select count(*) n from notificacoes where usuario_id=${id} and apagada=0 and lida_em is null`, contarSociais(id), contarAvisos(id),
+        antes ? sql`select 1 where 0` : sql`select ${colunas} from notificacoes where usuario_id=${id} and celebrada_em is null order by criado_em desc limit 500`,
+        sql`select ${colunas} from notificacoes where usuario_id=${id} and apagada=0 and celebrada_em is not null ${antes ? sql`and criado_em<${antes}` : sql``} order by criado_em desc,rowid desc limit ${PAGINA + 1}`,
+        listarNotificacoesSociais(id, antes),
         ...(leve ? [] : [gerarAvisosEpisodio(id)]),
-        listarAvisos(id),
+        listarAvisos(id, antes),
     ]);
-    const fim = resultado.length - (leve ? 0 : 1);
-    return [...eventos(resultado[fim - 3]), ...eventos(resultado[fim - 2]), ...await nomearAvisos(db, eventos(resultado[resultado.length - 1]))]
-        .sort((a,b) => b.criadoEm-a.criadoEm || b.id.localeCompare(a.id));
+    // Do fim para o começo: avisos, (geração), sociais, já abertas, por abrir e as três contagens.
+    const fim = resultado.length - (leve ? 0 : 1), avisos = await nomearAvisos(db, eventos(resultado[resultado.length - 1]));
+    const ordem = (a: Notificacao, b: Notificacao) => b.criadoEm - a.criadoEm || b.id.localeCompare(a.id);
+    const historico = [...eventos(resultado[fim - 3]), ...eventos(resultado[fim - 2]), ...avisos].sort(ordem);
+    const naoLidas = [7, 6, 5].reduce((n, i) => n + Number((resultado[fim - i].results?.[0] as { n?: number })?.n || 0), 0);
+    return { notificacoes: [...eventos(resultado[fim - 4]), ...historico.slice(0, PAGINA)].sort(ordem), mais: historico.length > PAGINA, naoLidas };
+}
+/** Tira do histórico sem esquecer que aconteceu: o mesmo aviso não volta, e baú fechado continua esperando. */
+export async function apagarNotificacoes(db: Db, usuario: Usuario, p: Record<string, unknown>) {
+    const eu = usuario.id, id = p.id === undefined ? '' : String(p.id);
+    if (id && !/^[a-f0-9]{32}$/.test(id)) throw new ErroApi('Notificação inválida.');
+    if (!id && p.lidas !== true) throw new ErroApi('Escolha o que apagar.');
+    const qual = id ? sql`id=${id}` : sql`lida_em is not null`;
+    await loteAtomico(db, [sql`update notificacoes set apagada=1 where usuario_id=${eu} and celebrada_em is not null and ${qual}`,
+        sql`update notificacoes_sociais set apagada=1 where usuario_id=${eu} and ${qual}`, sql`update avisos set apagada=1 where usuario_id=${eu} and ${qual}`]);
+    return { ok: true };
 }
 /** UPDATE RETURNING é a reivindicação: duas abas nunca recebem o mesmo evento. */
 export async function verNotificacoes(db: Db, usuario: Usuario, dados: Record<string, unknown>): Promise<{ eventos: Notificacao[] }> {

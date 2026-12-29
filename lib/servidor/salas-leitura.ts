@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import type { SalaResumo, SalaDetalhe, MembroSala, MensagemSala } from '../salas';
-import { type Db,type Usuario } from './permissoes';
+import { loteAtomico,type Db,type Usuario } from './permissoes';
 import { ErroApi, identificador } from './validacao';
-import { acesso,gestaoDono } from './salas-base';
+import { acesso,AUSENTE_MS,gestaoDono,naSala } from './salas-base';
 import { obterEpisodiosPublicos } from './temporadas';
 
 type LinhaSala={id:string;titulo_id:string;episodio_id:string;dono_id:string;modo:'dupla'|'grupo';trancada:number;convite:string;pausado:number;posicao:number;revisao:number;atualizado_em:number;criado_em:number;participantes:number};
@@ -10,7 +10,7 @@ const resumo=(s:LinhaSala):SalaResumo=>({id:s.id,tituloId:s.titulo_id,episodioId
 export async function obterSalas(db:Db,usuario:Usuario):Promise<{salas:SalaResumo[]}> {
  if(usuario.suspenso)throw new ErroApi('Sua conta está suspensa.',403);
  consumirLeitura(usuario.id,'listar',30);
- const salas=await db.all<LinhaSala & {disponivel:number}>(sql`select s.*,${acesso(usuario.id)} disponivel,(select count(*) from sala_membros m where m.sala_id=s.id and m.ativo=1) participantes
+ const salas=await db.all<LinhaSala & {disponivel:number}>(sql`select s.*,${acesso(usuario.id)} disponivel,(select count(*) from sala_membros m where m.sala_id=s.id and ${naSala()}) participantes
  from salas s where (${acesso(usuario.id)} or ${gestaoDono(usuario.id)}) order by (s.dono_id=${usuario.id}) desc,s.criado_em desc limit 30`);
  return {salas:salas.map(s=>({...resumo(s),disponivel:!!s.disponivel,propria:s.dono_id===usuario.id}))};
 }
@@ -19,12 +19,19 @@ export async function obterSala(db:Db,usuario:Usuario,valor:unknown,origem?:stri
  const id=identificador(valor);
  if(usuario.suspenso)throw new ErroApi('Sua conta está suspensa.',403);
  consumirLeitura(usuario.id,'ler',90);
- const [s]=await db.all<LinhaSala>(sql`select s.*,(select count(*) from sala_membros m where m.sala_id=s.id and m.ativo=1) participantes
+ const [s]=await db.all<LinhaSala>(sql`select s.*,(select count(*) from sala_membros m where m.sala_id=s.id and ${naSala()}) participantes
  from salas s where s.id=${id} and ${acesso(usuario.id)}`);
  if(!s)throw new ErroApi('Sala não encontrada ou acesso indisponível.',404);
+ const agora=Date.now(),[eu]=await db.all<{visto:number}>(sql`select visto_em visto from sala_membros where sala_id=${id} and usuario_id=${usuario.id}`);
+ if(s.dono_id!==usuario.id&&eu.visto<agora-AUSENTE_MS&&s.participantes>=(s.modo==='dupla'?2:12)){
+  await loteAtomico(db,[sql`update sala_membros set ativo=0 where sala_id=${id} and usuario_id=${usuario.id}`]);
+  throw new ErroApi('Sua vaga foi ocupada enquanto você esteve fora. Peça um novo convite.',404);
+ }
+ // Uma gravação a cada 45 segundos basta para segurar a vaga.
+ if(eu.visto<agora-45000)await loteAtomico(db,[sql`update sala_membros set visto_em=${agora} where sala_id=${id} and usuario_id=${usuario.id} and ativo=1`]);
  const [membros,mensagens,conteudo]=await Promise.all([
   db.all<MembroSala>(sql`select m.usuario_id usuarioId,case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end nome,(m.usuario_id=s.dono_id) dono from sala_membros m join usuarios u on u.id=m.usuario_id
-   join salas s on s.id=m.sala_id where s.id=${id} and m.ativo=1 and u.suspenso=0 and ${acesso(usuario.id)} order by m.entrou_em,m.usuario_id limit 12`),
+   join salas s on s.id=m.sala_id where s.id=${id} and ${naSala()} and u.suspenso=0 and ${acesso(usuario.id)} order by m.entrou_em,m.usuario_id limit 12`),
   db.all<MensagemSala>(sql`select msg.id,msg.autor_id autorId,case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end nome,msg.corpo,msg.criado_em criadoEm from sala_mensagens msg join usuarios u on u.id=msg.autor_id
    join salas s on s.id=msg.sala_id where s.id=${id} and msg.oculto=0 and u.suspenso=0 and ${acesso(usuario.id)}
    and not exists(select 1 from bloqueios_sociais bs where (bs.autor_id=${usuario.id} and bs.alvo_id=msg.autor_id) or (bs.alvo_id=${usuario.id} and bs.autor_id=msg.autor_id))

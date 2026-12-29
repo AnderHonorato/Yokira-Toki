@@ -1,3 +1,5 @@
+import { exigirVoz } from './chat-regras';
+import { avisar } from './comunidade-base';
 import { avisarFimDoPlano } from './apoiadores';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { AnyColumn } from 'drizzle-orm';
@@ -83,8 +85,8 @@ export async function estado(db: Db, usuario: Usuario) {
 }
 /** O bloqueio vale nos dois sentidos, como no chat. */
 const semBloqueio = (eu: string, autor: AnyColumn) => eu ? sql`not exists(select 1 from bloqueios_sociais b where (b.autor_id=${eu} and b.alvo_id=${autor}) or (b.autor_id=${autor} and b.alvo_id=${eu}))` : undefined;
-export async function publicacoes(db: Db, usuarioId: string, id?: string) {
-    const posts = await db.select({ id: s.publicacoes.id, tipo: s.publicacoes.tipo, titulo: s.publicacoes.titulo, corpo: s.publicacoes.corpo, criadoEm: s.publicacoes.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.publicacoes).innerJoin(s.usuarios, eq(s.usuarios.id, s.publicacoes.autorId)).where(and(eq(s.publicacoes.oculto, false), semBloqueio(usuarioId, s.publicacoes.autorId), id ? eq(s.publicacoes.id, id) : undefined)).orderBy(desc(s.publicacoes.criadoEm)).limit(id ? 1 : 50);
+export async function publicacoes(db: Db, usuarioId: string, id?: string, pagina?: { tipo: string; antes: number; limite: number }) {
+    const posts = await db.select({ id: s.publicacoes.id, tipo: s.publicacoes.tipo, titulo: s.publicacoes.titulo, corpo: s.publicacoes.corpo, spoiler: s.publicacoes.spoiler, editadoEm: s.publicacoes.editadoEm, criadoEm: s.publicacoes.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.publicacoes).innerJoin(s.usuarios, eq(s.usuarios.id, s.publicacoes.autorId)).where(and(eq(s.publicacoes.oculto, false), semBloqueio(usuarioId, s.publicacoes.autorId), id ? eq(s.publicacoes.id, id) : undefined, pagina ? and(eq(s.publicacoes.tipo, pagina.tipo as 'forum'), sql`${s.publicacoes.criadoEm}<${pagina.antes}`) : undefined)).orderBy(desc(s.publicacoes.criadoEm)).limit(id ? 1 : pagina?.limite || 50);
     if (!posts.length)
         return [];
     const ids = posts.map(p => p.id);
@@ -92,7 +94,7 @@ export async function publicacoes(db: Db, usuarioId: string, id?: string) {
         db.select().from(s.opcoes).where(inArray(s.opcoes.publicacaoId, ids)),
         db.select({ publicacaoId: s.votos.publicacaoId, tituloId: s.votos.tituloId, total: sql<number> `count(*)`, meuVoto: sql<number> `max(case when ${s.votos.usuarioId}=${usuarioId} then 1 else 0 end)` }).from(s.votos).where(inArray(s.votos.publicacaoId, ids)).groupBy(s.votos.publicacaoId, s.votos.tituloId),
         db.select({ publicacaoId: s.respostas.publicacaoId, total: sql<number> `count(*)` }).from(s.respostas).where(and(inArray(s.respostas.publicacaoId, ids), eq(s.respostas.oculto, false))).groupBy(s.respostas.publicacaoId),
-        id ? db.select({ id: s.respostas.id, publicacaoId: s.respostas.publicacaoId, corpo: s.respostas.corpo, criadoEm: s.respostas.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.respostas).innerJoin(s.usuarios, eq(s.usuarios.id, s.respostas.autorId)).where(and(eq(s.respostas.publicacaoId, id), eq(s.respostas.oculto, false), semBloqueio(usuarioId, s.respostas.autorId))).orderBy(desc(s.respostas.criadoEm)).limit(200) : Promise.resolve([])
+        id ? db.select({ id: s.respostas.id, publicacaoId: s.respostas.publicacaoId, corpo: s.respostas.corpo, spoiler: s.respostas.spoiler, editadoEm: s.respostas.editadoEm, criadoEm: s.respostas.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.respostas).innerJoin(s.usuarios, eq(s.usuarios.id, s.respostas.autorId)).where(and(eq(s.respostas.publicacaoId, id), eq(s.respostas.oculto, false), semBloqueio(usuarioId, s.respostas.autorId))).orderBy(desc(s.respostas.criadoEm)).limit(200) : Promise.resolve([])
     ]);
     return posts.map(p => ({ ...p, criadoEm: new Date(p.criadoEm).toISOString(), respostas: contagens.find(r => r.publicacaoId === p.id)?.total || 0, votos: votos.filter(v => v.publicacaoId === p.id).reduce((total, v) => total + v.total, 0), opcoes: opcoes.filter(o => o.publicacaoId === p.id).map(o => { const voto = votos.find(v => v.publicacaoId === p.id && v.tituloId === o.tituloId); return { tituloId: o.tituloId, votos: voto?.total || 0, meuVoto: !!voto?.meuVoto }; }), ...(id ? { comentarios: respostas.map(r => ({ ...r, criadoEm: new Date(r.criadoEm).toISOString() })) } : {}) }));
 }
@@ -190,10 +192,11 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
             if (tituloIds.length < 2)
                 throw new ErroApi('Escolha títulos diferentes.');
         }
+        await exigirVoz(db, usuario, `${tituloTexto} ${corpo}`);
         await limitar(db, usuario.id, `publicar:${dia()}`, 20);
         const id = crypto.randomUUID(), xp = await xpDoTexto(db, usuario.id, 'publicacoes', corpo, agora);
-        const ins = sql`insert into publicacoes(id,autor_id,tipo,titulo,corpo,criado_em,xp)
-            select ${id},${usuario.id},${tipo},${tituloTexto},${corpo},${agora},${xp}
+        const ins = sql`insert into publicacoes(id,autor_id,tipo,titulo,corpo,criado_em,xp,spoiler)
+            select ${id},${usuario.id},${tipo},${tituloTexto},${corpo},${agora},${xp},${p.spoiler === true ? 1 : 0}
             where exists(select 1 from usuarios where id=${usuario.id} and suspenso=0
                 and (${tipo}<>'editorial' or papel in ('editor','administrador'))) returning id`;
         const [salvo] = await loteAtomico(db, [ins,
@@ -207,18 +210,20 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
     }
     if (acao === 'responder') {
         const publicacaoId = identificador(p.publicacaoId), corpo = texto(p.corpo, 'Resposta', 1, 4000);
-        const [post] = await db.select({ id: s.publicacoes.id, autorId: s.publicacoes.autorId }).from(s.publicacoes).where(and(eq(s.publicacoes.id, publicacaoId), eq(s.publicacoes.oculto, false))).limit(1);
+        const [post] = await db.select({ id: s.publicacoes.id, autorId: s.publicacoes.autorId, tipo: s.publicacoes.tipo }).from(s.publicacoes).where(and(eq(s.publicacoes.id, publicacaoId), eq(s.publicacoes.oculto, false))).limit(1);
         if (!post)
             throw new ErroApi('Publicação não encontrada.', 404);
+        await exigirVoz(db, usuario, corpo);
         await limitar(db, usuario.id, `responder:${dia()}`, 100);
         // Responder a si mesmo é conversa normal, só não rende.
         const id = crypto.randomUUID(), xp = post.autorId === usuario.id ? 0 : await xpDoTexto(db, usuario.id, 'respostas', corpo, agora);
         const [salvo] = await loteAtomico(db, [
-            sql`insert into respostas(id,publicacao_id,autor_id,corpo,criado_em,xp) select ${id},${publicacaoId},${usuario.id},${corpo},${agora},${xp}
+            sql`insert into respostas(id,publicacao_id,autor_id,corpo,criado_em,xp,spoiler) select ${id},${publicacaoId},${usuario.id},${corpo},${agora},${xp},${p.spoiler === true ? 1 : 0}
                 where exists(select 1 from publicacoes where id=${publicacaoId} and oculto=0)
                 and exists(select 1 from usuarios where id=${usuario.id} and suspenso=0) returning id`,
             sql`update usuarios set xp=xp+${xp} where id=${usuario.id} and changes()>0`,
-            registrarNivelAlcancado(usuario.id, xp, `/?p=forum&post=${publicacaoId}`)
+            registrarNivelAlcancado(usuario.id, xp, `/?p=forum&post=${publicacaoId}`),
+            ...(post.autorId === usuario.id ? [] : [avisar(post.autorId, `resposta:${id}`, 'Responderam você no fórum', 'respondeu sua publicação.', `/?p=${post.tipo === 'lista' ? 'listas' : 'forum'}&post=${publicacaoId}`, usuario.id, sql`exists(select 1 from respostas where id=${id}) and not exists(select 1 from bloqueios_sociais where (autor_id=${usuario.id} and alvo_id=${post.autorId}) or (autor_id=${post.autorId} and alvo_id=${usuario.id}))`)])
         ]);
         if (!salvo.results.length) throw new ErroApi('Publicação indisponível.', 404);
         return { ok: true, id };

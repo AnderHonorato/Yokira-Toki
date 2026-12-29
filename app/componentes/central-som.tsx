@@ -29,7 +29,7 @@ function ListaPermissoes({ comSom = false }: { comSom?: boolean }) {
  if (!p) return null;
  return <ul className="permissoes">
   {comSom && <Linha icone={<Music4 size={20}/>} nome="Som" texto="Trilha de fundo e efeitos, sem voz." situacao={som.ligado ? 'permitido' : 'pedir'} pedir={() => ajustarSom({ ligado: true, efeitos: true })} trocar={() => ajustarSom({ ligado: false, efeitos: false })}/>}
-  <Linha icone={<Bell size={20}/>} nome="Notificações" texto="Avisa quando você está em outra aba." situacao={p.avisos} pedir={() => void pedirAvisos()}/>
+  <Linha icone={<Bell size={20}/>} nome="Notificações" texto="Episódios, respostas e mensagens, mesmo com o site fechado." situacao={p.avisos} pedir={() => void pedirAvisos()}/>
   <Linha icone={<Camera size={20}/>} nome="Câmera" texto="Só para tirar sua foto de perfil." situacao={p.camera} pedir={() => void pedirCamera()}/>
   <Linha icone={<Cookie size={20}/>} nome="Cookies de anúncios" texto="Os necessários já ficam ligados." situacao={cookies === 'todos' ? 'permitido' : 'pedir'} pedir={() => guardarConsentimento('todos')} trocar={() => guardarConsentimento('necessarios')}/>
  </ul>;

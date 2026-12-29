@@ -46,6 +46,7 @@ export async function apagar(db: Db, usuario: Usuario, tabela: 'recados' | 'club
  ]);
  const [linha] = (r.results || []) as { autorId: string }[];
  if (!linha) throw new ErroApi('Isso já não está disponível.', 404);
+ if (tabela === 'comentarios_episodio') await loteAtomico(db, [sql`delete from comentarios_episodio where resposta_id=${id}`]);
  if (moderador && linha.autorId !== usuario.id) await loteAtomico(db, [sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em)
   values(${crypto.randomUUID()},${usuario.id},'apagar',${tabela},${id},'Removido pela moderação',${Date.now()})`]);
  return { ok: true };

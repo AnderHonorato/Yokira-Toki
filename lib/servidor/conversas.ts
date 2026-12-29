@@ -5,7 +5,7 @@ import { acertarXp } from './moderacao';
 import { autorPermitido, equipeAtiva, exigirModeracao, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, identificador, texto } from './validacao';
 
-export const LUGARES = ['chat', 'sala', 'clube', 'episodio', 'mural', 'publicacao', 'resposta'] as const;
+export const LUGARES = ['chat', 'sala', 'clube', 'episodio', 'mural', 'publicacao', 'resposta', 'privada'] as const;
 export type Lugar = typeof LUGARES[number];
 export type AutorEquipe = Autor & { papel: string; suspenso: boolean };
 export type Mensagem = {
@@ -23,6 +23,7 @@ const FONTES: Record<Lugar, Fonte> = {
  episodio: { nome: 'Episódio', tabela: sql`comentarios_episodio`, grupo: sql`m.episodio_id`, extra: sql`json_object('tituloId',l.titulo_id,'numero',l.numero,'spoiler',m.spoiler=1)`, junta: sql`left join episodios l on l.id=m.episodio_id`, busca: corpo, volta: false },
  mural: { nome: 'Mural', tabela: sql`recados`, grupo: sql`m.alvo_id`, extra: sql`json_object('dono',${seguro(sql`l.nome`)})`, junta: sql`left join usuarios l on l.id=m.alvo_id`, busca: corpo, volta: false },
  publicacao: { nome: 'Fórum', tabela: sql`publicacoes`, grupo: sql`m.id`, extra: sql`json_object('titulo',m.titulo)`, junta: nada, busca: sql`(m.titulo||' '||m.corpo)`, volta: true },
+ privada: { nome: 'Conversa privada', tabela: sql`mensagens_privadas`, grupo: sql`m.id`, extra: sql`json_object('dono',${seguro(sql`l.nome`)})`, junta: sql`left join usuarios l on l.id=m.para_id`, busca: corpo, volta: false },
  resposta: { nome: 'Fórum', tabela: sql`respostas`, grupo: sql`m.publicacao_id`, extra: sql`json_object('titulo',l.titulo)`, junta: sql`left join publicacoes l on l.id=m.publicacao_id`, busca: corpo, volta: true },
 };
 const doForum = (lugar: Lugar): lugar is 'publicacao' | 'resposta' => lugar === 'publicacao' || lugar === 'resposta';
@@ -56,7 +57,8 @@ function aposCursor(valor: string | null, sentido: 'antes' | 'depois', inclusive
 /** O que já passou da duração do chat não existe para ninguém, nem para a equipe. */
 const vigente = async (db: Db, lugares: Lugar[]) => {
  const limite = lugares.includes('chat') ? limiteChat(await lerRegras(db)) : 0;
- return (lugar: Lugar) => lugar === 'chat' && limite ? sql`m.criado_em>=${limite}` : sql`1=1`;
+ // Conversa privada é privada: a equipe só alcança a mensagem que foi denunciada.
+ return (lugar: Lugar) => lugar === 'privada' ? sql`m.id in (select alvo_id from denuncias where alvo_tipo='privada')` : lugar === 'chat' && limite ? sql`m.criado_em>=${limite}` : sql`1=1`;
 };
 type Filtro = { lugar?: string | null; pessoa?: string | null; busca?: string | null; denuncia?: boolean; cursor?: string | null; limite?: number };
 export async function listarMensagens(db: Db, filtro: Filtro) {
@@ -117,7 +119,7 @@ async function mexer(db: Db, usuario: Usuario, p: Dados, apagar: boolean) {
  if (!apagar && grupos.some(g => !FONTES[g.lugar].volta)) throw new ErroApi('Esta mensagem foi apagada de vez e não volta.');
  const comandos = grupos.flatMap(({ lugar, ids }) => {
   const { tabela, volta } = FONTES[lugar];
-  const onde = sql`m.id in (${listaIds(ids)}) and m.autor_id in (${autorPermitido(usuario.id)}) ${volta ? sql`and m.oculto=${apagar ? 0 : 1}` : nada}`;
+  const onde = sql`${lugar === 'privada' ? sql`m.id in (select alvo_id from denuncias where alvo_tipo='privada') and ` : nada}m.id in (${listaIds(ids)}) and m.autor_id in (${autorPermitido(usuario.id)}) ${volta ? sql`and m.oculto=${apagar ? 0 : 1}` : nada}`;
   const escolha = sql`id in (select m.id from ${tabela} m where ${onde})`;
   return [doForum(lugar) ? acertarXp(tabela, onde, apagar) : sql`select 1`, anotar(usuario, lugar, onde, apagar ? 'apagar-mensagem' : 'restaurar-mensagem', motivo),
    volta ? sql`update ${tabela} set oculto=${apagar ? 1 : 0} where ${escolha} returning id` : sql`delete from ${tabela} where ${escolha} returning id`];

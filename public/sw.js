@@ -13,9 +13,17 @@ self.addEventListener('fetch', e => {
   return nova;
  }));
 });
-/* Tocar no aviso volta para o Yōkira já aberto. */
+/* O toque chega vazio: o texto vem direto do Yōkira, só para quem está com a conta aberta neste aparelho. */
+self.addEventListener('push', e => e.waitUntil((async () => {
+ let aviso = null, semConta = false;
+ try { const r = await fetch('/api/yokira?acao=aparelho-aviso', { cache: 'no-store', credentials: 'same-origin' }); semConta = r.status === 401; if (r.ok) aviso = (await r.json()).aviso; } catch { /* Sem rede: mostra o aviso geral. */ }
+ await self.registration.showNotification(aviso ? aviso.titulo : 'Yōkira', { body: aviso ? aviso.corpo : 'Tem novidade esperando você.', icon: '/marca/app-192.png', badge: '/marca/app-192.png', tag: 'yokira', data: aviso ? aviso.destino : '/' });
+ // Saiu da conta: este aparelho para de receber.
+ if (semConta) { const i = await self.registration.pushManager.getSubscription(); if (i) await i.unsubscribe(); }
+})()));
+/* Tocar no aviso volta para o Yōkira já aberto e leva ao lugar certo sem recarregar a página. */
 self.addEventListener('notificationclick', e => {
  e.notification.close();
- const destino = new URL(e.notification.data || '/', location.origin);
- e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(j => { const aberta = j.find(c => new URL(c.url).origin === location.origin); return aberta ? aberta.focus() : clients.openWindow(destino.origin === location.origin ? destino.href : '/'); }));
+ const alvo = new URL(e.notification.data || '/', location.origin), destino = alvo.origin === location.origin ? alvo : new URL('/', location.origin);
+ e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(j => { const aberta = j.find(c => new URL(c.url).origin === location.origin); if (!aberta) return clients.openWindow(destino.href); aberta.postMessage({ tipo: 'abrir', destino: destino.pathname + destino.search }); return aberta.focus(); }));
 });

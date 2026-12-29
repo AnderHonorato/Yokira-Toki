@@ -21,6 +21,8 @@ export const salaMembros = sqliteTable('sala_membros', {
  usuarioId: text('usuario_id').notNull().references(() => usuarios.id),
  ativo: integer('ativo', { mode: 'boolean' }).notNull().default(sql`1`),
  expulso: integer('expulso', { mode: 'boolean' }).notNull().default(sql`0`), entrouEm: integer('entrou_em').notNull(),
+ /** Último sinal de quem está com a sala aberta: sem sinal, a vaga fica livre. */
+ vistoEm: integer('visto_em').notNull().default(0),
 }, t => [primaryKey({ columns: [t.salaId, t.usuarioId] }), index('sala_membros_usuario').on(t.usuarioId, t.ativo, t.salaId),
  check('sala_membros_ativo', sql`${t.ativo} IN (0,1)`), check('sala_membros_expulso', sql`${t.expulso} IN (0,1)`),
 ]);

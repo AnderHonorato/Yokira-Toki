@@ -6,7 +6,9 @@ import { requisicaoSocial } from '@/lib/social-cliente';
 import AcoesAmizade from './acoes-amizade';
 import { AvatarComunidade } from './cartao-perfil';
 import { EmblemaNivel } from './emblema-nivel';
+import { avisarPortal, mensagemErro } from '@/lib/favoritos';
 import './social.css';
+import './privadas.css';
 type Aba='amigos'|'recebidas'|'enviadas'|'bloqueados';
 type Props = { abaInicial?:string; usuarioId: string; navegar?: (pagina: string, params?: Record<string,string>) => void };
 export default function Amizades(props: Props) { return <Painel key={`${props.usuarioId}:${props.abaInicial||'amigos'}`} {...props}/>; }
@@ -25,13 +27,14 @@ function Painel({ navegar,abaInicial }: Props) {
  useEffect(()=>{vivo.current=true;queueMicrotask(()=>{if(vivo.current)void carregar();});return()=>{vivo.current=false;};},[carregar]);
  const cartoes=(pessoas:PessoaSocial[])=><ul className="amizades-lista">{pessoas.map((p,i)=><li key={p.id} className="amizades-cartao" style={{'--i':i} as CSSProperties}>
   <button type="button" className="amizades-pessoa" aria-label={`Abrir perfil de ${p.nome}`} disabled={!navegar || p.relacao==='bloqueado'} onClick={()=>navegar?.('perfil-publico',{handle:p.handle})}>
-   <span className="amizades-retrato"><AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><EmblemaNivel nivel={p.nivel} tamanho={30}/></span>
-   <span><b>{p.nome}</b><small>@{p.handle}</small></span></button>
+   <span className="amizades-retrato" data-online={!!p.online}><AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><EmblemaNivel nivel={p.nivel} tamanho={30}/></span>
+   <span><b>{p.nome}</b><small>{p.online ? 'Online agora' : `@${p.handle}`}</small></span></button>
   <AcoesAmizade pessoa={p} atualizar={carregar}/></li>)}</ul>;
  const abas = [['amigos','Amigos'],['recebidas','Recebidos'],['enviadas','Enviados'],['bloqueados','Bloqueados']] as const;
+ const trocarOnline=async()=>{const ativo=!painel?.mostroOnline;try{await requisicaoSocial(null,{acao:'online-mostrar',ativo});setPainel(p=>p&&{...p,mostroOnline:ativo});avisarPortal(ativo?'Seus amigos veem quando você está online.':'Ninguém vê que você está online.');}catch(e){setErro(mensagemErro(e));}};
  const limpar=()=>{setBusca('');setTermo('');};
  return <section className="social-painel" aria-labelledby="amizades-titulo">
-  <div className="amizades-topo"><h1 id="amizades-titulo">Amizades</h1>
+  <div className="amizades-topo"><h1 id="amizades-titulo">Amizades</h1>{painel && <button type="button" className="online-chave" aria-pressed={!!painel.mostroOnline} title="Seus amigos veem quando você está no site" onClick={()=>void trocarOnline()}><i aria-hidden="true"/>{painel.mostroOnline?'Apareço online':'Estou invisível'}</button>}
    <form onSubmit={e=>{e.preventDefault();if(termo&&busca.trim()===termo)limpar();else setTermo(busca.trim());}}><input type="search" aria-label="Buscar pessoas" minLength={2} maxLength={60} value={busca} onChange={e=>{setBusca(e.target.value);if(!e.target.value)setTermo('');}} placeholder="Buscar por @ ou nome"/><button type="submit" disabled={carregando} aria-label={termo&&busca.trim()===termo?'Limpar busca':'Buscar'}>{termo&&busca.trim()===termo?<X size={18}/>:<Search size={18}/>}</button></form></div>
   {erro && <p role="alert" className="social-erro">{erro} <button type="button" onClick={()=>void carregar()}>Tentar novamente</button></p>}
   {carregando && !painel && <p role="status">Carregando amizades…</p>}

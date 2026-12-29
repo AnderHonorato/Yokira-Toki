@@ -2,6 +2,8 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { paginaPronta } from "./paginas-prontas";
+import { getDb } from "../db";
+import { avisarEpisodios } from "../lib/servidor/aparelho";
 
 /** Proteções do navegador em toda resposta: ninguém embute o site em outra página, e só o próprio Yōkira pode pedir a câmera. */
 const PROTECAO: Record<string, string> = {
@@ -44,6 +46,10 @@ const worker = {
       };
     }
     return proteger(await paginaPronta(request, env as unknown as { DB?: D1Database; VERSAO?: string }, ctx, async r => runWithConnectorBinding(binding, () => handler.fetch(r, env, ctx))));
+  },
+  /** A cada 15 minutos: avisa no aparelho quem salvou um anime que ganhou episódio. */
+  async scheduled(evento: ScheduledController) {
+    await avisarEpisodios(getDb(), evento.scheduledTime, 15 * 60_000).catch(() => {});
   },
 };
 

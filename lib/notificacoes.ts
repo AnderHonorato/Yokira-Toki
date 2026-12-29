@@ -2,6 +2,8 @@ export type Notificacao = {
     id: string; tipo: 'conquista' | 'nivel' | 'amizade' | 'aviso'; titulo: string; descricao: string; destino: string;
     badgeId?: string | null;
     criadoEm: number; lidaEm: number | null; celebradaEm: number | null;
+    /** Começo do evento que gerou o aviso: escolhe o ícone do sino. */
+    origem?: string;
 };
 /** Só destinos internos conhecidos; não interpreta URLs, HTML ou protocolos do payload. */
 export function origemNotificacao(destino: unknown): { pagina: string; params: Record<string, string>; caminho: string } {
@@ -12,7 +14,7 @@ export function origemNotificacao(destino: unknown): { pagina: string; params: R
     const pagina = url.searchParams.get('p') || '';
     const permitidos: Record<string, string[]> = { perfil: ['plano'], forum: ['post'], jogos: ['modo'], listas: ['editar', 'post'], amizades: ['aba'], salas: ['convite'], sala: ['salaId'], player: ['id', 'episodio'],
         colecoes: ['lista'], 'perfil-publico': ['handle'], descobrir: ['aba'], clubes: ['id'], titulo: ['id'],
-        inicio: [], catalogo: [], agenda: [], comunidade: [], chat: [], tier: ['id'], top100: [], editorial: [] };
+        inicio: [], catalogo: [], agenda: [], comunidade: [], chat: ['com'], tier: ['id'], top100: [], editorial: [] };
     if (!Object.hasOwn(permitidos, pagina)) return padrao;
     const params: Record<string, string> = {};
     for (const [nome, valor] of url.searchParams) {

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { registrarNotificacaoAmizade } from './notificacoes-sociais';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
+import { onlineSql } from './privadas';
 import { ErroApi, identificador, texto } from './validacao';
 import type { PainelAmizades, PessoaSocial } from '../social';
 import { ativoSocial, colunasPessoa, garantirPerfil, limitarSocial, pessoa, relacaoSql, semBloqueio } from './social-base';
@@ -11,7 +12,7 @@ export async function listarAmizades(db: Db, usuario: Usuario, busca: unknown = 
  const termo = texto(busca, 'Busca', 0, 60).replace(/^@/, '').toLowerCase();
  const id = usuario.id;
  const [relacoes, bloqueados, resultados] = await Promise.all([
-  db.all<PessoaSocial>(sql`select ${colunasPessoa},p.avatar,${relacaoSql(id)} from amizades a
+  db.all<PessoaSocial>(sql`select ${colunasPessoa},p.avatar,${relacaoSql(id)},a.estado='aceita' and ${onlineSql(sql`u.id`)} online from amizades a
    join usuarios u on u.id=case when a.usuario_a=${id} then a.usuario_b else a.usuario_a end
    join perfis_sociais p on p.usuario_id=u.id where (a.usuario_a=${id} or a.usuario_b=${id}) and u.suspenso=0
    and not exists(select 1 from bloqueios_sociais b where (b.autor_id=${id} and b.alvo_id=u.id) or (b.autor_id=u.id and b.alvo_id=${id}))
@@ -27,8 +28,9 @@ export async function listarAmizades(db: Db, usuario: Usuario, busca: unknown = 
    and not exists(select 1 from bloqueios_sociais b where (b.autor_id=${id} and b.alvo_id=u.id) or (b.autor_id=u.id and b.alvo_id=${id}))
    order by case when p.handle=${termo} then 0 else 1 end,p.handle limit 20`)
  ]);
- const comAvatar = (p: PessoaSocial): PessoaSocial => ({ ...pessoa(p), avatar: p.avatar || '' });
- return { amigos: relacoes.filter(p => p.relacao === 'amigo').map(comAvatar), recebidas: relacoes.filter(p => p.relacao === 'recebida').map(comAvatar),
+ const comAvatar = (p: PessoaSocial): PessoaSocial => ({ ...pessoa(p), avatar: p.avatar || '', ...(p.online ? { online: true } : {}) });
+ const [eu] = await db.all<{ mostra: number }>(sql`select mostrar_online mostra from perfis_sociais where usuario_id=${id}`);
+ return { mostroOnline: !!eu?.mostra, amigos: relacoes.filter(p => p.relacao === 'amigo').map(comAvatar).sort((a, b) => Number(!!b.online) - Number(!!a.online)), recebidas: relacoes.filter(p => p.relacao === 'recebida').map(comAvatar),
   enviadas: relacoes.filter(p => p.relacao === 'enviada').map(comAvatar), bloqueados: bloqueados.map(comAvatar), resultados: resultados.map(comAvatar) };
 }
 export async function alterarAmizade(db: Db, usuario: Usuario, dados: Record<string, unknown>) {

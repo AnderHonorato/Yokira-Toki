@@ -1,4 +1,5 @@
 import { getDb } from '../../../db';
+import { avisarAparelhos } from '../../../lib/servidor/aparelho';
 import { listarMarcos } from '../../../lib/servidor/categorias';
 import { contexto, estado, estadoPublico, mutar, obterTier, publicacoes } from '../../../lib/servidor/yokira';
 import { env } from 'cloudflare:workers';
@@ -11,7 +12,7 @@ import { obterResumoAdmin } from '../../../lib/servidor/resumo-admin';
 import { lerSite } from '../../../lib/servidor/site';
 import { emailContato, obterPublicidade } from '../../../lib/servidor/publicidade';
 import { obterAcervo, salvarAcervo } from '../../../lib/servidor/catalogo-administrativo';
-import { listarNotificacoes, verNotificacoes } from '../../../lib/servidor/notificacoes';
+import { paginaNotificacoes, verNotificacoes } from '../../../lib/servidor/notificacoes';
 import { obterTemporadasAdmin, obterEpisodiosPublicos, salvarTemporada, salvarEpisodio } from '../../../lib/servidor/temporadas';
 import { salvarProgressoEpisodio, obterProgressoEpisodio } from '../../../lib/servidor/progresso-episodios';
 import { exigirAtivo } from '../../../lib/servidor/permissoes';
@@ -60,7 +61,7 @@ export async function GET(request: Request) {
         }
         await conferirLeitura(getDb(), () => usuarioOpcional(request), acao);
         if (acao in leiturasAbertas) return resposta(await leiturasAbertas[acao](getDb(), await usuarioOpcional(request), url.searchParams));
-        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }, url.searchParams.get('marca') || ''));
+        if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }, url.searchParams.get('marca') || '', Math.max(0, Number(url.searchParams.get('antes')) || 0)));
         if (acao === 'cartao-perfil') return resposta(await obterCartaoPerfil(getDb(), url.searchParams.get('usuarioId'), await usuarioOpcional(request)));
         if (acao === 'aparencia') return resposta({aparencia: await obterAparencia(getDb())});
         if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
         if (acao === 'salas') return resposta(await obterSalas(db, usuario));
         if (acao === 'sala') return resposta(await obterSala(db, usuario, identificador(url.searchParams.get('salaId')), url.origin, url.searchParams.get('leve') === '1'));
         if (acao === 'progresso-episodio') return resposta({segundos: await obterProgressoEpisodio(db, usuario, identificador(url.searchParams.get('episodioId')))});
-        if (acao === 'notificacoes') return resposta({notificacoes: await listarNotificacoes(db, usuario, url.searchParams.get('leve') === '1'), marcos: await listarMarcos(db, usuario)});
+        if (acao === 'notificacoes') return resposta({...await paginaNotificacoes(db, usuario, url.searchParams.get('leve') === '1', Number(url.searchParams.get('antes')) || 0), marcos: await listarMarcos(db, usuario)});
         if (acao === 'temporadas-admin') return resposta(await obterTemporadasAdmin(db, usuario, identificador(url.searchParams.get('tituloId'))));
         if (acao === 'acervo-admin') {
             exigirAtivo(usuario);
@@ -128,13 +129,20 @@ export async function GET(request: Request) {
         return await falha(erro, new URL(request.url).searchParams.get('acao') || 'estado');
     }
 }
+/** Toca o aparelho de quem foi avisado, sem segurar a resposta. */
 export async function POST(request: Request) {
+    const inicio = Date.now(), feita = { acao: '', autor: '' }, r = await escrever(request, feita);
+    if (r.ok && feita.autor) avisarAparelhos(getDb(), feita.autor, feita.acao, inicio);
+    return r;
+}
+async function escrever(request: Request, feita: { acao: string; autor: string }) {
     let acao = '';
     try {
         const payload = await corpoJson(request);
         acao = String(payload.acao || '');
         if (acao === 'registrar-falha') return resposta(await registrarFalhaSite(getDb(), payload));
         const { db, usuario } = await contexto(request);
+        feita.acao = acao; feita.autor = usuario.id;
         exigirEscrita(usuario, acao);
         await conferirSite(db, usuario, acao, payload);
         const escrita = escritasEquipe[acao] || escritasAbertas[acao];

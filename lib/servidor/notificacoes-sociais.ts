@@ -17,12 +17,13 @@ const colunas = sql`id,'amizade' tipo,
  ||case tipo when 'pedido-amizade' then ' enviou uma solicitação de amizade.' else ' aceitou sua solicitação de amizade.' end descricao,
  case tipo when 'pedido-amizade' then '/?p=amizades&aba=recebidas' else '/?p=amizades' end destino,criado_em as criadoEm,lida_em as lidaEm,criado_em as celebradaEm,null as badgeId`;
 function visivel(id: string) {
- return sql`usuario_id=${id} and ${ativoSocial(id)}
+ return sql`usuario_id=${id} and apagada=0 and ${ativoSocial(id)}
   and exists(select 1 from usuarios where id=notificacoes_sociais.autor_id and suspenso=0)
   and not exists(select 1 from bloqueios_sociais where
    (autor_id=${id} and alvo_id=notificacoes_sociais.autor_id) or (alvo_id=${id} and autor_id=notificacoes_sociais.autor_id))`;
 }
-export const listarNotificacoesSociais = (id: string) => sql`select ${colunas} from notificacoes_sociais where ${visivel(id)}`;
+export const listarNotificacoesSociais = (id: string, antes = 0) => sql`select ${colunas} from notificacoes_sociais where ${visivel(id)} ${antes ? sql`and criado_em<${antes}` : sql``} order by criado_em desc limit 31`;
+export const contarSociais = (id: string) => sql`select count(*) n from notificacoes_sociais where ${visivel(id)} and lida_em is null`;
 /** Eventos sociais aceitam leitura; nunca participam da reivindicação das celebrações. */
 export const lerNotificacoesSociais = (id: string, filtro: SQL) => sql`update notificacoes_sociais
  set lida_em=coalesce(lida_em,${Date.now()}) where ${visivel(id)} and ${filtro} returning ${colunas}`;

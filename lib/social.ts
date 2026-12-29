@@ -3,7 +3,7 @@ import type { Plano } from './planos';
 import type { VisualPerfil } from './personalizacao-perfil';
 
 export type RelacaoSocial = 'proprio' | 'nenhuma' | 'amigo' | 'recebida' | 'enviada' | 'bloqueado';
-export type PessoaSocial = { id: string; nome: string; handle: string; nivel: number; avatar?: string; relacao: RelacaoSocial };
+export type PessoaSocial = { id: string; nome: string; handle: string; nivel: number; avatar?: string; online?: boolean; relacao: RelacaoSocial };
 export type PerfilSocial = PessoaSocial & {
  visual?: VisualPerfil; avatar: string; banner: string; compartilharAtividade: boolean; atividade: AtividadePerfil | null; xp: number; criadoEm: number;
  bio: string; publico: boolean; mostrarConquistas: boolean; atualizadoEm: number; frase?: string; plano?: Plano | null;
@@ -11,7 +11,7 @@ export type PerfilSocial = PessoaSocial & {
 };
 export type AtividadePerfil = { tituloId: string; titulo: string; episodioId: string; episodio: number; atualizadoEm: number };
 export type CartaoPerfil = PessoaSocial & { visual?: VisualPerfil; avatar: string; banner: string; acessivel: boolean; frase?: string; plano?: Plano | null; conquistas: ConquistaProgresso[]; atividade: AtividadePerfil | null };
-export type PainelAmizades = {
+export type PainelAmizades = { mostroOnline?: boolean;
  amigos: PessoaSocial[]; recebidas: PessoaSocial[]; enviadas: PessoaSocial[];
  bloqueados: PessoaSocial[]; resultados: PessoaSocial[];
 };

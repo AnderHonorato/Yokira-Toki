@@ -25,7 +25,7 @@ const dia = (em: number) => new Date(em).toLocaleDateString('pt-BR', { weekday: 
 const hora = (em: number) => new Date(em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 function lugarDe(m: Mensagem, catalogo: Anime[]) {
  const anime = m.tituloId ? catalogo.find(t => t.id === m.tituloId)?.nome || 'Anime' : '';
- return { chat: 'Chat global', sala: `Sala · ${anime}`, clube: `Clube · ${anime}`, episodio: `${anime} · ep. ${m.numero || '?'}`, mural: `Mural de ${m.dono || 'alguém'}`, publicacao: m.titulo || 'Fórum', resposta: m.titulo || 'Fórum' }[m.lugar];
+ return { chat: 'Chat global', sala: `Sala · ${anime}`, clube: `Clube · ${anime}`, episodio: `${anime} · ep. ${m.numero || '?'}`, mural: `Mural de ${m.dono || 'alguém'}`, publicacao: m.titulo || 'Fórum', resposta: m.titulo || 'Fórum', privada: `Conversa privada com ${m.dono || 'alguém'}` }[m.lugar];
 }
 /** `alvo` pode ser o id de uma pessoa ou `msg:lugar:id`, que abre a conversa daquela mensagem. */
 function lerAlvo(alvo: string): { pessoa: string; mensagem: Alvo | null } {

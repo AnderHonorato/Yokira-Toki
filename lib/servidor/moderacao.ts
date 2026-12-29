@@ -101,6 +101,8 @@ const DENUNCIAVEIS = {
     clube: (id: string) => sql`select autor_id autor,corpo from clube_mensagens where id=${id}`,
     episodio: (id: string) => sql`select autor_id autor,corpo from comentarios_episodio where id=${id}`,
     mural: (id: string) => sql`select autor_id autor,corpo from recados where id=${id}`,
+    // Só quem recebeu pode denunciar uma conversa privada.
+    privada: (id: string, eu: string) => sql`select autor_id autor,corpo from mensagens_privadas where id=${id} and para_id=${eu}`,
     perfil: (id: string) => sql`select id autor,nome corpo from usuarios where id=${id}`,
 };
 export async function denunciar(db: Db, usuario: Usuario, p: Record<string, unknown>) {

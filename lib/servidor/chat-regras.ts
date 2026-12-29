@@ -16,7 +16,7 @@ export async function apagarVencidas(db: Db, limite: number): Promise<string[]> 
  if (!vencida) return [];
  const [, , fotos] = await loteAtomico(db, [
   sql`delete from chat_mensagens where criado_em<${limite}`,
-  sql`select 1`,
+  sql`delete from reacoes where lugar='chat' and alvo_id not in (select id from chat_mensagens)`,
   sql`delete from chat_imagens where finalidade='chat' and criado_em<${limite} and not exists(select 1 from chat_mensagens m where m.imagem_id=chat_imagens.id) returning chave`,
  ]);
  return ((fotos.results || []) as { chave: string }[]).map(f => f.chave).filter(c => !c.startsWith('d1:'));
@@ -70,7 +70,7 @@ export async function comandarChat(db: Db, usuario: Usuario, p: Record<string, u
 }
 /** Cada pessoa apaga as próprias mensagens quando quiser. */
 export async function apagarMinha(db: Db, usuario: Usuario, p: Record<string, unknown>) {
- const [r] = await loteAtomico(db, [sql`delete from chat_mensagens where id=${identificador(p.id)} and autor_id=${usuario.id} returning id`]);
+ const [r] = await loteAtomico(db, [sql`delete from chat_mensagens where id=${identificador(p.id)} and autor_id=${usuario.id} returning id`, sql`delete from reacoes where lugar='chat' and changes()>0 and alvo_id=${identificador(p.id)}`]);
  if (!r.results.length) throw new ErroApi('Essa mensagem já não existe.', 404);
  return { ok: true };
 }
@@ -79,15 +79,22 @@ export async function lerPainelChat(db: Db, usuario: Usuario) {
  if (!podeModerar(usuario) || !ativa) throw new ErroApi('Acesso à moderação indisponível.', 403);
  return { regras: await lerRegras(db), silenciados: await db.all<{ id: string; nome: string; ate: number }>(sql`select u.id,u.nome,s.ate from chat_silenciados s join usuarios u on u.id=s.usuario_id where s.ate>${Date.now()} order by s.ate limit 100`) };
 }
+const simples = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Silêncio e palavras barradas valem no site todo, não só no chat. A equipe continua falando. */
+export async function exigirVoz(db: Db, usuario: Usuario, corpo = '', regras?: RegrasChat) {
+ if (podeModerar(usuario)) return;
+ const [s] = await db.all<{ ate: number }>(sql`select ate from chat_silenciados where usuario_id=${usuario.id} and ate>${Date.now()}`);
+ if (s) throw new ErroApi(`Você está em silêncio até ${new Date(s.ate).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })}.`, 403);
+ const limpo = simples(corpo);
+ if ((regras || await lerRegras(db)).palavras.some(v => limpo.includes(simples(v)))) throw new ErroApi('Seu texto tem uma palavra que não entra por aqui.');
+}
 /** Regras conferidas antes de cada envio. A equipe conversa mesmo com o chat fechado. */
 export async function conferirEnvio(db: Db, usuario: Usuario, corpo: string) {
  const regras = await lerRegras(db), agora = Date.now();
  if (podeModerar(usuario)) return regras;
  if (regras.fechado) throw new ErroApi('O chat está fechado agora. Volte daqui a pouco!', 403);
- const [s] = await db.all<{ ate: number | null; ultima: number | null }>(sql`select (select ate from chat_silenciados where usuario_id=${usuario.id}) ate,(select max(criado_em) from chat_mensagens where autor_id=${usuario.id}) ultima`);
- if (s?.ate && s.ate > agora) throw new ErroApi(`Você está em silêncio até ${new Date(s.ate).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })}.`, 403);
+ const [s] = await db.all<{ ultima: number | null }>(sql`select (select max(criado_em) from chat_mensagens where autor_id=${usuario.id}) ultima`);
+ await exigirVoz(db, usuario, corpo, regras);
  if (regras.lento && s?.ultima && agora - s.ultima < regras.lento * 1000) throw new ErroApi(`Modo lento ligado: espere ${Math.ceil((regras.lento * 1000 - agora + s.ultima) / 1000)} s.`, 429);
- const limpo = corpo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
- if (regras.palavras.some(v => limpo.includes(v.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) throw new ErroApi('Essa mensagem tem uma palavra que não entra por aqui.');
  return regras;
 }

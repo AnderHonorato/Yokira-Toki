@@ -49,7 +49,9 @@ export default function Sala({salaId,usuarioId,onSair}:Props) {
   };
   void carregar();
   const voltou=()=>{if(!document.hidden){clearTimeout(timer);void carregar();}};document.addEventListener('visibilitychange',voltou);window.addEventListener('online',voltou);
-  return()=>{document.removeEventListener('visibilitychange',voltou);window.removeEventListener('online',voltou);cancelado=true;ativo.current=false;abort.abort();clearTimeout(timer);clearTimeout(timerControle.current);controle.current=null;};
+  // Fechar a aba ou sair da página libera a vaga na hora.
+  const ausente=()=>{if(referencia.current)void fetch('/api/yokira',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'sala-ausente',salaId})}).catch(()=>{});};window.addEventListener('pagehide',ausente);
+  return()=>{window.removeEventListener('pagehide',ausente);ausente();document.removeEventListener('visibilitychange',voltou);window.removeEventListener('online',voltou);cancelado=true;ativo.current=false;abort.abort();clearTimeout(timer);clearTimeout(timerControle.current);controle.current=null;};
  },[salaId,aceitar]);
  const souDono=!!sala&&sala.donoId===usuarioId,tituloSala=sala?.tituloId;
  useEffect(()=>{
@@ -101,6 +103,6 @@ export default function Sala({salaId,usuarioId,onSair}:Props) {
   {dono&&convite&&<div className="sala-convite"><label htmlFor="sala-convite">Convite privado</label><input id="sala-convite" readOnly value={convite}/><button className="button" onClick={()=>void copiarConvite()}>{copiado?'Copiado':'Copiar link'}</button><small>Compartilhe o link ou código com quem você deseja na sala.</small></div>}
   <div className="sala-grade"><div>   {fonte&&idYoutube(fonte.url)?<PlayerYoutube key={sala.episodioId+fonte.id} id={idYoutube(fonte.url)!} titulo={sala.episodio.titulo} poster={sala.episodio.poster} qualidades={qualidades} sincronizacao={{estado:sala.estado,dono,onControle:controlar}}/>:fonte?.tipo==='direto'?<Player key={sala.episodioId+fonte.id} url={fonte.url} titulo={sala.episodio.titulo} poster={sala.episodio.poster} qualidades={qualidades} sincronizacao={{estado:sala.estado,dono,onControle:controlar}}/>:fonte&&<div className="sala-incorporado"><p role="status">Este vídeo não sincroniza na sala. Combinem o play pela conversa.</p><PlayerExterno key={sala.episodioId+fonte.id} url={fonte.url} titulo={sala.episodio.titulo} poster={sala.episodio.poster} qualidades={qualidades} aoAbrir={()=>setIncorporado(fonte.id)}/></div>}
    <section className="sala-participantes" aria-label="Participantes"><h2>Participantes</h2><ul>{sala.membros.map(m=><li key={m.usuarioId}><span>{m.nome}{m.dono?' · Dono':''}{m.usuarioId===usuarioId?' · Você':''}</span>{dono&&!m.dono&&<button className="button" disabled={ocupado} onClick={()=>setConfirmar(m.usuarioId)}>Expulsar</button>}</li>)}</ul></section>
-  </div><SalaChat mensagens={sala.mensagens} ocupado={ocupado} enviar={corpo=>acao('sala-mensagem',{corpo})}/></div>
+  </div><SalaChat mensagens={sala.mensagens} ocupado={ocupado} enviar={corpo=>acao('sala-mensagem',{corpo})} usuarioId={usuarioId} apagar={id=>acao('sala-apagar-mensagem',{id})}/></div>
  </section>;
 }

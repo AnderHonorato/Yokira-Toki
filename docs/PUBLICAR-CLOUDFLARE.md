@@ -21,6 +21,7 @@ npx wrangler secret put BETTER_AUTH_URL --name yokira      # o endereço https d
 npx wrangler secret put ADSENSE_CLIENT --name yokira       # opcional: ca-pub-...
 npx wrangler secret put ADSENSE_BLOCO --name yokira        # opcional
 npx wrangler secret put CONTATO_EMAIL --name yokira        # opcional
+npx wrangler secret put AVISOS_CHAVE --name yokira         # opcional: chave dos avisos com o site fechado (JSON com x, y e d da curva P-256)
 ```
 
 Sem os dois primeiros, o login por e-mail não funciona. O primeiro administrador

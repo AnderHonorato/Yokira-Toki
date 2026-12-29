@@ -1,3 +1,5 @@
+import { exigirVoz } from './chat-regras';
+import { comReacoes, reacoesSql } from './reacoes';
 import { sql, type SQL } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, identificador, inteiro } from './validacao';
@@ -106,16 +108,21 @@ export const lerClubes: Leitura = async (db, usuario) => {
 };
 export const lerClube: Leitura = async (db, usuario, busca) => {
  const { id } = await tituloValido(db, busca.get('id')), eu = usuario?.id || '';
+ const antes = Number(busca.get('antes')) || 0, leve = busca.get('leve') === '1';
+ const [m] = await db.all<{ m: string }>(sql`select (select coalesce(max(criado_em),0)||':'||count(*) from clube_mensagens where titulo_id=${id})||':'||(select coalesce(max(r.criado_em),0)||':'||count(*) from reacoes r where r.lugar='clube' and r.alvo_id in (select id from clube_mensagens where titulo_id=${id} order by criado_em desc limit 31))||':'||(select count(*) from clube_membros where titulo_id=${id}) m`);
+ if (!antes && busca.get('marca') === m.m) return { igual: true };
  const pontos = sql`(select count(*)*2 from clube_mensagens where titulo_id=${id} and autor_id=u.id)
   +(select count(*)*3 from comentarios_episodio c join episodios e on e.id=c.episodio_id where e.titulo_id=${id} and c.autor_id=u.id)
   +(select count(*) from primeira_vez v join episodios e on e.id=v.alvo_id where v.tipo='visto' and e.titulo_id=${id} and v.usuario_id=u.id)`;
  const [ranking, mensagens, meu, total] = await loteAtomico(db, [
-  sql`select ${pontos} pontos,${autorSql} from clube_membros m join usuarios u on u.id=m.usuario_id where m.titulo_id=${id} and ${visivelPara(eu)} order by pontos desc,m.criado_em limit 20`,
-  sql`select m.id,m.corpo,m.criado_em criadoEm,${autorSql} from clube_mensagens m join usuarios u on u.id=m.autor_id where m.titulo_id=${id} and ${visivelPara(eu)} order by m.criado_em desc limit 60`,
+  // O ranking é a parte pesada: só vem ao entrar, nunca nas atualizações da conversa.
+  leve || antes ? sql`select 1 where 0` : sql`select ${pontos} pontos,${autorSql} from clube_membros m join usuarios u on u.id=m.usuario_id where m.titulo_id=${id} and ${visivelPara(eu)} order by pontos desc,m.criado_em limit 20`,
+  sql`select m.id,m.corpo,m.spoiler,m.criado_em criadoEm,${reacoesSql('clube', sql`m.id`, eu)},${autorSql} from clube_mensagens m join usuarios u on u.id=m.autor_id where m.titulo_id=${id} and ${visivelPara(eu)} ${antes ? sql`and m.criado_em<${antes}` : sql``} order by m.criado_em desc limit 31`,
   sql`select 1 from clube_membros where titulo_id=${id} and usuario_id=${eu}`, sql`select count(*) n from clube_membros where titulo_id=${id}`,
  ]);
  return { tituloId: id, meu: !!meu.results?.length, membros: Number((total.results?.[0] as { n: number }).n),
-  ranking: ((ranking.results || []) as { autor: string }[]).map(comAutor), mensagens: ((mensagens.results || []) as { autor: string }[]).map(comAutor) };
+  marca: m.m, mais: (mensagens.results?.length || 0) > 30, ...(leve || antes ? {} : { ranking: ((ranking.results || []) as { autor: string }[]).map(comAutor) }),
+  mensagens: ((mensagens.results || []) as { autor: string; reacoes: string; spoiler: number }[]).slice(0, 30).map(l => ({ ...comReacoes(comAutor(l)), spoiler: !!l.spoiler })) };
 };
 export async function mudarClube(db: Db, usuario: Usuario, p: Dados) {
  await preparar(db, usuario, 20);
@@ -126,7 +133,8 @@ export async function mudarClube(db: Db, usuario: Usuario, p: Dados) {
  else if (p.operacao === 'sair') await loteAtomico(db, [sql`delete from clube_membros where titulo_id=${id} and usuario_id=${eu}`]);
  else if (p.operacao === 'mensagem') {
   const corpo = textoPublico(p.corpo, 'Mensagem', 500);
-  const [r] = await loteAtomico(db, [sql`insert into clube_mensagens(id,titulo_id,autor_id,corpo,criado_em) select ${crypto.randomUUID()},${id},${eu},${corpo},${Date.now()}
+  await exigirVoz(db, usuario, corpo);
+  const [r] = await loteAtomico(db, [sql`insert into clube_mensagens(id,titulo_id,autor_id,corpo,criado_em,spoiler) select ${crypto.randomUUID()},${id},${eu},${corpo},${Date.now()},${p.spoiler === true ? 1 : 0}
    where exists(select 1 from clube_membros where titulo_id=${id} and usuario_id=${eu}) returning id`]);
   if (!r.results?.length) throw new ErroApi('Entre no clube para conversar.', 403);
  } else throw new ErroApi('Operação inválida.');

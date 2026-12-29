@@ -10,6 +10,7 @@ export const publicacoes = sqliteTable('publicacoes', {
     id: text('id').primaryKey(), autorId: text('autor_id').notNull().references(() => usuarios.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     tipo: text('tipo').notNull(), titulo: text('titulo').notNull(), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
+    spoiler: integer('spoiler').notNull().default(0), editadoEm: integer('editado_em'),
     /** XP que rendeu: volta atrás se a equipe ocultar. */
     xp: integer('xp').notNull().default(0),
 }, t => [index('publicacoes_criado').on(t.criadoEm), index('publicacoes_autor').on(t.autorId, t.criadoEm)]);
@@ -17,7 +18,7 @@ export const respostas = sqliteTable('respostas', {
     id: text('id').primaryKey(), publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id),
     oculto: integer('oculto', { mode: 'boolean' }).notNull().default(false),
     autorId: text('autor_id').notNull().references(() => usuarios.id), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
-    xp: integer('xp').notNull().default(0),
+    xp: integer('xp').notNull().default(0), spoiler: integer('spoiler').notNull().default(0), editadoEm: integer('editado_em'),
 }, t => [index('respostas_publicacao').on(t.publicacaoId), index('respostas_criado').on(t.criadoEm), index('respostas_autor').on(t.autorId, t.criadoEm)]);
 export const opcoes = sqliteTable('opcoes', {
     publicacaoId: text('publicacao_id').notNull().references(() => publicacoes.id), tituloId: text('titulo_id').notNull(),
@@ -101,7 +102,7 @@ export const notificacoes = sqliteTable('notificacoes', {
     evento: text('evento').notNull(), tipo: text('tipo', { enum: ['conquista', 'nivel'] }).notNull(),
     titulo: text('titulo').notNull(), descricao: text('descricao').notNull(), destino: text('destino').notNull(),
     criadoEm: integer('criado_em').notNull(), lidaEm: integer('lida_em'), celebradaEm: integer('celebrada_em'),
-    badgeId: text('badge_id'),
+    badgeId: text('badge_id'), apagada: integer('apagada').notNull().default(0),
 }, t => [uniqueIndex('notificacoes_evento_usuario').on(t.usuarioId, t.evento),
     index('notificacoes_usuario_criado').on(t.usuarioId, t.criadoEm), index('notificacoes_celebradas').on(t.celebradaEm),
     check('notificacoes_tipo_valido', sql`${t.tipo} IN ('conquista','nivel')`),

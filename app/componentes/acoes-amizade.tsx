@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Ban, Check, Clock3, MoreHorizontal, RotateCcw, UserMinus, UserPlus, X, Flag } from 'lucide-react';
+import { Ban, Check, Clock3, MessageCircle, MoreHorizontal, RotateCcw, UserMinus, UserPlus, X, Flag } from 'lucide-react';
 import { pedirDenuncia } from '@/lib/denuncia';
 import type { OperacaoAmizade, PessoaSocial } from '@/lib/social';
+import { conversarCom } from '@/lib/pulso';
 import { enviarAmizade } from '@/lib/social-cliente';
 import './acoes-amizade.css';
 
@@ -73,7 +74,7 @@ export default function AcoesAmizade({ pessoa, atualizar }: { pessoa: PessoaSoci
   {r === 'recebida' && <><button type="button" className="amizade-principal" disabled={ocupado} onClick={() => void executar('aceitar')}><Check size={15}/>Aceitar</button><button type="button" className="amizade-icone" disabled={ocupado} aria-label={`Recusar ${pessoa.nome}`} title="Recusar" onClick={() => void executar('recusar')}><X size={16}/></button></>}
   {r === 'enviada' && <button type="button" disabled={ocupado} title="Cancelar solicitação" onClick={() => void executar('cancelar')}><Clock3 size={15}/>Cancelar pedido</button>}
   {r === 'bloqueado' && <button type="button" disabled={ocupado} onClick={() => void executar('desbloquear')}><RotateCcw size={15}/>Desbloquear</button>}
-  {r === 'amigo' && <span className="amizade-selo"><Check size={14}/>Amigos</span>}
+  {r === 'amigo' && <>{pessoa.handle && <button type="button" className="amizade-principal" onClick={() => conversarCom(pessoa.handle)}><MessageCircle size={15}/>Mensagem</button>}<span className="amizade-selo"><Check size={14}/>Amigos</span></>}
   {r !== 'bloqueado' && <span className="amizade-mais">
    <button type="button" className="amizade-icone" aria-label={`Mais opções para ${pessoa.nome}`} aria-expanded={menu} disabled={ocupado} onClick={() => setMenu(v => !v)}><MoreHorizontal size={18}/></button>
    {menu && <span className="amizade-menu">

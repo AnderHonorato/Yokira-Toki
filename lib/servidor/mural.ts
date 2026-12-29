@@ -5,6 +5,7 @@ import { acessoPerfil } from './perfis-ricos';
 import { obterAcervo } from './catalogo-administrativo';
 import { ErroApi, identificador } from './validacao';
 import { apagar, autorSql, avisar, comAutor, DIA, entrar, preparar, textoPublico, visivelPara, type Dados, type Escrita, type Leitura } from './comunidade-base';
+import { exigirVoz } from './chat-regras';
 import { contaReal } from './primeira-vez';
 import { compararGostos, type ItemGosto } from '../compatibilidade';
 import { REACOES, type FeedItem } from '../comunidade';
@@ -18,8 +19,9 @@ async function acessivel(db: Db, eu: string, coluna: 'handle' | 'usuario_id', va
 }
 export const lerMural: Leitura = async (db, usuario, busca) => {
  const eu = usuario?.id || '', alvo = await acessivel(db, eu, 'handle', normalizarHandle(busca.get('handle')));
+ const antes = Number(busca.get('antes')) || 0;
  const [recados, reacoes, minha, favoritos, gostos] = await loteAtomico(db, [
-  sql`select r.id,r.corpo,r.criado_em criadoEm,${autorSql} from recados r join usuarios u on u.id=r.autor_id where r.alvo_id=${alvo.id} and ${visivelPara(eu)} order by r.criado_em desc limit 40`,
+  sql`select r.id,r.corpo,r.criado_em criadoEm,${autorSql} from recados r join usuarios u on u.id=r.autor_id where r.alvo_id=${alvo.id} and ${visivelPara(eu)} ${antes ? sql`and r.criado_em<${antes}` : sql``} order by r.criado_em desc limit 21`,
   sql`select tipo,count(*) total from reacoes_perfil where alvo_id=${alvo.id} and (autor_id=${eu} or ${contaReal(sql`autor_id`)}) group by tipo`,
   sql`select tipo from reacoes_perfil where alvo_id=${alvo.id} and autor_id=${eu}`,
   sql`select titulo_id id from favoritos where usuario_id=${alvo.id} order by criado_em desc limit 12`,
@@ -27,7 +29,7 @@ export const lerMural: Leitura = async (db, usuario, busca) => {
  ]);
  const contagem = Object.fromEntries(((reacoes.results || []) as { tipo: string; total: number }[]).map(r => [r.tipo, r.total]));
  const itens = (gostos.results || []) as (ItemGosto & { dono: string })[];
- return { alvoId: alvo.id, recados: ((recados.results || []) as { autor: string }[]).map(comAutor), reacoes: contagem,
+ return { alvoId: alvo.id, recados: ((recados.results || []) as { autor: string }[]).slice(0, 20).map(comAutor), maisRecados: (recados.results?.length || 0) > 20, reacoes: contagem,
   minha: (minha.results?.[0] as { tipo?: string } | undefined)?.tipo || null, favoritos: ((favoritos.results || []) as { id: string }[]).map(f => f.id),
   // Só amigos comparam gostos; ninguém mais fica sabendo o que está na lista.
   compatibilidade: alvo.amigo ? compararGostos(itens.filter(i => i.dono === eu), itens.filter(i => i.dono === alvo.id), (await obterAcervo(db)).catalogo) : null };
@@ -48,6 +50,7 @@ export const reagir: Escrita = async (db, usuario, p) => {
 export async function deixarRecado(db: Db, usuario: Usuario, p: Dados) {
  await preparar(db, usuario, 12);
  const alvo = await acessivel(db, usuario.id, 'usuario_id', identificador(p.alvoId)), corpo = textoPublico(p.corpo, 'Recado', 240), id = crypto.randomUUID();
+ await exigirVoz(db, usuario, corpo);
  const [r] = await loteAtomico(db, [
   sql`insert into recados(id,alvo_id,autor_id,corpo,criado_em) select ${id},${alvo.id},${usuario.id},${corpo},${Date.now()}
    where ${semBloqueio(usuario.id, alvo.id)} and (select count(*) from recados where alvo_id=${alvo.id} and autor_id=${usuario.id} and criado_em>${Date.now() - DIA})<10 returning id`,

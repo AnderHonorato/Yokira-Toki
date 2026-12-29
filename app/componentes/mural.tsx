@@ -11,8 +11,9 @@ import CartaoPerfil, { AvatarComunidade } from './cartao-perfil';
 import { Gema } from './gema';
 import type { Titulo } from './catalogo';
 import './mural.css';
+import './mensagem-social.css';
 
-type Dados = { alvoId: string; recados: { id: string; corpo: string; criadoEm: number; autor: Autor }[]; reacoes: Record<string, number>; minha: string | null; favoritos: string[]; compatibilidade: Compatibilidade | null };
+type Dados = { maisRecados: boolean; alvoId: string; recados: { id: string; corpo: string; criadoEm: number; autor: Autor }[]; reacoes: Record<string, number>; minha: string | null; favoritos: string[]; compatibilidade: Compatibilidade | null };
 type Navegar = (p: string, v?: Record<string, string>) => void;
 export function Reacoes({ alvoId, contagem = {}, minha, proprio, compacto }: { alvoId: string; contagem?: Record<string, number>; minha: string | null; proprio: boolean; compacto?: boolean }) {
  const [estado, setEstado] = useState({ minha, contagem }), [erro, setErro] = useState(''), [pulso, setPulso] = useState('');
@@ -37,6 +38,7 @@ export default function Mural({ handle, nome, usuarioId, moderador, catalogo, na
  const carregar = useCallback(async () => { try { setDados(await requisicaoSocial<Dados>({ acao: 'mural', handle })); setErro(''); } catch (e) { setErro(mensagemErro(e)); } }, [handle]);
  useEffect(() => { queueMicrotask(() => void carregar()); }, [carregar]);
  async function agir(p: Record<string, unknown>) { setOcupado(true); try { await requisicaoSocial(null, p); await carregar(); return true; } catch (e) { setErro(mensagemErro(e)); return false; } finally { setOcupado(false); } }
+ async function antigos() { if (!dados?.recados.length) return; setOcupado(true); try { const r = await requisicaoSocial<Dados>({ acao: 'mural', handle, antes: String(dados.recados.at(-1)!.criadoEm) }); setDados(d => d && { ...d, maisRecados: r.maisRecados, recados: [...d.recados, ...r.recados] }); } catch (e) { setErro(mensagemErro(e)); } finally { setOcupado(false); } }
  if (!dados) return erro ? <p role="alert" className="social-erro">{erro}</p> : <p role="status" className="mural-carregando">Carregando mural…</p>;
  const proprio = dados.alvoId === usuarioId, favoritos = dados.favoritos.map(id => catalogo.find(t => t.id === id)).filter(t => !!t);
  return <div className="mural">
@@ -50,6 +52,7 @@ export default function Mural({ handle, nome, usuarioId, moderador, catalogo, na
    {erro && <p role="alert" className="social-erro">{erro}</p>}
    <ul className="mural-recados">{dados.recados.map((r, i) => <li key={r.id} style={{ '--i': Math.min(i, 8) } as CSSProperties}><CartaoPerfil pessoa={{ ...r.autor, relacao: 'nenhuma' }} usuarioId={usuarioId || undefined} navegar={navegar}><AvatarComunidade nome={r.autor.nome} avatar={r.autor.avatar} pequeno/></CartaoPerfil>
     <div><span><b>{r.autor.nome}</b><time dateTime={new Date(r.criadoEm).toISOString()}>{haQuanto(r.criadoEm)}</time></span><p>{r.corpo}</p></div>{usuarioId && r.autor.id !== usuarioId && <BotaoDenunciar tipo="mural" id={r.id} nome={r.autor.nome}/>}{(proprio || r.autor.id === usuarioId || moderador) && <button type="button" aria-label="Apagar recado" disabled={ocupado} onClick={async () => { if (await confirmar({ titulo: 'Apagar este recado?', acao: 'Apagar', perigo: true }) && await agir({ acao: 'apagar-recado', id: r.id })) avisarPortal('Recado apagado.'); }}><Trash2 size={15}/></button>}</li>)}</ul>
+   {dados.maisRecados && <button type="button" className="carregar-mais" disabled={ocupado} onClick={() => void antigos()}>{ocupado ? 'Buscando…' : 'Carregar mais'}</button>}
    {!dados.recados.length && <p className="mural-vazio">Nenhum recado ainda.</p>}
   </div></div>
  </div>;

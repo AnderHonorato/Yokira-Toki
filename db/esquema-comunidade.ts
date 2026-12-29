@@ -16,7 +16,7 @@ export const episodioVistos = sqliteTable('episodio_vistos', {
 }, t => [primaryKey({ columns: [t.usuarioId, t.episodioId] }), index('episodio_vistos_data').on(t.usuarioId, t.criadoEm)]);
 export const comentariosEpisodio = sqliteTable('comentarios_episodio', {
  id: text('id').primaryKey().notNull(), episodioId: episodio(), autorId: pessoa('autor_id'), corpo: text('corpo').notNull(),
- spoiler: integer('spoiler').notNull().default(0), segundo: integer('segundo'), criadoEm: integer('criado_em').notNull(),
+ spoiler: integer('spoiler').notNull().default(0), segundo: integer('segundo'), respostaId: text('resposta_id'), criadoEm: integer('criado_em').notNull(),
 }, t => [index('comentarios_episodio_ordem').on(t.episodioId, t.criadoEm), index('comentarios_episodio_autor').on(t.autorId, t.criadoEm), index('comentarios_episodio_criado').on(t.criadoEm)]);
 export const favoritos = sqliteTable('favoritos', {
  usuarioId: pessoa('usuario_id'), tituloId: text('titulo_id').notNull(), criadoEm: integer('criado_em').notNull(),
@@ -41,8 +41,8 @@ export const reacoesPerfil = sqliteTable('reacoes_perfil', {
 export const avisos = sqliteTable('avisos', {
  id: text('id').primaryKey().notNull(), usuarioId: pessoa('usuario_id'), evento: text('evento').notNull(), titulo: text('titulo').notNull(),
  descricao: text('descricao').notNull(), destino: text('destino').notNull(), autorId: text('autor_id').references(() => usuarios.id, { onDelete: 'cascade' }),
- criadoEm: integer('criado_em').notNull(), lidaEm: integer('lida_em'),
-}, t => [index('avisos_usuario').on(t.usuarioId, t.criadoEm), uniqueIndex('avisos_evento').on(t.usuarioId, t.evento)]);
+ criadoEm: integer('criado_em').notNull(), lidaEm: integer('lida_em'), apagada: integer('apagada').notNull().default(0),
+}, t => [index('avisos_usuario').on(t.usuarioId, t.criadoEm), index('avisos_autor').on(t.autorId, t.criadoEm), uniqueIndex('avisos_evento').on(t.usuarioId, t.evento)]);
 export const missoesConcluidas = sqliteTable('missoes_concluidas', {
  usuarioId: pessoa('usuario_id'), semana: text('semana').notNull(), missao: text('missao').notNull(), criadoEm: integer('criado_em').notNull(),
 }, t => [primaryKey({ columns: [t.usuarioId, t.semana, t.missao] })]);
@@ -50,7 +50,7 @@ export const clubeMembros = sqliteTable('clube_membros', {
  tituloId: text('titulo_id').notNull(), usuarioId: pessoa('usuario_id'), criadoEm: integer('criado_em').notNull(),
 }, t => [primaryKey({ columns: [t.tituloId, t.usuarioId] }), index('clube_membros_usuario').on(t.usuarioId)]);
 export const clubeMensagens = sqliteTable('clube_mensagens', {
- id: text('id').primaryKey().notNull(), tituloId: text('titulo_id').notNull(), autorId: pessoa('autor_id'), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(),
+ id: text('id').primaryKey().notNull(), tituloId: text('titulo_id').notNull(), autorId: pessoa('autor_id'), corpo: text('corpo').notNull(), criadoEm: integer('criado_em').notNull(), spoiler: integer('spoiler').notNull().default(0),
 }, t => [index('clube_mensagens_ordem').on(t.tituloId, t.criadoEm), index('clube_mensagens_autor').on(t.autorId, t.criadoEm), index('clube_mensagens_criado').on(t.criadoEm)]);
 export const bolaoPalpites = sqliteTable('bolao_palpites', {
  temporada: text('temporada').notNull(), usuarioId: pessoa('usuario_id'), tituloId: text('titulo_id').notNull(), criadoEm: integer('criado_em').notNull(),

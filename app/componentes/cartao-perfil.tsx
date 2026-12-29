@@ -7,6 +7,7 @@ import {AnelNivel} from './moldura-perfil';
 import {abrirEmblema} from '@/lib/emblemas';
 import {coresTema,recompensaPerfil,visualDoPerfil} from '@/lib/personalizacao-perfil';
 import {useMovimentoVisivel} from './movimento-visivel';
+import { conversarCom } from '@/lib/pulso';
 import AcoesAmizade from './acoes-amizade';
 import { EmblemaConquista } from './emblema-conquista';
 import { EmblemaNivel } from './emblema-nivel';
@@ -86,6 +87,7 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
     <AtividadeComunidade atividade={perfil.atividade}/>{!perfil.acessivel && <p className="social-ajuda">Perfil privado. Envie uma solicitação de amizade para conhecer esta pessoa.</p>}
     {perfil.acessivel && perfil.relacao !== 'proprio' && <Reacoes key={perfil.id+(mural?'-pronto':'')} alvoId={perfil.id} contagem={mural?.reacoes} minha={mural?.minha||null} proprio={false} compacto/>}
     {usuarioId && perfil.relacao !== 'proprio' && perfil.relacao !== 'amigo' && <AcoesAmizade pessoa={perfil} atualizar={carregar}/>}
+    {usuarioId && perfil.relacao === 'amigo' && <button type="button" onClick={() => {setAberto(false);conversarCom(perfil.handle);}}>Enviar mensagem</button>}
     {perfil.acessivel && navegar && <button type="button" onClick={() => {setAberto(false);navegar('perfil-publico',{handle:perfil.handle});}}>Ver perfil completo</button>}
    </>}
    </div>{visual.borda==='yokira'&&<BordaCapa id="yokira" canto={50}/>}

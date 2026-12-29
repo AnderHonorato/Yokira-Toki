@@ -1,9 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, Sparkles, X, ChevronRight, Users } from 'lucide-react';
+import { AtSign, Bell, CheckCheck, CircleCheck, Clapperboard, Gem, Gift, Heart, ListVideo, Megaphone, MessageSquareText, Reply, Sparkles, Trash2, Trophy, Tv, X, ChevronRight, Users } from 'lucide-react';
+import { ligarAparelho } from '@/lib/aparelho';
+import { confirmar } from '@/lib/confirmar';
+import { usePulso } from '@/lib/pulso';
+import { requisicaoSocial } from '@/lib/social-cliente';
+import './mensagem-social.css';
+import './texto-forum.css';
 import { origemNotificacao, type Notificacao } from '@/lib/notificacoes';
-import { avisarNoAparelho } from '@/lib/permissoes-aparelho';
+import { avisarNoAparelho, usePermissoes } from '@/lib/permissoes-aparelho';
 import { obterConquista } from '@/lib/conquistas';
 import { abrirPlanos } from '@/lib/planos';
 import type { Marco } from '@/lib/categorias';
@@ -25,6 +31,9 @@ async function registrar(ids: string[], ler: boolean, celebrar = false) {
  return dados.eventos || [];
 }
 
+/** O ícone diz de onde veio o aviso. */
+const ICONES: Record<string, [typeof Bell, string]> = { episodio: [Clapperboard, '#5b9bff'], recado: [MessageSquareText, '#ff8fb8'], reacao: [Heart, '#ff6f91'], sala: [Tv, '#55d3c5'], playlist: [ListVideo, '#a98bff'], chat: [AtSign, '#5b9bff'], resposta: [Reply, '#7cc8ff'], comentario: [Reply, '#7cc8ff'], 'video-ok': [CircleCheck, '#4fd694'], desafio: [Trophy, '#ffc861'], apoio: [Gem, '#c08bff'], 'plano-fim': [Gem, '#ffb45c'], 'plano-acabou': [Gem, '#ff8a9b'], comunicado: [Megaphone, '#ffc861'], carta: [Gift, '#ff8fb8'] };
+function IconeAviso({ origem = '' }: { origem?: string }) { const [Icone, cor] = ICONES[origem] || [Bell, 'var(--accent)']; return <span style={{ color: cor, display: 'grid' }}><Icone size={20}/></span>; }
 type Cena = { evento: Notificacao; ids: string[]; antes?: number };
 const numero = (n: Notificacao) => Number(n.titulo.match(/\d+/)?.[0] || 0);
 const estagio = (n: Notificacao) => obterConquista(n.badgeId || '')?.estagio || 0;
@@ -32,7 +41,8 @@ export default function Notificacoes(props: Props) {
  return props.usuario ? <NotificacoesPrivadas key={props.usuario.id || 'sessao'} {...props}/> : null;
 }
 function NotificacoesPrivadas({ usuario, navegar }: Props) {
- const [lista, setLista] = useState<Notificacao[]>([]);
+ const [lista, setLista] = useState<Notificacao[]>([]), [total, setTotal] = useState(0), [mais, setMais] = useState(false), [buscando, setBuscando] = useState(false);
+ const sinal = String(usePulso()?.sino || ''), ultimoSinal = useRef('');
  const [aberto, setAberto] = useState(false);
  const [erro, setErro] = useState('');
  const [cena, setCena] = useState<Cena | null>(null), [vistas, setVistas] = useState<ReadonlySet<string>>(new Set());
@@ -48,13 +58,13 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   const requisicao = ++versao.current;
   try {
    const resposta = await fetch(`/api/yokira?acao=notificacoes${leve ? '&leve=1' : ''}`, { cache: 'no-store' });
-   const dados = await resposta.json() as { notificacoes?: Notificacao[]; marcos?: Marco[]; erro?: string };
+   const dados = await resposta.json() as { notificacoes?: Notificacao[]; mais?: boolean; naoLidas?: number; marcos?: Marco[]; erro?: string };
    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível carregar as notificações.');
    if (identidade.current !== chave || requisicao !== versao.current) return;
    const novas = (dados.notificacoes || []).filter(n => n.lidaEm === null), primeira = conhecidas.current === null, inedita = novas.find(n => !conhecidas.current?.has(n.id));
    conhecidas.current = new Set((dados.notificacoes || []).map(n => n.id));
    if (!primeira && inedita) void avisarNoAparelho(inedita.titulo, 'Toque para ver no Yōkira.');
-   setLista(dados.notificacoes || []); setMarcos(dados.marcos || []); setErro(''); setPronto(chave);
+   setLista(dados.notificacoes || []); setMais(!!dados.mais); setTotal(dados.naoLidas || 0); setMarcos(dados.marcos || []); setErro(''); setPronto(chave);
   } catch (e) { if (identidade.current === chave) setErro(e instanceof Error ? e.message : 'Sem conexão. Tente novamente.'); }
  }, [chave]);
  useEffect(() => {
@@ -63,14 +73,19 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  useEffect(() => {
   queueMicrotask(() => { void recarregar(); });
   const atualizar = () => { if (document.visibilityState === 'visible') void recarregar(); };
-  window.addEventListener('focus', atualizar); document.addEventListener('visibilitychange', atualizar);
-  let rodada = 0;
-  const intervalo = window.setInterval(() => { if (document.visibilityState === 'visible') void recarregar(++rodada % 5 !== 0); }, 45000);
-  // Em outra aba, só confere de vez em quando, e apenas para quem quer ser avisado pelo aparelho.
-  const longe = window.setInterval(() => { if (document.visibilityState === 'hidden' && typeof Notification !== 'undefined' && Notification.permission === 'granted') void recarregar(); }, 240000);
+  // A conta de conquistas é a parte pesada: a cada 5 minutos. O resto chega pelo sinal do pulso.
+  const intervalo = window.setInterval(atualizar, 300_000);
   window.addEventListener(EVENTO_PONTOS, atualizar);
-  return () => { clearInterval(intervalo); clearInterval(longe); window.removeEventListener(EVENTO_PONTOS, atualizar); window.removeEventListener('focus', atualizar); document.removeEventListener('visibilitychange', atualizar); };
+  return () => { clearInterval(intervalo); window.removeEventListener(EVENTO_PONTOS, atualizar); };
  }, [recarregar, usuario?.xp, usuario?.nivel]);
+ useEffect(() => { if (!sinal || sinal === ultimoSinal.current) return; const primeiro = !ultimoSinal.current; ultimoSinal.current = sinal; if (!primeiro) queueMicrotask(() => void recarregar(true)); }, [sinal, recarregar]);
+ const navegarRef = useRef(navegar); useEffect(() => { navegarRef.current = navegar; });
+ const avisosLigados = usePermissoes()?.avisos === 'permitido';
+ useEffect(() => { if (avisosLigados && usuario?.id) void ligarAparelho(usuario.id); }, [avisosLigados, usuario?.id]);
+ useEffect(() => {
+  const ouvir = (e: MessageEvent) => { if (e.data?.tipo !== 'abrir') return; const d = origemNotificacao(String(e.data.destino)); navegarRef.current(d.pagina, d.params); };
+  navigator.serviceWorker?.addEventListener('message', ouvir); return () => navigator.serviceWorker?.removeEventListener('message', ouvir);
+ }, []);
  const pendentes = lista.filter(item => (item.tipo === 'nivel' || item.tipo === 'conquista') && item.celebradaEm === null && !vistas.has(item.id));
  const baus = pendentes.filter(item => item.tipo === 'conquista').length + (pendentes.some(item => item.tipo === 'nivel') ? 1 : 0);
  useEffect(() => {
@@ -106,8 +121,14 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   if (!itens.length) return;
   try {
    const lidas = await registrar(itens.map(item => item.id), true);
+   setTotal(t => Math.max(0, t - itens.filter(i => i.lidaEm === null).length));
    setLista(anteriores => anteriores.map(item => lidas.some(alvo => alvo.id === item.id) ? { ...item, lidaEm: item.lidaEm || Date.now() } : item));
   } catch (e) { setErro(e instanceof Error ? e.message : 'Tente novamente.'); }
+ }
+ async function buscarMais() { setBuscando(true); try { const r = await fetch(`/api/yokira?acao=notificacoes&antes=${Math.min(...lista.filter(n => n.celebradaEm !== null || (n.tipo !== 'nivel' && n.tipo !== 'conquista')).map(n => n.criadoEm))}`, { cache: 'no-store' }), d = await r.json() as { notificacoes?: Notificacao[]; mais?: boolean; erro?: string }; if (!r.ok) throw new Error(d.erro); setLista(l => { const tem = new Set(l.map(n => n.id)); return [...l, ...(d.notificacoes || []).filter(n => !tem.has(n.id))]; }); setMais(!!d.mais); } catch (e) { setErro(e instanceof Error && e.message ? e.message : 'Não foi possível buscar agora.'); } finally { setBuscando(false); } }
+ async function apagar(id?: string) {
+  if (!id && !await confirmar({ titulo: 'Apagar as notificações lidas?', texto: 'Emblemas e níveis continuam com você.', acao: 'Apagar', perigo: true })) return;
+  try { await requisicaoSocial(null, { acao: 'notificacoes-apagar', ...(id ? { id } : { lidas: true }) }); setLista(l => l.filter(n => id ? n.id !== id : n.lidaEm === null)); if (!id) void recarregar(true); } catch (e) { setErro(e instanceof Error ? e.message : 'Tente novamente.'); }
  }
  function origem(item: Notificacao) {
   const destino = origemNotificacao(item.destino);
@@ -115,16 +136,17 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   navegar(destino.pagina, destino.params);
   if (destino.params.plano) abrirPlanos();
  }
- const naoLidas = lista.filter(item => item.lidaEm === null).length;
+ const naoLidas = total;
  if (!usuario) return null;
  return <div className="notificacoes" ref={raiz}>
   <button ref={sino} className="notificacoes-sino" aria-label={`Notificações${naoLidas ? `: ${naoLidas} não lidas` : ''}`} title="Notificações" aria-expanded={aberto} aria-controls="notificacoes-historico" onClick={() => { setAberto(!aberto); if (!aberto) void recarregar(); }}><Bell size={19}/>{naoLidas > 0 && <span>{naoLidas > 99 ? '99+' : naoLidas}</span>}</button>
   {aberto && <section id="notificacoes-historico" className="notificacoes-painel" ref={painel} tabIndex={-1} aria-label="Histórico de notificações">
    <header><div><h2>Notificações</h2></div><button aria-label="Fechar notificações" onClick={() => { setAberto(false); sino.current?.focus(); }}><X size={18}/></button></header>
-   {naoLidas > 0 && <button className="notificacoes-marcar" onClick={() => void ler(lista.filter(item => item.lidaEm === null).slice(0, 200))}><CheckCheck size={15}/> Marcar como lidas</button>}
+   {lista.length > 0 && <div className="sino-acoes">{lista.some(n => n.lidaEm === null) && <button type="button" onClick={() => void ler(lista.filter(item => item.lidaEm === null).slice(0, 200))}><CheckCheck size={15}/>Marcar como lidas</button>}{lista.some(n => n.lidaEm !== null) && <button type="button" onClick={() => void apagar()}><Trash2 size={15}/>Apagar lidas</button>}</div>}
    {erro && <p className="notificacoes-erro" role="alert">{erro} <button onClick={() => void recarregar()}>Tentar novamente</button></p>}
    {!lista.length && !erro && <div className="notificacoes-vazio"><Sparkles size={25}/><p>Nenhuma notificação ainda.</p></div>}
-   <ol>{lista.map(item => <li key={item.id}><button className={item.lidaEm === null ? 'nao-lida' : ''} onClick={() => origem(item)}><span className={`notificacoes-insignia ${item.tipo}`}>{item.tipo === 'amizade' ? <Users size={20}/> : item.tipo === 'nivel' ? <EmblemaNivel nivel={Number(/^Nível (\d+) alcançado$/.exec(item.titulo)?.[1]) || 1} tamanho={37} animado={false}/> : <EmblemaConquista badgeId={item.badgeId || 'boas-vindas'} tamanho={32} rotulo={false}/>}</span><span className="notificacoes-conteudo"><strong>{item.titulo}</strong><span>{item.descricao}</span><small>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(item.criadoEm)}</small></span><ChevronRight size={16}/></button></li>)}</ol>
+   <ol>{lista.map(item => <li key={item.id}><button className={item.lidaEm === null ? 'nao-lida' : ''} onClick={() => origem(item)}><span className={`notificacoes-insignia ${item.tipo}`}>{item.tipo === 'amizade' ? <Users size={20}/> : item.tipo === 'aviso' ? <IconeAviso origem={item.origem}/> : item.tipo === 'nivel' ? <EmblemaNivel nivel={Number(/^Nível (\d+) alcançado$/.exec(item.titulo)?.[1]) || 1} tamanho={37} animado={false}/> : <EmblemaConquista badgeId={item.badgeId || 'boas-vindas'} tamanho={32} rotulo={false}/>}</span><span className="notificacoes-conteudo"><strong>{item.titulo}</strong><span>{item.descricao}</span><small>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(item.criadoEm)}</small></span><ChevronRight size={16}/></button><button type="button" className="sino-apagar" aria-label={`Apagar: ${item.titulo}`} title="Apagar" onClick={() => void apagar(item.id)}><Trash2 size={15}/></button></li>)}</ol>
+   {mais && <button type="button" className="carregar-mais" disabled={buscando} onClick={() => void buscarMais()}>{buscando ? 'Buscando…' : 'Ver mais antigas'}</button>}
    <footer>Seu histórico é privado e acompanha sua conta.</footer>
   </section>}
   <Marcos novos={marcos} pausado={!!cena} aoVer={chaves => void fetch('/api/yokira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'marcos-ver', chaves }) }).catch(() => {})}/>

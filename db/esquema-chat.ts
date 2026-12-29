@@ -27,7 +27,7 @@ export const chatMensagens = sqliteTable('chat_mensagens', {
  id: text('id').primaryKey().notNull(), autorId: text('autor_id').notNull().references(() => usuarios.id),
  corpo: text('corpo').notNull().default(''), imagemId: text('imagem_id').references(() => chatImagens.id),
  salaId: text('sala_id').references(() => salas.id), oculto: integer('oculto', { mode: 'boolean' }).notNull().default(sql`0`),
- criadoEm: integer('criado_em').notNull(),
+ criadoEm: integer('criado_em').notNull(), respostaId: text('resposta_id'), spoiler: integer('spoiler').notNull().default(0),
 }, t => [index('chat_mensagens_recentes').on(t.criadoEm, t.id), index('chat_mensagens_autor').on(t.autorId, t.criadoEm),
  index('chat_mensagens_imagem').on(t.imagemId, t.oculto), check('chat_mensagens_corpo', sql`length(${t.corpo})<=1000`),
  check('chat_mensagens_oculto', sql`${t.oculto} IN (0,1)`), check('chat_mensagens_anexo_exclusivo', sql`${t.imagemId} IS NULL OR ${t.salaId} IS NULL`),

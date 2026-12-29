@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm';
 import { exigirAtivo, loteAtomico, type Db, type Usuario } from './permissoes';
 import { episodioSalaPublico } from './salas-base';
 import { ErroApi, identificador, inteiro } from './validacao';
+import { exigirVoz } from './chat-regras';
+import { comReacoes, reacoesSql } from './reacoes';
 import { apagar, autorSql, comAutor, preparar, textoPublico, visivelPara, type Dados, type Escrita, type Leitura } from './comunidade-base';
 
 const publico = (id: string) => sql`exists(select 1 from (select titulo_id,id episodio_id from episodios where id=${id}) s where ${episodioSalaPublico()})`;
@@ -83,28 +85,39 @@ export const salvarMarcas: Escrita = async (db, usuario, p) => {
   on conflict(episodio_id) do update set abertura_inicio=excluded.abertura_inicio,abertura_fim=excluded.abertura_fim,creditos=excluded.creditos returning episodio_id`]);
  return { ok: true, episodios: r.results?.length || 0 };
 };
-type Comentario = { id: string; corpo: string; spoiler: number; segundo: number | null; criadoEm: number; autor: string };
+type Comentario = { respostaId: string | null; reacoes: string; id: string; corpo: string; spoiler: number; segundo: number | null; criadoEm: number; autor: string };
 /** O texto com spoiler nem sai do servidor antes de a pessoa ver o episódio ou pedir para revelar. */
 export const lerComentarios: Leitura = async (db, usuario, busca) => {
- const id = identificador(busca.get('episodioId')), eu = usuario?.id || '', revelar = busca.get('revelar') || '';
- const [lista, visto] = await loteAtomico(db, [
-  sql`select c.id,c.corpo,c.spoiler,c.segundo,c.criado_em criadoEm,${autorSql} from comentarios_episodio c join usuarios u on u.id=c.autor_id
-   where c.episodio_id=${id} and ${publico(id)} and ${visivelPara(eu)} order by c.criado_em desc limit 100`,
+ const id = identificador(busca.get('episodioId')), eu = usuario?.id || '', revelar = busca.get('revelar') || '', antes = Number(busca.get('antes')) || 0;
+ // Revelar um só não depende da página em que ele está.
+ const raizes = revelar ? sql`select ${revelar}` : sql`select c.id from comentarios_episodio c join usuarios u on u.id=c.autor_id where c.episodio_id=${id} and c.resposta_id is null and ${visivelPara(eu)} ${antes ? sql`and c.criado_em<${antes}` : sql``} order by c.criado_em desc limit ${PAGINA_COMENTARIOS}`;
+ const [lista, total, seguinte, visto] = await loteAtomico(db, [
+  sql`select c.id,c.corpo,c.spoiler,c.segundo,c.resposta_id respostaId,${reacoesSql('episodio', sql`c.id`, eu)},c.criado_em criadoEm,${autorSql} from comentarios_episodio c join usuarios u on u.id=c.autor_id
+   where c.episodio_id=${id} and ${publico(id)} and ${visivelPara(eu)} and (c.id in (${raizes}) or c.resposta_id in (${raizes})) order by c.criado_em desc limit 300`,
+  sql`select count(*) n from comentarios_episodio c join usuarios u on u.id=c.autor_id where c.episodio_id=${id} and ${visivelPara(eu)}`,
+  sql`select 1 n from comentarios_episodio c join usuarios u on u.id=c.autor_id where c.episodio_id=${id} and c.resposta_id is null and ${visivelPara(eu)} ${antes ? sql`and c.criado_em<${antes}` : sql``} limit 1 offset ${PAGINA_COMENTARIOS}`,
   sql`select 1 from episodio_vistos where usuario_id=${eu} and episodio_id=${id}`,
  ]);
  const viu = !!visto.results?.length;
- return { viu, comentarios: ((lista.results || []) as Comentario[]).map(comAutor).map(c => {
+ return { viu, total: Number((total.results?.[0] as { n: number })?.n || 0), mais: !!seguinte.results?.length, comentarios: ((lista.results || []) as Comentario[]).map(comAutor).map(c => {
   const oculto = !!c.spoiler && !viu && c.autor.id !== eu && c.id !== revelar;
-  return { ...c, spoiler: !!c.spoiler, oculto, corpo: oculto ? '' : c.corpo };
+  return { ...comReacoes(c), spoiler: !!c.spoiler, oculto, corpo: oculto ? '' : c.corpo };
  }) };
 };
+const PAGINA_COMENTARIOS = 20;
 export async function comentar(db: Db, usuario: Usuario, p: Dados) {
  await preparar(db, usuario, 20);
  const id = identificador(p.episodioId), corpo = textoPublico(p.corpo, 'Comentário', 600);
  if (typeof p.spoiler !== 'boolean') throw new ErroApi('Informe se há spoiler.');
  const segundo = p.segundo === null || p.segundo === undefined ? null : inteiro(p.segundo, 'Momento', 0, 86400);
- const [r] = await loteAtomico(db, [sql`insert into comentarios_episodio(id,episodio_id,autor_id,corpo,spoiler,segundo,criado_em)
-  select ${crypto.randomUUID()},${id},${usuario.id},${corpo},${p.spoiler ? 1 : 0},${segundo},${Date.now()} where ${publico(id)} returning id`]);
+ await exigirVoz(db, usuario, corpo);
+ const novo = crypto.randomUUID(), alvo = p.respostaId ? identificador(p.respostaId) : null;
+ // Responder uma resposta entra na mesma conversa: só há um nível.
+ const [pai] = alvo ? await db.all<{ raiz: string; autor: string }>(sql`select coalesce(c.resposta_id,c.id) raiz,c.autor_id autor from comentarios_episodio c join usuarios u on u.id=c.autor_id where c.id=${alvo} and c.episodio_id=${id} and ${visivelPara(usuario.id)}`) : [];
+ if (alvo && !pai) throw new ErroApi('Esse comentário já não existe.', 404);
+ const [r] = await loteAtomico(db, [sql`insert into comentarios_episodio(id,episodio_id,autor_id,corpo,spoiler,segundo,resposta_id,criado_em)
+  select ${novo},${id},${usuario.id},${corpo},${p.spoiler ? 1 : 0},${segundo},${pai?.raiz || null},${Date.now()} where ${publico(id)} returning id`,
+  ...(pai && pai.autor !== usuario.id ? [sql`insert or ignore into avisos(id,usuario_id,evento,titulo,descricao,destino,autor_id,criado_em) select lower(hex(randomblob(16))),${pai.autor},${`comentario:${novo}`},'Responderam seu comentário','respondeu seu comentário no episódio.','/?p=player&id='||titulo_id||'&episodio='||id,${usuario.id},${Date.now()} from episodios where id=${id} and changes()>0`] : [])]);
  if (!r.results?.length) throw new ErroApi('Episódio indisponível.', 404);
  return { ok: true };
 }
