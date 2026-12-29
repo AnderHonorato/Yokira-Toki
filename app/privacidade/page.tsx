@@ -24,6 +24,7 @@ export default async function Privacidade() {
       <p>O som ambiente e os avisos do aparelho só ligam com a sua permissão. As escolhas ficam guardadas no seu navegador.</p>
       <h2>Contas e segurança</h2>
       <p>No cadastro e na entrada fazemos uma verificação contra robôs. Você pode excluir sua conta em Perfil, Personalizar, Conta e segurança.</p>
+      <p>Alguns episódios tocam pelo YouTube. O vídeo só é carregado quando você aperta play e, a partir daí, valem os <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">termos do YouTube</a> e a <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">política de privacidade do Google</a>.</p>
       {anuncios && (<>
         <h2>Publicidade</h2>
         <p>Exibimos anúncios do Google AdSense. O Google e seus parceiros podem usar cookies para mostrar anúncios com base em visitas anteriores a este e a outros sites. Se você não permitir os cookies de anúncios, pedimos ao Google anúncios sem personalização, que ainda podem usar cookies para contagem e segurança. Você também pode desativar a publicidade personalizada nas <a href="https://adssettings.google.com" target="_blank" rel="noreferrer">configurações de anúncios do Google</a>.</p>

@@ -39,6 +39,6 @@ export default function LinhaQuente({ calor, assistido, duracao, tempoAtual, url
   </svg>
   {pico >= 0 && <button type="button" className="yp-pico" disabled={bloqueado} style={{ left: `${(pico + .5)}%` }} onPointerUp={e => e.stopPropagation()} onClick={() => buscar((pico / 100) * duracao)} aria-label={`Ir ao momento mais visto, ${tempo((pico / 100) * duracao)}`} title="Momento mais visto"><Flame size={12}/></button>}
   <i className="yp-agulha"/>
-  <span className="yp-previa" data-visivel={ponto !== null} aria-hidden="true"><PreviaVideo url={url} segundo={(ponto ?? 0) * duracao} ativo={ponto !== null}/><b>{tempo((ponto ?? 0) * duracao)}</b></span>
+  <span className="yp-previa" data-so-tempo={!url} data-visivel={ponto !== null} aria-hidden="true">{url && <PreviaVideo url={url} segundo={(ponto ?? 0) * duracao} ativo={ponto !== null}/>}<b>{tempo((ponto ?? 0) * duracao)}</b></span>
  </div>;
 }

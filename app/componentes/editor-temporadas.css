@@ -30,3 +30,5 @@
 .editor-fontes-item .editor-temporadas-acoes { align-items:center;justify-content:space-between; }
 .editor-fontes-item .editor-temporadas-check { margin:0; }
 @media(max-width:640px) { .editor-fontes-item { padding:16px 12px; } }
+.editor-youtube { display:grid;gap:7px;margin-bottom:16px; }
+.editor-youtube-previa { max-width:560px; }

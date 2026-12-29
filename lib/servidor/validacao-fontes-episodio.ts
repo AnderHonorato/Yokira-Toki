@@ -1,5 +1,6 @@
 import { ErroApi, identificador, inteiro, texto } from './validacao';
 import { enderecoMidia } from './validacao-acervo';
+import { ehYoutube, enderecoYoutube, idYoutube } from '../youtube';
 
 export type FonteEpisodio = { id: string; nome: string; tipo: 'direto' | 'drive' | 'incorporado'; url: string; ordem: number; ativo: boolean };
 /** Validação sintática: nenhum provedor é consultado pelo servidor. */
@@ -24,9 +25,13 @@ export function validarFonteEpisodio(valor: unknown, indice = 0, origem?: string
     if (!valor || typeof valor !== 'object' || Array.isArray(valor)) throw new ErroApi('Fonte de vídeo inválida.');
     const p = valor as Record<string, unknown>;
     if (!['direto', 'drive', 'incorporado'].includes(String(p.tipo))) throw new ErroApi('Tipo de fonte inválido.');
-    const tipo = p.tipo as FonteEpisodio['tipo'];
+    // Link do YouTube serve em qualquer tipo: vira sempre o mesmo endereço, que o player reconhece.
+    const youtube = typeof p.url === 'string' && ehYoutube(p.url) ? idYoutube(p.url) : undefined;
+    if (youtube === null) throw new ErroApi('YouTube: use o link de um vídeo, não de canal ou playlist.');
+    const tipo = youtube ? 'incorporado' : p.tipo as FonteEpisodio['tipo'];
     let url: string;
-    if (tipo === 'direto') url = enderecoMidia(p.url, 'URL do vídeo');
+    if (youtube) url = enderecoYoutube(youtube);
+    else if (tipo === 'direto') url = enderecoMidia(p.url, 'URL do vídeo');
     else {
         const externo = enderecoExterno(p.url, origem);
         if (tipo === 'drive') {
