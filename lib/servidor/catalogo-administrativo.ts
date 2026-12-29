@@ -7,7 +7,23 @@ import { validarAlteracaoAcervo } from './validacao-acervo';
 export type TituloAdministrativo = Anime & { oculto: boolean };
 export type EditorialAdministrativo = Editorial & { oculto: boolean };
 type Sobreposicao = { tipo: 'titulo' | 'editorial'; alvo_id: string; dados: string; oculto: number };
-export async function obterAcervo(db: Db, incluirOcultos = false): Promise<{ catalogo: TituloAdministrativo[]; editoriais: EditorialAdministrativo[] }> {
+type Acervo = { catalogo: TituloAdministrativo[]; editoriais: EditorialAdministrativo[] };
+let montado: { marca: string; tudo: Acervo; publico: Acervo } | null = null;
+/** O banco troca a marca a cada mudança no acervo. Enquanto ela for a mesma, vale o que já foi conferido. */
+async function marcaDoAcervo(db: Db) {
+    try { return (await db.all<{ valor: string }>(sql`select valor from configuracoes where chave='acervo-marca'`))[0]?.valor || ''; }
+    catch { return ''; }
+}
+export async function obterAcervo(db: Db, incluirOcultos = false): Promise<Acervo> {
+    const marca = await marcaDoAcervo(db);
+    if (!marca || montado?.marca !== marca) {
+        const tudo = await montarAcervo(db);
+        montado = { marca, tudo, publico: { catalogo: tudo.catalogo.filter(t => !t.oculto), editoriais: tudo.editoriais.filter(e => !e.oculto) } };
+    }
+    const { catalogo: titulos, editoriais: textos } = incluirOcultos ? montado!.tudo : montado!.publico;
+    return { catalogo: [...titulos], editoriais: [...textos] };
+}
+async function montarAcervo(db: Db): Promise<Acervo> {
     const [sobreposicoes, disponibilidade] = await Promise.all([
         db.all<Sobreposicao>(sql`select tipo,alvo_id,dados,oculto from sobreposicoes_conteudo`),
         db.all<{ titulo_id: string; oculto: number }>(sql`select titulo_id,oculto from catalogo_disponibilidade`)
@@ -24,8 +40,7 @@ export async function obterAcervo(db: Db, incluirOcultos = false): Promise<{ cat
         if (validado.tipo === 'titulo') titulos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: titulosOcultos.get(item.alvo_id) ?? false });
         else if (textos.has(item.alvo_id)) textos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: !!item.oculto });
     }
-    return { catalogo: [...titulos.values()].filter(item => incluirOcultos || !item.oculto),
-        editoriais: [...textos.values()].filter(item => incluirOcultos || !item.oculto) };
+    return { catalogo: [...titulos.values()], editoriais: [...textos.values()] };
 }
 export async function salvarAcervo(db: Db, usuario: Usuario, payload: Record<string, unknown>) {
     if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode editar o acervo.', 403);

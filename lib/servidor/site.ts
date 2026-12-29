@@ -64,7 +64,7 @@ const salvar: Escrita = async (db, usuario, p) => {
 };
 
 /** Continuam valendo com o site em manutenção: sair, apagar a conta e fechar avisos. */
-const SEMPRE = new Set(['excluir-conta', 'novidades-ver', 'comunicado-ver', 'notificacoes-ver', 'marcos-ver', 'registrar-falha']);
+const SEMPRE = new Set(['excluir-conta', 'sair-de-todos', 'novidades-ver', 'comunicado-ver', 'notificacoes-ver', 'marcos-ver', 'registrar-falha']);
 const RECURSO_DA_ESCRITA: Record<string, Recurso> = { 'chat-global-enviar': 'chat', 'chat-digitando': 'chat', 'comentar-episodio': 'comentarios', clube: 'clubes', recado: 'mural', reagir: 'mural', jogo: 'jogos' };
 const PAGINA_DA_ESCRITA: Record<string, string> = { ...Object.fromEntries(Object.entries(PAGINAS).flatMap(([id, p]) => p.recurso ? [[p.recurso, id]] : [])), tierlist: 'tier', playlist: 'colecoes', 'missao-resgatar': 'descobrir', 'desafio-resgatar': 'descobrir', 'lista-importar': 'listas', 'bolao-palpite': 'descobrir', responder: 'forum' };
 const PAGINA_DO_TIPO: Record<string, string> = { forum: 'forum', lista: 'listas', editorial: 'editorial' };

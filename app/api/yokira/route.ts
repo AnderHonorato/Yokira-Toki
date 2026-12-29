@@ -21,6 +21,7 @@ import { salvarComVersao } from '../../../lib/servidor/versoes';
 import { acaoDaEquipe, escritasAbertas, escritasEquipe, exigirEquipe, exigirEscrita, leiturasAbertas, leiturasEquipe } from '../../../lib/servidor/acesso-equipe';
 import { obterAparencia, salvarAparencia } from '../../../lib/servidor/aparencia';
 import { areaDaAcao, codigoErro, erroCompleto, textoErro } from '../../../lib/erros';
+import { redeDoIp } from '../../../lib/servidor/autenticacao-entrada';
 import { novoCaptcha, turnstileLigado } from '../../../lib/servidor/captcha';
 import { conferirLeitura, conferirSite } from '../../../lib/servidor/site';
 import { excluirConta } from '../../../lib/servidor/excluir-conta';
@@ -141,7 +142,11 @@ async function escrever(request: Request, feita: { acao: string; autor: string }
     try {
         const payload = await corpoJson(request);
         acao = String(payload.acao || '');
-        if (acao === 'registrar-falha') return resposta(await registrarFalhaSite(getDb(), payload));
+        if (acao === 'registrar-falha') {
+            const limite = (env as unknown as { LIMITE_FALHA?: RateLimit }).LIMITE_FALHA, rede = redeDoIp(request.headers.get('cf-connecting-ip') || 'sem-ip');
+            if (limite && !(await limite.limit({ key: rede })).success) return resposta({ ok: true });
+            return resposta(await registrarFalhaSite(getDb(), payload));
+        }
         const { db, usuario } = await contexto(request);
         feita.acao = acao; feita.autor = usuario.id;
         exigirEscrita(usuario, acao, acaoDaEquipe(acao) ? await lerAreas(db, usuario) : null);

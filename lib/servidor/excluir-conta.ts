@@ -26,7 +26,7 @@ export async function excluirConta(db: Db, usuario: Usuario, p: Record<string, u
   sql`update midia set dono_id=(select id from usuarios where papel='administrador' and suspenso=0 limit 1) where dono_id=${id}`,
   sql`update pedidos_anime set autor_id=null where autor_id=${id}`,
   sql`delete from usuarios where id=${id}`,
-  sql`delete from auth_usuarios where 'conta:'||id=${id}`,
+  sql`delete from auth_usuarios where id=${id.startsWith('conta:') ? id.slice(6) : ''}`,
  ]);
  if (bucket) await Promise.allSettled(fotos.filter(f => !f.chave.startsWith('d1:')).map(f => bucket.delete(f.chave)));
  return { ok: true };

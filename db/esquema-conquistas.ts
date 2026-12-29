@@ -14,7 +14,7 @@ export const conquistasDestaques = sqliteTable('conquistas_destaques', {
 export const presencas = sqliteTable('presencas', {
  usuarioId: text('usuario_id').notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
  dia: text('dia').notNull(), madrugada: integer('madrugada').notNull().default(0),
-}, t => [primaryKey({ columns: [t.usuarioId, t.dia] })]);
+}, t => [primaryKey({ columns: [t.usuarioId, t.dia] }), index('presencas_dia').on(t.dia)]);
 export const vitrinePerfil = sqliteTable('vitrine_perfil', {
  usuarioId: text('usuario_id').primaryKey().notNull().references(() => usuarios.id, { onDelete: 'cascade' }),
  modo: text('modo').notNull().default('manual'), frase: text('frase').notNull().default(''),

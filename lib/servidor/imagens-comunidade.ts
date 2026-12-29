@@ -55,8 +55,8 @@ export async function obterImagemComunidade(db: Db, bucket: R2Bucket | undefined
   select id,usuario_id as usuarioId,chave,mime,tamanho,finalidade from chat_imagens where id=${id}`);
  if (!imagem || !await podeLerImagem(db, imagem, usuario)) throw new ErroApi('Imagem não encontrada.', 404);
  const headers = { 'Content-Type': imagem.mime, 'Content-Length': String(imagem.tamanho),
-  // O endereço muda a cada troca de foto, então a foto de perfil pode ficar guardada no aparelho.
-  'Cache-Control': imagem.finalidade === 'avatar' ? 'private, max-age=604800, immutable' : 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" };
+  // O endereço muda a cada troca de foto, então a imagem pode ficar guardada no aparelho de quem já podia ver.
+  'Cache-Control': `private, max-age=${imagem.finalidade === 'chat' ? 86400 : 604800}, immutable`, 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" };
  if (imagem.chave.startsWith('d1:')) {
   if (request.method === 'HEAD') return new Response(null, { headers });
   const dados = await lerPartes(db, id);

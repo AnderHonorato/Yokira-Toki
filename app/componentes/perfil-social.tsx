@@ -1,5 +1,6 @@
 'use client';
 import {TrocarSenha} from './conta/senhas';
+import {MeusDados} from './conta/meus-dados';
 import {useEffect,useRef,useState} from 'react';
 import {ImageIcon,ShieldCheck,Sparkles,UserRound} from 'lucide-react';
 import type {EdicaoPerfil,PerfilSocial as Perfil} from '@/lib/social';
@@ -91,6 +92,6 @@ function EditorPerfil({aoSalvar,navegar,aoPerfil,aoPrevia,aoPainel}:Props){
    </div>
    {prova&&parte==='visual'?<div className="perfil-salvar" role="status"><span><b>Provando {prova.nome}</b><small>{prova.nivel?`Nível ${prova.nivel}`:prova.descricao.replace(/\.$/,'')}</small></span><button type="button" className="button button-subtle" onClick={()=>document.querySelector('.perfil-vitrine')?.scrollIntoView({behavior:'smooth',block:'start'})}>Ver</button>{prova.yokira||prova.apoiador?<button type="button" className="button button-primary" onClick={abrirPlanos}>Planos</button>:null}<button type="button" className="button button-subtle" onClick={()=>setProva(null)}>Tirar</button></div>:mudou&&<div className="perfil-salvar" role="region" aria-label="Mudanças"><span>{imagemPendente?'Enviando a imagem…':'Mudanças não salvas'}</span><button type="button" className="button button-subtle" disabled={ocupado} onClick={()=>{setEdicao(editar(perfil!));setConsulta('');}}>Desfazer</button><button type="submit" className="button button-primary" disabled={ocupado||imagemPendente}>{ocupado?'Salvando…':'Salvar'}</button></div>}
   </form>}
-  {edicao&&parte==='conta'&&<div className="perfil-cartao conta-risco"><VerificacaoIdade/>{perfil?.id.startsWith('conta:')&&<TrocarSenha/>}<button type="button" className="conta-excluir" disabled={ocupado} onClick={()=>void excluir()}>Excluir minha conta</button></div>}
+  {edicao&&parte==='conta'&&<div className="perfil-cartao conta-risco"><VerificacaoIdade/>{perfil?.id.startsWith('conta:')&&<TrocarSenha/>}<MeusDados comSenha={!!perfil?.id.startsWith('conta:')}/><button type="button" className="conta-excluir" disabled={ocupado} onClick={()=>void excluir()}>Excluir minha conta</button></div>}
  </section>;
 }

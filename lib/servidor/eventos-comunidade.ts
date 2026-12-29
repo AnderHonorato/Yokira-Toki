@@ -1,3 +1,4 @@
+import { porInstantes } from './memoria';
 import { sql, type SQL } from 'drizzle-orm';
 import { TAMANHOS_CHAVE, LIMITES_PEDIDO, MES_VALIDO, MINIMO_TIER, chavePedido, escolherParecidos, janelasDaChave, mesDe, mesPor, mesSeguinte, montarChave, type EstadoPedido, type Mes, type VotoSomado } from '../eventos-comunidade';
 import { semanaDe } from '../temporada';
@@ -289,22 +290,22 @@ const lerParecidos: Leitura = async (db, _usuario, busca) => {
  const titulo = await tituloValido(db, busca.get('id')), id = titulo.id;
  // Tier list só conta quando é pública e o anime está na metade de cima. Sai daqui apenas a soma, nunca quem.
  const noTopo = sql`json_each(t.faixas) f,json_each(f.value,'$.itens') i where t.publica=1 and f.key*2<json_array_length(t.faixas)`;
- const [comum] = await loteAtomico(db, [sql`with fas as (select usuario_id from lista where titulo_id=${id} and situacao<>'abandonado' union select usuario_id from favoritos where titulo_id=${id}
+ const comum = await porInstantes(`parecidos:${id}`, 600_000, async () => (await loteAtomico(db, [sql`with fas as (select usuario_id from lista where titulo_id=${id} and situacao<>'abandonado' union select usuario_id from favoritos where titulo_id=${id}
    union select t.usuario_id from tier_lists t,${noTopo} and instr(t.faixas,${JSON.stringify(id)})>0 and i.value=${id} limit 300)
   select titulo_id tituloId,count(distinct usuario_id) pessoas from (
    select l.titulo_id,l.usuario_id from lista l join fas on fas.usuario_id=l.usuario_id where l.situacao<>'abandonado' union all select v.titulo_id,v.usuario_id from favoritos v join fas on fas.usuario_id=v.usuario_id
    union all select i.value,t.usuario_id from fas join tier_lists t on t.usuario_id=fas.usuario_id,${noTopo})
-  where titulo_id<>${id} group by titulo_id order by pessoas desc limit 60`]);
+  where titulo_id<>${id} group by titulo_id order by pessoas desc limit 60`]))[0]);
  return { parecidos: escolherParecidos(titulo, await visiveis(db), linhas<{ tituloId: string; pessoas: number }>(comum)) };
 };
 
 /* ---------- 5. Média das tier lists ---------- */
 /** Cada pessoa vale um, mesmo com várias listas; faixas de tamanhos diferentes entram na mesma régua de 0 a 1. */
 const lerMediaTier: Leitura = async db => {
- const [r] = await loteAtomico(db, [sql`select titulo_id id,avg(posicao) media,count(*) pessoas from (
+ const r = await porInstantes('tier-media', 600_000, async () => (await loteAtomico(db, [sql`select titulo_id id,avg(posicao) media,count(*) pessoas from (
    select t.usuario_id,i.value titulo_id,avg(f.key*1.0/(json_array_length(t.faixas)-1)) posicao from (select t.usuario_id,t.faixas from tier_lists t join usuarios u on u.id=t.usuario_id where t.publica=1 and u.suspenso=0 order by t.atualizado_em desc limit 500) t,
     json_each(t.faixas) f,json_each(f.value,'$.itens') i group by t.usuario_id,i.value)
-  group by titulo_id having count(*)>=${MINIMO_TIER} order by media limit 300`]);
+  group by titulo_id having count(*)>=${MINIMO_TIER} order by media limit 300`]))[0]);
  const acervo = new Set((await visiveis(db)).map(t => t.id));
  return { minimo: MINIMO_TIER, medias: linhas<{ id: string; media: number; pessoas: number }>(r).filter(m => acervo.has(m.id)).map(m => ({ ...m, media: Math.round(m.media * 1000) / 1000 })) };
 };

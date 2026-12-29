@@ -29,10 +29,10 @@ precisa ser definido no banco. Google, X, GitHub e outros: veja `LOGIN-SOCIAL.md
 
 ## Virar administrador
 
-Crie sua conta no site e rode, trocando o nome:
+Crie sua conta no site e rode, trocando o e-mail. Ele é único; o nome pode repetir e daria o cargo à pessoa errada:
 
 ```powershell
-npx wrangler d1 execute DB --remote --config dist/server/wrangler.json --command "UPDATE usuarios SET papel='administrador' WHERE nome='Seu Nome'"
+npx wrangler d1 execute DB --remote --config dist/server/wrangler.json --command "UPDATE usuarios SET papel='administrador' WHERE id=(SELECT 'conta:'||id FROM auth_usuarios WHERE email='voce@exemplo.com')"
 ```
 
 ## Cópia de segurança

@@ -40,3 +40,4 @@
 /* Nada dentro do editor pode alargar a página no celular. */
 .perfil-editor,.perfil-editor form,.perfil-editor form>div{min-width:0;max-width:100%}.perfil-editor form{display:grid;grid-template-columns:minmax(0,1fr)}
 @media(max-width:600px){.perfil-salvar{flex-wrap:wrap}.perfil-salvar>span:has(b){flex:1 0 100%}.perfil-salvar .button{flex:1}}
+.perfil-editor .conta-risco{justify-content:flex-start}.perfil-editor .conta-risco .conta-excluir{margin-left:auto}@media(max-width:560px){.perfil-editor .conta-risco>*{flex:1 1 100%;justify-content:center;margin-left:0!important}}

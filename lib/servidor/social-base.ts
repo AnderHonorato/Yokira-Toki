@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
+import { nomeReservado } from './nomes';
 import { ErroApi, texto } from './validacao';
 import type { PessoaSocial, RelacaoSocial } from '../social';
 
@@ -20,7 +21,7 @@ export function pessoa(linha: PessoaSocial): PessoaSocial {
 }
 export function normalizarHandle(valor: unknown) {
  const handle = texto(valor, 'Identificador @', 3, 25).replace(/^@/, '').toLowerCase();
- if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(handle) || ['admin','administrador','moderador','suporte','yokira','api'].includes(handle))
+ if (!/^[a-z0-9][a-z0-9_]{2,23}$/.test(handle) || handle === 'api' || nomeReservado(handle.replaceAll('_', ' ')) || nomeReservado(handle.replaceAll('_', '')))
   throw new ErroApi('Use de 3 a 24 letras, números ou sublinhado no @.');
  return handle;
 }

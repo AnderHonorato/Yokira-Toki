@@ -12,6 +12,8 @@ import { situacoesColecao, type ItemColecao, type SituacaoColecao } from '../col
 import { obterAcervo } from './catalogo-administrativo';
 import { dadosPublicos, type DadosJogo } from './jogos-publicos';
 import { ErroApi, identificador, inteiro, nomeInicial, texto } from './validacao';
+import { porInstantes } from './memoria';
+import { nomeLivre } from './nomes';
 import { exigirAtivo, loteAtomico, promoverAdministradorConfigurado } from './permissoes';
 import { denunciar, encerrarSuspensoes, moderar, titulosOcultos, exigirTituloDisponivel } from './moderacao';
 import { registrarNivelAlcancado } from './notificacoes';
@@ -36,7 +38,7 @@ export async function contexto(request: Request) {
     const ler = () => db.select().from(s.usuarios).where(eq(s.usuarios.id, id)).limit(1);
     let [usuario] = await ler();
     if (!usuario) {
-        await db.insert(s.usuarios).values({ id, nome: conta?.nome || nomeInicial(request.headers), criadoEm: Date.now() }).onConflictDoNothing();
+        await db.insert(s.usuarios).values({ id, nome: await nomeLivre(db, conta?.nome || nomeInicial(request.headers)), criadoEm: Date.now() }).onConflictDoNothing();
         [usuario] = await ler();
     }
     // Só quem está suspenso paga esta consulta; vencido o prazo, a conta volta sozinha.
@@ -51,37 +53,41 @@ async function limitar(db: Db, usuarioId: string, janela: string, max: number) {
         throw new ErroApi('Limite de atividades atingido. Tente novamente mais tarde.', 429);
     return max - linha.quantidade;
 }
+/** Os 100 com mais XP e os totais do site são iguais para todos: lidos uma vez por minuto. */
+const ranking = (db: Db) => porInstantes('ranking', 60_000, async () => db.select({ id: s.usuarios.id, nome: s.usuarios.nome, xp: s.usuarios.xp, avatar: sql<string>`coalesce(${s.perfisSociais.avatar},'')` }).from(s.usuarios).leftJoin(s.perfisSociais,eq(s.perfisSociais.usuarioId,s.usuarios.id)).where(eq(s.usuarios.suspenso,false)).orderBy(desc(s.usuarios.xp),s.usuarios.id).limit(100));
+const totais = (db: Db) => porInstantes('totais', 300_000, async () => {
+    const [l] = await db.all<{ membros: number; atividades: number }>(sql`select (select count(*) from usuarios) membros,(select count(*) from publicacoes)+(select count(*) from respostas)+(select count(*) from jogos) atividades`);
+    return { membros: Number(l?.membros) || 0, atividades: Number(l?.atividades) || 0 };
+});
 /**
  * Leitura pública: não consulta lista, progresso, jogos ou outras informações
  * particulares. O identificador vazio impede marcar votos de outra pessoa.
  */
 export async function estadoPublico() {
     const db = getDb();
-    const [membros, posts, totalMembros, totalAtividades] = await Promise.all([
-        db.select({ id: s.usuarios.id, nome: s.usuarios.nome, xp: s.usuarios.xp, avatar: sql<string>`coalesce(${s.perfisSociais.avatar},'')` }).from(s.usuarios).leftJoin(s.perfisSociais,eq(s.perfisSociais.usuarioId,s.usuarios.id)).where(eq(s.usuarios.suspenso,false)).orderBy(desc(s.usuarios.xp),s.usuarios.id).limit(100),
+    const [membros, posts, estatisticas] = await Promise.all([
+        ranking(db),
         publicacoes(db, ''),
-        db.select({ total: sql<number> `count(*)` }).from(s.usuarios),
-        db.select({ total: sql<number> `(select count(*) from publicacoes)+(select count(*) from respostas)+(select count(*) from jogos)` }).from(s.usuarios).limit(1)
+        totais(db)
     ]);
     return {
-        estatisticas: { membros: totalMembros[0]?.total || 0, atividades: totalAtividades[0]?.total || 0 },
+        estatisticas,
         membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })),
         publicacoes: posts, titulosOcultos: await titulosOcultos(db)
     };
 }
 export async function estado(db: Db, usuario: Usuario) {
     const metadados = new Map((await obterAcervo(db)).catalogo.map(item => [item.id, item]));
-    const [membros, posts, minhaLista, progresso, jogos, totalMembros, totalAtividades] = await Promise.all([
-        db.select({ id: s.usuarios.id, nome: s.usuarios.nome, xp: s.usuarios.xp, avatar: sql<string>`coalesce(${s.perfisSociais.avatar},'')` }).from(s.usuarios).leftJoin(s.perfisSociais,eq(s.perfisSociais.usuarioId,s.usuarios.id)).where(eq(s.usuarios.suspenso,false)).orderBy(desc(s.usuarios.xp),s.usuarios.id).limit(100),
+    const [membros, posts, minhaLista, progresso, jogos, estatisticas] = await Promise.all([
+        ranking(db),
         publicacoes(db, usuario.id),
         db.select().from(s.lista).where(eq(s.lista.usuarioId, usuario.id)).orderBy(desc(s.lista.atualizadoEm), desc(s.lista.criadoEm)).limit(5000),
         db.select({ tituloId: s.progresso.tituloId, segundos: s.progresso.segundos }).from(s.progresso).where(eq(s.progresso.usuarioId, usuario.id)).limit(5000),
         db.select().from(s.jogos).where(eq(s.jogos.usuarioId, usuario.id)).orderBy(desc(s.jogos.atualizadoEm)).limit(30),
-        db.select({ total: sql<number> `count(*)` }).from(s.usuarios),
-        db.select({ total: sql<number> `(select count(*) from publicacoes)+(select count(*) from respostas)+(select count(*) from jogos)` }).from(s.usuarios).limit(1)
+        totais(db)
     ]);
     const plano = await avisarFimDoPlano(db, usuario.id);
-    return { usuario: { ...publico(usuario), apoiador: !!plano, plano }, titulosOcultos: await titulosOcultos(db), estatisticas: { membros: totalMembros[0]?.total || 0, atividades: totalAtividades[0]?.total || 0 }, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
+    return { usuario: { ...publico(usuario), apoiador: !!plano, plano }, titulosOcultos: await titulosOcultos(db), estatisticas, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
 }
 /** O bloqueio vale nos dois sentidos, como no chat. */
 const semBloqueio = (eu: string, autor: AnyColumn) => eu ? sql`not exists(select 1 from bloqueios_sociais b where (b.autor_id=${eu} and b.alvo_id=${autor}) or (b.autor_id=${autor} and b.alvo_id=${eu}))` : undefined;

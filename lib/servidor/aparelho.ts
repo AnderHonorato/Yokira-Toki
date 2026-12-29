@@ -43,6 +43,11 @@ export function avisarAparelhos(db: Db, autor: string, acao: string, inicio: num
   and not exists(select 1 from presenca_viva v where v.usuario_id=a.usuario_id and v.em>${Date.now() - 60_000}) limit 40`).then(l => tocar(db, l.map(x => x.endereco))).catch(() => {});
  (plataforma as unknown as { waitUntil?: (p: Promise<unknown>) => void }).waitUntil?.(tarefa);
 }
+/** Toca os aparelhos destas pessoas agora. */
+export async function tocarPessoas(db: Db, ids: string[]) {
+ const linhas = await db.all<{ endereco: string }>(sql`select endereco from aparelhos_aviso where usuario_id in (${sql.join(ids.map(i => sql`${i}`), sql`,`)}) limit 40`);
+ await tocar(db, linhas.map(l => l.endereco));
+}
 /** De tempos em tempos: toca quem salvou um anime que acabou de ganhar episódio. */
 export async function avisarEpisodios(db: Db, agora: number, janela: number) {
  if (!chave()) return;

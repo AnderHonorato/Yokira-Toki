@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { getDb } from '../../db';
 import { ErroApi } from './validacao';
+import { NOME_DA_EQUIPE, nomeReservado } from './nomes';
 
 export function validarCredenciais(valor: unknown, cadastro: boolean) {
     if (!valor || typeof valor !== 'object' || Array.isArray(valor)) throw new ErroApi('Informe os dados de acesso.');
@@ -13,6 +14,7 @@ export function validarCredenciais(valor: unknown, cadastro: boolean) {
         (dados.rememberMe !== undefined && typeof dados.rememberMe !== 'boolean') ||
         (cadastro && (nome.length < 2 || nome.length > 60 || /[@\u0000-\u001f\u007f]/.test(nome))))
         throw new ErroApi('Informe nome, e-mail e senha válidos. A senha aceita até 128 caracteres.');
+    if (cadastro && nomeReservado(nome)) throw new ErroApi(NOME_DA_EQUIPE);
     if (cadastro && (senha.length < 12 || !/\p{Ll}/u.test(senha) || !/\p{Lu}/u.test(senha) || !/\p{N}/u.test(senha) || !/[^\p{L}\p{N}\s]/u.test(senha)))
         throw new ErroApi('Use de 12 a 128 caracteres, com maiúscula, minúscula, número e símbolo.');
     return {email, password: senha, ...(cadastro ? {name: nome} : {}),
@@ -40,7 +42,11 @@ export async function lerEntrada(request: Request): Promise<unknown> {
         throw new ErroApi('JSON inválido.');
     } finally { leitor.releaseLock(); }
 }
-async function consumir(chave: string, janela: number, maximo: number) {
+async function redeConhecida(email: string, rede: string) {
+    const linhas = await getDb().all<{ ip: string | null }>(sql`select s.ip from auth_sessoes s join auth_usuarios u on u.id=s.usuario_id where u.email=${email} order by s.atualizado_em desc limit 20`);
+    return linhas.some(l => !!l.ip && redeDoIp(l.ip) === rede);
+}
+export async function consumir(chave: string, janela: number, maximo: number) {
     const agora = Date.now(), expira = (Math.floor(agora / janela) + 1) * janela;
     const db = getDb();
     const linhas = await db.all(sql`insert into auth_tentativas(chave,quantidade,expira_em) values(${chave},1,${expira})
@@ -49,13 +55,25 @@ async function consumir(chave: string, janela: number, maximo: number) {
     if (!linhas.length) throw new ErroApi('Muitas tentativas. Aguarde alguns minutos e tente novamente.', 429);
     await db.run(sql`delete from auth_tentativas where expira_em<${agora}`);
 }
-/** Contadores persistentes e atômicos também limitam clientes sem cabeçalho de IP. */
-export async function limitarAutenticacao(request: Request, email?: string) {
-    const ip = request.headers.get('cf-connecting-ip')?.slice(0, 80) || 'sem-ip';
+/** No IPv6 uma casa recebe trilhões de endereços: o que identifica a rede é a primeira metade. */
+export function redeDoIp(ip: string) {
+    if (!ip.includes(':')) return ip.slice(0, 80);
+    const [inicio, fim] = ip.toLowerCase().split('::'), a = inicio.split(':').filter(Boolean), b = (fim || '').split(':').filter(Boolean);
+    const todos = fim === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+    return todos.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':');
+}
+/** Conta por rede e e-mail juntos: errar a senha de alguém trava só quem está errando, nunca o dono da conta. */
+export async function limitarAutenticacao(request: Request, email?: string, uso: 'entrar' | 'esqueci' = 'entrar') {
+    const ip = redeDoIp(request.headers.get('cf-connecting-ip') || 'sem-ip');
     await consumir(`ip:${ip}`, 60_000, 30);
     if (email) {
         const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email));
         const chave = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
-        await consumir(`email:${chave}`, 15 * 60_000, 8);
+        // O link de senha sai do nosso correio: aí o limite é do e-mail, para ninguém encher a caixa de outra pessoa.
+        if (uso === 'esqueci') return consumir(`esqueci:${chave}`, 15 * 60_000, 4);
+        await consumir(`email:${ip}:${chave}`, 15 * 60_000, 8);
+        // Muitas redes tentando a mesma conta: só segue quem já entrou nela por esta rede.
+        try { await consumir(`email:${chave}`, 15 * 60_000, 60); }
+        catch (erro) { if (!await redeConhecida(email, ip)) throw erro; }
     }
 }

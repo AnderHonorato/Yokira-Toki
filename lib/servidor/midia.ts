@@ -120,8 +120,8 @@ export async function obterMidia(db: Db, bucket: R2Bucket, request: Request, id:
     if (!await administradorAtivo(db, usuario) && !await midiaPublica(db, id, midia.tipo)) throw new ErroApi('Mídia não encontrada.', 404);
     const headers = new Headers({
         'Content-Type': midia.mime, 'X-Content-Type-Options': 'nosniff', 'Accept-Ranges': 'bytes',
-        // Consulta a visibilidade em cada requisição, inclusive depois de ocultar um título.
-        'Cache-Control': 'private, no-store', 'Content-Length': String(midia.tamanho)
+        // Vídeo consulta a visibilidade a cada pedido, inclusive depois de ocultar um título. Capa e banner nunca mudam de conteúdo.
+        'Cache-Control': midia.tipo === 'imagem' ? 'private, max-age=604800, immutable' : 'private, no-store', 'Content-Length': String(midia.tamanho)
     });
     let range;
     try { range = intervaloMidia(request.headers.get('range'), midia.tamanho); }

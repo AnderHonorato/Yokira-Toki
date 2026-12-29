@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
+import { NOME_DA_EQUIPE, nomeDaEquipe } from './nomes';
 import { ErroApi, texto } from './validacao';
 import { listarConquistas, listarDestaquesConquistas, obterFrasePerfil, sincronizarConquistas } from './conquistas';
 import { mapaCategorias } from './categorias';
@@ -42,6 +43,7 @@ export async function salvarPerfilSocial(db: Db, usuario: Usuario, dados: Record
  if (Object.keys(dados).some(k => !permitidos.has(k))) throw new ErroApi('Campo de perfil não permitido.');
  const nome = texto(dados.nome, 'Nome público', 2, 60), bio = texto(dados.bio, 'Biografia', 0, 280), handle = normalizarHandle(dados.handle);
  if (nomeSeguro(nome) !== nome || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(bio)) throw new ErroApi('Não publique emails no nome ou na biografia.');
+ if (nome !== usuario.nome && usuario.papel !== 'administrador' && await nomeDaEquipe(db, nome, usuario.id)) throw new ErroApi(NOME_DA_EQUIPE);
  if (typeof dados.publico !== 'boolean' || typeof dados.mostrarConquistas !== 'boolean') throw new ErroApi('Escolha a privacidade do perfil.');
  const pedido=dados.visual===undefined?undefined:validarVisualPerfil(dados.visual);
  const avatar = dados.avatar === undefined ? undefined : imagemPerfil(dados.avatar), banner = dados.banner === undefined ? undefined : imagemPerfil(dados.banner);

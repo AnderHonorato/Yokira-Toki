@@ -69,7 +69,7 @@ export async function atenderAutenticacao(request: Request): Promise<Response> {
                 if (senha === 'esqueci') {
                     await conferirCaptcha(p?.captcha, request.headers.get('cf-connecting-ip') || undefined);
                     const { email } = validarCredenciais({ email: p?.email, password: 'x' }, false);
-                    await limitarAutenticacao(request, email);
+                    await limitarAutenticacao(request, email, 'esqueci');
                     return resposta(await esqueciSenha(email, origem));
                 }
                 await limitarAutenticacao(request);

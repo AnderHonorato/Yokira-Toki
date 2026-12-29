@@ -2,8 +2,11 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { paginaPronta } from "./paginas-prontas";
+import { trancarScripts } from "./csp";
+import { passouDoLimite, type Limites } from "./limite";
 import { getDb } from "../db";
 import { avisarEpisodios } from "../lib/servidor/aparelho";
+import { avisarFalhas } from "../lib/servidor/alerta-falhas";
 import { limparTecnico } from "../lib/servidor/painel-equipe";
 
 /** Proteções do navegador em toda resposta: ninguém embute o site em outra página, e só o próprio Yōkira pode pedir a câmera. */
@@ -27,6 +30,8 @@ const worker = {
       for (const nome of [...limpo.keys()]) if (nome.startsWith('oai-')) limpo.delete(nome);
       request = new Request(request, { headers: limpo });
     }
+    const barrado = await passouDoLimite(request, env as unknown as Limites);
+    if (barrado) return proteger(barrado);
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
@@ -46,11 +51,12 @@ const worker = {
         },
       };
     }
-    return proteger(await paginaPronta(request, env as unknown as { DB?: D1Database; VERSAO?: string }, ctx, async r => runWithConnectorBinding(binding, () => handler.fetch(r, env, ctx))));
+    return proteger(await trancarScripts(await paginaPronta(request, env as unknown as { DB?: D1Database; VERSAO?: string }, ctx, async r => runWithConnectorBinding(binding, () => handler.fetch(r, env, ctx)))));
   },
   /** A cada 15 minutos: avisa no aparelho quem salvou um anime que ganhou episódio. */
   async scheduled(evento: ScheduledController) {
     await avisarEpisodios(getDb(), evento.scheduledTime, 15 * 60_000).catch(() => {});
+    await avisarFalhas(getDb(), evento.scheduledTime).catch(() => {});
     const hora = new Date(evento.scheduledTime);
     // Uma vez por dia, de madrugada: contadores e sobras que já não servem.
     if (hora.getUTCHours() === 7 && hora.getUTCMinutes() < 15) await limparTecnico(getDb(), evento.scheduledTime).catch(() => {});

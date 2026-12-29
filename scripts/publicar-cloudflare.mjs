@@ -13,11 +13,15 @@ const rodar = (...args) => execFileSync(process.execPath, args, { stdio: 'inheri
 const wrangler = 'node_modules/wrangler/bin/wrangler.js';
 const caminho = 'dist/server/wrangler.json';
 
+// Nada vai ao ar com teste quebrado.
+rodar('scripts/testar.mjs');
 rodar('scripts/run-framework.mjs', 'build');
 const config = JSON.parse(readFileSync(caminho, 'utf8'));
 config.name = config.topLevelName = 'yokira';
 config.d1_databases = [{ binding: 'DB', database_name: 'yokira', database_id: id, migrations_dir: '../../drizzle' }];
 config.r2_buckets = process.env.SEM_R2 ? [] : [{ binding: 'BUCKET', bucket_name: 'yokira-midia' }];
+// Acessos por minuto de cada rede: páginas e dados; e avisos de falha enviados pelo navegador.
+config.ratelimits = [{ name: 'LIMITE_VISITA', namespace_id: '7001', simple: { limit: 600, period: 60 } }, { name: 'LIMITE_FALHA', namespace_id: '7002', simple: { limit: 10, period: 60 } }];
 config.triggers = { crons: ['*/15 * * * *'] };
 config.vars = { ...config.vars, HOSPEDAGEM_PROPRIA: '1', VERSAO: `${readFileSync('dist/server/BUILD_ID', 'utf8').trim()}-${Date.now().toString(36)}` };
 writeFileSync(caminho, JSON.stringify(config));
