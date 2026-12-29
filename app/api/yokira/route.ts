@@ -92,7 +92,7 @@ export async function GET(request: Request) {
         if (acao === 'salas') return resposta(await obterSalas(db, usuario));
         if (acao === 'sala') return resposta(await obterSala(db, usuario, identificador(url.searchParams.get('salaId')), url.origin));
         if (acao === 'progresso-episodio') return resposta({segundos: await obterProgressoEpisodio(db, usuario, identificador(url.searchParams.get('episodioId')))});
-        if (acao === 'notificacoes') return resposta({notificacoes: await listarNotificacoes(db, usuario), marcos: await listarMarcos(db, usuario)});
+        if (acao === 'notificacoes') return resposta({notificacoes: await listarNotificacoes(db, usuario, url.searchParams.get('leve') === '1'), marcos: await listarMarcos(db, usuario)});
         if (acao === 'temporadas-admin') return resposta(await obterTemporadasAdmin(db, usuario, identificador(url.searchParams.get('tituloId'))));
         if (acao === 'acervo-admin') {
             exigirAtivo(usuario);

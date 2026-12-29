@@ -112,7 +112,7 @@ export default function Portal({siteInicial=SITE_PADRAO,parametrosIniciais='',ac
   const aplicarSite=(novo?:SiteConfig)=>{if(novo&&typeof novo.nome==='string'&&novo.atualizadoEm>=versaoSite.current){versaoSite.current=novo.atualizadoEm;setSite(novo);}};
   const sincronizar=async()=>{if(document.visibilityState==='hidden')return;try{const resposta=await fetch('/api/yokira?acao=vivo&v='+versaoSite.current,{signal:controle.signal,cache:'no-store'});if(!resposta.ok)return;const dados=await resposta.json() as {aparencia?:AparenciaGlobal;site?:SiteConfig;comunicados?:ComunicadoVigente[]};aplicar(dados.aparencia);aplicarSite(dados.site);if(dados.comunicados)setComunicados(dados.comunicados);}catch{/* O último estado confirmado continua valendo. */}};
   const quandoVoltar=()=>{void sincronizar();};const quandoSalvar=(evento:Event)=>aplicar((evento as CustomEvent).detail);const siteSalvo=(evento:Event)=>{const novo=(evento as CustomEvent<SiteConfig|undefined>).detail;if(novo)aplicarSite(sitePublico(novo));else void sincronizar();};
-  void sincronizar();const intervalo=setInterval(quandoVoltar,20000);
+  void sincronizar();const intervalo=setInterval(quandoVoltar,60000);
   window.addEventListener('focus',quandoVoltar);document.addEventListener('visibilitychange',quandoVoltar);window.addEventListener('yokira:aparencia',quandoSalvar);window.addEventListener('yokira:site',siteSalvo);
   return()=>{controle.abort();clearInterval(intervalo);window.removeEventListener('focus',quandoVoltar);document.removeEventListener('visibilitychange',quandoVoltar);window.removeEventListener('yokira:aparencia',quandoSalvar);window.removeEventListener('yokira:site',siteSalvo);};
  },[estado?.usuario?.id]);

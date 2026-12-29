@@ -25,6 +25,10 @@ export const mataVotos = sqliteTable('mata_votos', {
 export const horarios = sqliteTable('horarios', {
  tituloId: text('titulo_id').primaryKey().notNull(), proximoEm: integer('proximo_em').notNull(), episodio: integer('episodio').notNull(), ultimo: integer('ultimo'), atualizadoEm: integer('atualizado_em').notNull(),
 });
+/** HTML já montado de cada endereço, por versão publicada do site. */
+export const paginasProntas = sqliteTable('paginas_prontas', {
+ versao: text('versao').notNull(), chave: text('chave').notNull(), html: text('html').notNull(), cabecalhos: text('cabecalhos').notNull(), criadoEm: integer('criado_em').notNull(),
+}, t => [primaryKey({ columns: [t.versao, t.chave] })]);
 /** Etapas pegas em cada temporada; `_borda` marca o desafio completo. */
 export const desafiosTemporada = sqliteTable('desafios_temporada', {
  usuarioId: pessoa('usuario_id'), temporada: text('temporada').notNull(), etapa: text('etapa').notNull(), criadoEm: integer('criado_em').notNull(),

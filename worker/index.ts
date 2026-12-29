@@ -1,6 +1,7 @@
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
+import { paginaPronta } from "./paginas-prontas";
 
 /** Proteções do navegador em toda resposta: ninguém embute o site em outra página, e só o próprio Yōkira pode pedir a câmera. */
 const PROTECAO: Record<string, string> = {
@@ -42,7 +43,7 @@ const worker = {
         },
       };
     }
-    return proteger(await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx)));
+    return proteger(await paginaPronta(request, env as unknown as { DB?: D1Database; VERSAO?: string }, ctx, async r => runWithConnectorBinding(binding, () => handler.fetch(r, env, ctx))));
   },
 };
 

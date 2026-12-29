@@ -24,22 +24,24 @@ function eventos(resultado: { results?: unknown[] }): Notificacao[] {
     }));
 }
 /** As condições e o XP vêm do banco; a identidade vem exclusivamente da sessão. */
-export async function listarNotificacoes(db: Db, usuario: Usuario): Promise<Notificacao[]> {
+export async function listarNotificacoes(db: Db, usuario: Usuario, leve = false): Promise<Notificacao[]> {
     const agora = Date.now(), id = usuario.id;
     const resultado = await loteAtomico(db, [
-        ...sincronizarConquistas(id, await mapaCategorias(db)),
-        sql`with recursive niveis(n,limite) as (
+        // A checagem automática só lê; a apuração completa roda ao entrar, ao ganhar pontos e de tempos em tempos.
+        ...(leve ? [] : sincronizarConquistas(id, await mapaCategorias(db))),
+        ...(leve ? [] : [sql`with recursive niveis(n,limite) as (
                 select 2,cast(max(0,xp)/100 as integer)+1 from usuarios where id=${id} and xp>=100
                 union all select n+1,limite from niveis where n<limite
             ) insert or ignore into notificacoes(id,usuario_id,evento,tipo,titulo,descricao,destino,criado_em)
             select lower(hex(randomblob(16))),${id},'nivel:'||n,'nivel','Nível '||n||' alcançado',
-                'Sua participação abriu um novo capítulo da sua jornada.','/?p=perfil',${agora} from niveis`,
+                'Sua participação abriu um novo capítulo da sua jornada.','/?p=perfil',${agora} from niveis`]),
         sql`select ${colunas} from notificacoes where usuario_id=${id} order by criado_em desc,rowid desc`,
         listarNotificacoesSociais(id),
-        gerarAvisosEpisodio(id),
+        ...(leve ? [] : [gerarAvisosEpisodio(id)]),
         listarAvisos(id),
     ]);
-    return [...eventos(resultado[resultado.length - 4]), ...eventos(resultado[resultado.length - 3]), ...await nomearAvisos(db, eventos(resultado[resultado.length - 1]))]
+    const fim = resultado.length - (leve ? 0 : 1);
+    return [...eventos(resultado[fim - 3]), ...eventos(resultado[fim - 2]), ...await nomearAvisos(db, eventos(resultado[resultado.length - 1]))]
         .sort((a,b) => b.criadoEm-a.criadoEm || b.id.localeCompare(a.id));
 }
 /** UPDATE RETURNING é a reivindicação: duas abas nunca recebem o mesmo evento. */

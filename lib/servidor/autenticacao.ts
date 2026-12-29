@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { betterAuth } from 'better-auth';
+import { eq } from 'drizzle-orm';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { getDb } from '../../db';
 import * as esquema from './autenticacao-esquema';
@@ -54,9 +55,34 @@ export function obterAutenticacao(cadastroFechado = false) {
         logger: { disabled: true }, telemetry: { enabled: false }
     });
 }
+const NOMES_SESSAO = ['__Secure-yokira_conta.session_token', 'yokira_conta.session_token'], RENOVAR = 6 * 86_400_000;
+let chaveAssinatura: { secret: string; chave: Promise<CryptoKey> } | undefined;
+/** Token do cookie, só quando a assinatura feita com o segredo do servidor confere. */
+async function tokenAssinado(request: Request, secret: string): Promise<string | null> {
+    const cookies = new Map((request.headers.get('cookie') || '').split(';').map(c => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()] as const; }));
+    const bruto = NOMES_SESSAO.map(n => cookies.get(n)).find(Boolean);
+    if (!bruto) return null;
+    try {
+        const valor = decodeURIComponent(bruto), corte = valor.lastIndexOf('.');
+        if (corte < 1) return null;
+        const token = valor.slice(0, corte), codificador = new TextEncoder();
+        if (chaveAssinatura?.secret !== secret) chaveAssinatura = { secret, chave: crypto.subtle.importKey('raw', codificador.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']) };
+        const assinatura = Uint8Array.from(atob(valor.slice(corte + 1)), c => c.charCodeAt(0));
+        return await crypto.subtle.verify('HMAC', await chaveAssinatura.chave, assinatura, codificador.encode(token)) ? token : null;
+    } catch { return null; }
+}
+/**
+ * Confere a sessão direto no banco, a cada pedido: sair ou perder o acesso vale na hora.
+ * A biblioteca de contas só entra uma vez por dia, para estender o prazo de quem continua usando.
+ */
 export async function obterSessaoConta(request: Request): Promise<SessaoConta | null> {
     if (!request.headers.get('cookie')?.includes('yokira_conta.session_token=')) return null;
-    const resultado = await obterAutenticacao().api.getSession({ headers: request.headers });
-    if (!resultado) return null;
-    return { id: `conta:${resultado.user.id}`, nome: resultado.user.name.trim().slice(0, 60) || 'Visitante', email: resultado.user.email, emailVerificado: resultado.user.emailVerified };
+    const token = await tokenAssinado(request, configuracaoAutenticacao().secret);
+    if (!token) return null;
+    const [linha] = await getDb().select({ id: esquema.user.id, nome: esquema.user.name, email: esquema.user.email, verificado: esquema.user.emailVerified, expira: esquema.session.expiresAt })
+        .from(esquema.session).innerJoin(esquema.user, eq(esquema.user.id, esquema.session.userId)).where(eq(esquema.session.token, token)).limit(1);
+    const resta = linha ? linha.expira.getTime() - Date.now() : 0;
+    if (!linha || resta <= 0) return null;
+    if (resta < RENOVAR) await obterAutenticacao().api.getSession({ headers: request.headers }).catch(() => null);
+    return { id: `conta:${linha.id}`, nome: linha.nome.trim().slice(0, 60) || 'Visitante', email: linha.email, emailVerificado: linha.verificado };
 }

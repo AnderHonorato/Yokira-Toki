@@ -42,11 +42,11 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
  const chave = usuario ? usuario.id || 'sessao' : '';
  const identidade = useRef(chave);
  useEffect(() => { identidade.current = chave; return () => { identidade.current = ''; }; }, [chave]);
- const recarregar = useCallback(async () => {
+ const recarregar = useCallback(async (leve = false) => {
   if (!chave) return;
   const requisicao = ++versao.current;
   try {
-   const resposta = await fetch('/api/yokira?acao=notificacoes', { cache: 'no-store' });
+   const resposta = await fetch(`/api/yokira?acao=notificacoes${leve ? '&leve=1' : ''}`, { cache: 'no-store' });
    const dados = await resposta.json() as { notificacoes?: Notificacao[]; marcos?: Marco[]; erro?: string };
    if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível carregar as notificações.');
    if (identidade.current !== chave || requisicao !== versao.current) return;
@@ -63,7 +63,8 @@ function NotificacoesPrivadas({ usuario, navegar }: Props) {
   queueMicrotask(() => { void recarregar(); });
   const atualizar = () => { if (document.visibilityState === 'visible') void recarregar(); };
   window.addEventListener('focus', atualizar); document.addEventListener('visibilitychange', atualizar);
-  const intervalo = window.setInterval(atualizar, 30000);
+  let rodada = 0;
+  const intervalo = window.setInterval(() => { if (document.visibilityState === 'visible') void recarregar(++rodada % 5 !== 0); }, 45000);
   // Em outra aba, só confere de vez em quando, e apenas para quem quer ser avisado pelo aparelho.
   const longe = window.setInterval(() => { if (document.visibilityState === 'hidden' && typeof Notification !== 'undefined' && Notification.permission === 'granted') void recarregar(); }, 240000);
   window.addEventListener(EVENTO_PONTOS, atualizar);

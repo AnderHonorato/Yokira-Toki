@@ -28,8 +28,12 @@ export async function contexto(request: Request) {
         throw new ErroApi('Entre com sua conta para continuar.', 401);
     if (chatgptId?.startsWith('conta:')) throw new ErroApi('Identidade inválida.', 401);
     const db = getDb();
-    await db.insert(s.usuarios).values({ id, nome: conta?.nome || nomeInicial(request.headers), criadoEm: Date.now() }).onConflictDoNothing();
-    const [usuario] = await db.select().from(s.usuarios).where(eq(s.usuarios.id, id)).limit(1);
+    const ler = () => db.select().from(s.usuarios).where(eq(s.usuarios.id, id)).limit(1);
+    let [usuario] = await ler();
+    if (!usuario) {
+        await db.insert(s.usuarios).values({ id, nome: conta?.nome || nomeInicial(request.headers), criadoEm: Date.now() }).onConflictDoNothing();
+        [usuario] = await ler();
+    }
     // Só quem está suspenso paga esta consulta; vencido o prazo, a conta volta sozinha.
     if (usuario.suspenso && await encerrarSuspensoes(db, id)) usuario.suspenso = false;
     return { db, usuario: chatgptId ? await promoverAdministradorConfigurado(db, usuario, request.headers) : usuario };
