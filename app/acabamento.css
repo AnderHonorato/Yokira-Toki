@@ -1,0 +1,66 @@
+/* Últimos ajustes: contraste, toque, telas largas e celular. Carrega por último de propósito. */
+/* Botões azuis com texto branco legível nos dois temas. */
+html:not([data-estilo=cinema]) body :is(.button-primary,.sc-secoes .button-primary):not(.ps-janela *,.convite-app *){--azul:#2c62d6;background-color:var(--azul);border-color:var(--azul);color:#fff}
+@media(hover:hover){html:not([data-estilo=cinema]) body :is(.button-primary,.sc-secoes .button-primary):not(.ps-janela *,.convite-app *):hover{--azul:#2455bf}}
+/* Textos apagados. */
+html body .detail-stats .classificacao{color:#fff}html body .detail-stats .classificacao[data-c="12"]{color:#231c00}html body .detail-stats .classificacao[data-c="14"]{color:#1f0f00}
+html:not([data-theme=light]) body :is(.sc-rank:not(.sc-medal),.sc-rank-rating small,.sc-games-note){color:#93a3bd}
+html[data-theme=light]{--gold:#8a5600}
+html[data-theme=light] body :is(.sc-rank.sc-medal,.top-mini:first-of-type .rank-number,.ranking-primeiro .rank-number,.ranking-primeiro .sc-rank){color:#8a5600}
+html[data-theme=light] body .air-badge{color:#8ff0d0;background:#050709e8}
+html[data-theme=light] body .button-saved{color:#0b6a4f;background:#0b6a4f14;border-color:#0b6a4f52}
+html[data-theme=light] body .footer-bottom .apoiar{color:#a81f5c}
+html[data-theme=light] body :is(.sc-rank-content small,.sc-rank-rating small,.sc-games-note,.sc-stat-grid span,.sc-agenda-item small,.sc-member b small,.sc-rank:not(.sc-medal)){color:var(--dim)}
+html[data-theme=light] body .sc-tags span{color:#33415a;background:#e6ebf4;border-color:#cbd5e4}
+/* Página do anime no claro: a cor da capa vira um véu suave, sem borda manchada. */
+html[data-theme=light]:not([data-estilo=cinema]) body .detail-fundo{height:min(620px,90%);-webkit-mask-image:linear-gradient(#000,transparent 96%);mask-image:linear-gradient(#000,transparent 96%)}
+html[data-theme=light]:not([data-estilo=cinema]) body .detail-fundo img{inset:-30%;width:160%;height:160%;filter:blur(90px) saturate(1.25) brightness(1.35);opacity:.26}
+/* Áreas de toque. */
+html body .footer .brand-button{min-height:44px}html body .footer-bottom a{display:inline-flex;align-items:center;min-height:44px;padding-inline:4px}
+html body .cartao-perfil-gatilho{position:relative}html body .cartao-perfil-gatilho::after{content:'';position:absolute;inset:-14px -8px}
+html body .colecao h3>button{min-height:44px}
+html body .search-dialog-top>button{display:grid;place-items:center}html body .search-dialog-top>button>svg{display:none}
+@media(max-width:760px),(hover:none){html body .search-dialog-top>button>kbd{display:none}html body .search-dialog-top>button>svg{display:block}}
+html[data-tamanho='90']{--z:.9}html[data-tamanho='110']{--z:1.1}html[data-tamanho='125']{--z:1.25}
+html body .detail-fundo{width:calc(100vw / var(--z,1))}
+/* Monitor largo: tudo cresce junto, em vez de sobrar espaço em volta de letra pequena. */
+@media(min-width:2200px){html{--z:1.2}html[data-tamanho='90']{--z:1.08}html[data-tamanho='110']{--z:1.32}html[data-tamanho='125']{--z:1.5}
+ html:root[data-tamanho] :is(#conteudo,.footer),html:root :is(#conteudo,.footer,.topbar-inner,.subbar-inner){zoom:var(--z)}
+ html:not([data-largura]) body :is(.main-container,.footer-inner,.footer-bottom,.topbar-inner,.subbar-inner){max-width:min(calc(90vw / var(--z)),2500px)}}
+@media(min-width:3000px){html{--z:1.35}html[data-tamanho='90']{--z:1.2}html[data-tamanho='110']{--z:1.5}html[data-tamanho='125']{--z:1.7}}
+/* Celular: abas inteiras à vista e menos rolagem. */
+@media(max-width:760px){
+ html body .colecao-filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-inline:0;padding-inline:0;overflow:visible}
+ html body .colecao-filtros button{justify-content:center;gap:5px;min-width:0;padding:8px 4px;font-size:12.5px;border-radius:13px}
+ html body .footer-inner{gap:20px 24px;padding-block:28px 20px}html body .footer-bottom{gap:0 14px;padding-block:8px 14px}
+ html body :is(.section,.home-section){margin-block:30px}
+}
+/* Capa nítida no claro: canto redondo e sombra no lugar do desfoque. */
+html[data-theme=light]:not([data-estilo=cinema]) body .detail-arte .detail-poster{-webkit-mask-image:none;mask-image:none;border-radius:24px;box-shadow:0 30px 60px -26px #17203399,0 0 0 1px #17203314}
+/* Menu de baixo: todos os nomes com a mesma letra. */
+@media(max-width:760px){html .topbar .mobile-bottom-nav :is(.mobile-bottom-link,.search-trigger,.avatar-button,.notificacoes-sino)>span:not(.avatar-inicial,[class*=contagem],[class*=contador]){font-size:11px;font-weight:500;white-space:nowrap;letter-spacing:-.01em}}
+html body .notificacoes-sino>span{background:#c62a4b;color:#fff}
+html body .skip-link{background:#1f4fb8;color:#fff}
+html body .social-acoes .amizade-principal{background:#2c62d6;border-color:#2c62d6;color:#fff}
+html[data-theme=light] body .sc-kicker{color:#1f4fb8}html[data-theme=light] body .sc-secoes :is(h1,h2,p,span)>b{color:var(--text)}
+html:not([data-theme=light]) body .sc-secoes small>i{color:#8896ad}
+html body .search-trigger kbd,html body .search-dialog kbd{font-size:12px}
+html body .amizades-topo .online-chave{margin-left:auto}
+@media(max-width:760px){
+ /* Listas compridas viram fileiras que deslizam. */
+ html body .semana[data-compacto=true] .semana-frente,html body .parecidos>div,html body .title-page>section>.anime-grid{display:flex;gap:12px;margin-inline:-14px;padding:4px 14px 12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+ html body .semana[data-compacto=true] .semana-frente>*{flex:0 0 42%;scroll-snap-align:center}html body .parecidos>div>*,html body .title-page>section>.anime-grid>*{flex:0 0 40%;scroll-snap-align:center}
+ html:root body .catalog-page .anime-grid.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+ html body .catalog-grid .anime-card>strong{font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ html body .catalog-grid .card-meta{gap:2px 6px}html body .catalog-grid .card-extra{display:none}
+ html body .segmentos{-webkit-mask-image:linear-gradient(90deg,#000 88%,#0006);mask-image:linear-gradient(90deg,#000 88%,#0006)}
+}
+@media(max-width:350px){html:root body .catalog-page .anime-grid.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){html body .abas-gema{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:visible;-webkit-mask-image:none;mask-image:none}
+ html body .abas-gema button{display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;min-height:56px;padding:7px 2px;font-size:12px;line-height:1.15;text-align:center}}
+@media(max-width:760px){html[data-theme=light]:not([data-estilo=cinema]) body .detail-intro .detail-copy{margin-top:22px}html .topbar .notificacoes-sino::after{font-size:11px!important}}
+@media(min-width:2200px){.perdido :is(h1,nav,p:not(.perdido-numero)){zoom:var(--z)}}
+html body .card-extra{display:contents}html body .card-meta i{display:block!important}@media(max-width:760px){html:root body .catalog-grid .card-extra{display:none}}
+/* O lugar do anúncio que ainda não chegou fica fora do fluxo; sem este limite ele alargava a página no celular. */
+html body .anuncio-lugar:not(:has([data-ad-status=filled],.anuncio-simulado)){width:min(100%,calc(100vw - 28px));max-width:calc(100vw - 28px);overflow:hidden}
+html[data-estilo=cinema] body .apelido{position:relative;z-index:6}@media(min-width:761px){html[data-estilo=cinema] body .apelido{margin-top:64px;margin-bottom:-120px}}

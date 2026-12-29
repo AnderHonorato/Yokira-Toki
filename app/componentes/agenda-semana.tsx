@@ -4,6 +4,7 @@ import { BellRing, CalendarClock, CalendarPlus, ListChecks } from 'lucide-react'
 import { exibicoes, partesDaContagem, proximaExibicao, type Exibicao } from '@/lib/agenda';
 import { useHorarios } from '@/lib/horarios-cliente';
 import { montarIcs } from '@/lib/calendario-ics';
+import { AnimesSugeridos } from './sugestoes';
 import type { Titulo } from './catalogo';
 import './agenda-semana.css';
 import { local } from '@/lib/local';
@@ -49,7 +50,7 @@ export default function AgendaSemana({ catalogo, lista, navegar }: { catalogo: T
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([montarIcs(itens, Date.now())], { type: 'text/calendar;charset=utf-8' })); a.download = 'yokira-agenda.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
  };
  const acoes = (minhas || total > 0) && <div className="agenda-acoes">{minhas && <button type="button" className="button button-subtle" aria-pressed={soMinha} onClick={() => { setSoMinha(!soMinha); setEscolhido(null); }}><ListChecks size={17}/>Só da minha lista</button>}{total > 0 && <button type="button" className="button button-subtle" onClick={guardar}><CalendarPlus size={17}/>Pôr no calendário</button>}</div>;
- if (!total) return <>{acoes}<div className="agenda-vazia"><CalendarClock size={30} aria-hidden="true"/><p>{soMinha ? 'Nada da sua lista nesta semana.' : 'Nenhum episódio marcado para esta semana.'}</p></div></>;
+ if (!total) return <>{acoes}<div className="agenda-vazia"><CalendarClock size={30} aria-hidden="true"/><p>{soMinha ? 'Nada da sua lista nesta semana.' : 'Nenhum episódio marcado para esta semana.'}</p></div><AnimesSugeridos titulo="Para ver enquanto isso" navegar={navegar} itens={[...catalogo].sort((a, b) => Number(b.status === 'Em exibição') - Number(a.status === 'Em exibição') || b.nota - a.nota)}/></>;
  const primeiro = dias.findIndex(d => d.itens.length), aba = escolhido ?? primeiro, dia = dias[aba], proxima = dias.flatMap(d => d.itens).find(x => x.quando > agora);
  return <section className="agenda-semana" aria-label="Agenda da semana">{acoes}
   <div className="agenda-dias" role="group" aria-label="Dia">{dias.map((d, i) => { const data = new Date(d.de); return <button type="button" key={d.de} aria-pressed={i === aba} data-vazio={!d.itens.length} style={{ '--i': i } as CSSProperties} onClick={() => setEscolhido(i)}><small>{i === 0 ? 'Hoje' : data.toLocaleDateString(local(), { weekday: 'short' }).replace('.', '')}</small><b>{data.getDate()}</b><span aria-label={`${d.itens.length} episódios`}>{d.itens.slice(0, 4).map(x => <i key={x.tituloId + x.episodio}/>)}</span></button>; })}</div>

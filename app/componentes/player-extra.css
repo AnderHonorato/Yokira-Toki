@@ -14,7 +14,7 @@
 .yp-topo button:hover,.yp-linha button:hover{background:#ffffff24;scale:1.08}.yp-linha button:active{scale:.9}
 .yp-meio{top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:clamp(26px,9cqw,92px);pointer-events:none}
 .yp-meio button{position:relative;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;pointer-events:auto;filter:drop-shadow(0 2px 8px #000a);transition:scale .25s cubic-bezier(.2,.9,.3,1.5)}
-.yp-meio button:hover{scale:1.12}.yp-meio button:active{scale:.9}.yp-meio small{position:absolute;font:700 8px var(--mono);translate:0 1px}
+.yp-meio button:hover{scale:1.12}.yp-meio button:active{scale:.9}.yp-meio small{position:absolute;font:700 12px var(--mono);translate:0 1px}
 .yp-meio .yp-play{width:78px;height:78px;background:linear-gradient(140deg,#ffffff38,#ffffff12);border:1px solid #ffffff55;backdrop-filter:blur(10px)}
 .yp-meio .yp-play svg{translate:1px 0}
 .yp-base{bottom:0;padding:54px 14px 8px;background:linear-gradient(transparent,#000d);pointer-events:none}.yp-base>*{pointer-events:auto}
@@ -33,7 +33,7 @@
 .yp-previa[data-visivel=true]{opacity:1;scale:1;translate:-50% 0}
 .yokira-player .yp-previa-video,.yp-previa-video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:linear-gradient(110deg,#141a26 30%,#273044 50%,#141a26 70%) 0 0/220% 100%;animation:yp-brilho 1.2s linear infinite}
 .yp-previa-video[data-pronto=true]{animation:none}
-.yp-previa b{position:absolute;bottom:5px;left:50%;translate:-50% 0;padding:2px 8px;border-radius:6px;background:#000c;color:#fff;font:600 11px var(--mono)}
+.yp-previa b{position:absolute;bottom:5px;left:50%;translate:-50% 0;padding:2px 8px;border-radius:6px;background:#000c;color:#fff;font:600 12px var(--mono)}
 .yp-linha{display:flex;align-items:center;gap:2px}
 .yp-som{display:flex;align-items:center}
 .yp-som input{appearance:none;width:0;height:4px;margin:0;opacity:0;border-radius:4px;cursor:pointer;background:linear-gradient(90deg,#fff calc(var(--p)*100%),#ffffff45 0);transition:width .25s,opacity .2s,margin .25s}
@@ -41,7 +41,7 @@
 .yp-som:hover input,.yp-som:focus-within input{width:76px;opacity:1;margin:0 8px 0 2px}
 .yp-relogio{padding:0 8px;font:500 12px var(--mono);white-space:nowrap}.yp-relogio i{font-style:normal;color:#ffffffa8}.yp-vao{flex:1}
 .yp-linha button[aria-pressed=true].yp-largo{color:#ffd479}
-.yp-sono{display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:20px;background:#ffffff1f;font:600 11px var(--mono)}
+.yp-sono{display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:20px;background:#ffffff1f;font:600 12px var(--mono)}
 .yp-salto{position:absolute;top:0;bottom:0;width:38%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;background:radial-gradient(ellipse at 100% 50%,#ffffff2e,transparent 70%);animation:yp-salto .7s ease-out both}
 .yp-salto[data-lado="1"]{right:0;border-radius:50% 0 0 50%}.yp-salto[data-lado="-1"]{left:0;border-radius:0 50% 50% 0;background:radial-gradient(ellipse at 0 50%,#ffffff2e,transparent 70%)}
 .yp-salto svg{animation:yp-gira .45s cubic-bezier(.2,.8,.2,1)}.yp-salto[data-lado="-1"] svg{animation-direction:reverse}
@@ -53,7 +53,7 @@
 .yokira-player .yp-pular:hover{background:#fff;color:#0a0d14}
 .yp-proximo{position:absolute;right:18px;bottom:94px;width:min(330px,calc(100% - 36px));display:flex;gap:12px;padding:10px;border:1px solid #ffffff30;border-radius:14px;background:#0c1019ee;backdrop-filter:blur(12px);overflow:hidden;animation:yp-entra .45s cubic-bezier(.2,.9,.3,1.1)}
 .yp-proximo img{width:104px;aspect-ratio:16/10;object-fit:cover;border-radius:8px}.yp-proximo>div{min-width:0;flex:1;display:grid;gap:4px;align-content:center}
-.yp-proximo small{color:#ffffffb0;font-size:11px}.yp-proximo strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yp-proximo small{color:#ffffffb0;font-size:12px}.yp-proximo strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .yp-proximo span{display:flex;gap:6px;margin-top:3px}.yp-proximo span button{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:8px;background:#ffffff1c;font-size:12px;font-weight:600}
 .yp-proximo span button:first-child{background:#fff;color:#0a0d14}.yp-proximo>i{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:0;background:linear-gradient(90deg,#4f8bff,#ff6fa8);animation:yp-conta linear both}
 .yp-painel{position:absolute;right:14px;bottom:86px;width:min(290px,calc(100% - 28px));max-height:calc(100% - 104px);overflow:auto;overscroll-behavior:contain;padding:7px;border:1px solid #ffffff26;border-radius:16px;background:#0c1019f2;backdrop-filter:blur(16px);box-shadow:0 20px 50px #000a;animation:yp-entra .28s cubic-bezier(.2,.9,.3,1.1);scrollbar-width:thin;z-index:5}
@@ -65,7 +65,7 @@
 .yp-painel[data-tipo=episodios]{width:min(370px,calc(100% - 28px))}.yp-painel ol{margin:0;padding:0;list-style:none;display:grid;gap:3px}
 .yp-painel li button{display:flex;align-items:center;gap:11px;width:100%;padding:6px;border-radius:11px;text-align:left}.yp-painel li button[aria-current]{background:#a970ff30;box-shadow:inset 0 0 0 1px #a970ff88}
 .yp-painel li :is(img,.yp-semarte){width:92px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;flex:none}.yp-semarte{display:grid;place-items:center;background:#ffffff14}
-.yp-painel li small{display:block;font-size:11px;color:#ffffffa5}.yp-painel li b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:600}
+.yp-painel li small{display:block;font-size:12px;color:#ffffffa5}.yp-painel li b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:600}
 .player-fullscreen-note{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 13px;background:#101b32ed;font-size:12px;border-radius:10px;z-index:7}.player-fullscreen-note button{display:grid;place-items:center;width:44px;height:44px}
 .player-error{z-index:3;font-size:14px}.player-error .button{min-height:44px;background:#101b32;border:1px solid #4f8bff}
 .player-keyboard-help{font-size:12px;line-height:1.7;color:var(--muted);margin:12px 0 0}
@@ -79,7 +79,7 @@ html[data-efeitos=suave] :is(.yp-onda,.yp-onda-fundo,.yp-pico svg){animation:non
 @keyframes yp-onda{0%,100%{transform:scaleY(.93)}50%{transform:scaleY(1.07)}}@keyframes yp-chama{50%{transform:scale(1.16) rotate(-6deg)}}
 @keyframes yp-brilho{to{background-position:-220% 0}}@keyframes yp-roda{to{rotate:360deg}}@keyframes yp-gira{from{rotate:-150deg}}@keyframes yp-conta{from{scale:0 1}}
 @keyframes yp-salto{0%{opacity:0}20%{opacity:1}70%{opacity:1}100%{opacity:0}}@keyframes yp-entra{from{opacity:0;transform:translateY(14px) scale(.97)}}
-@container(max-width:620px){.yp-largo{display:none!important}.yp-linha button,.yp-topo button{width:40px}.yp-base{padding:30px 6px 3px}.yp-topo{padding:6px 8px 26px 14px}.yp-topo strong{font-size:13px}.yp-linha>button:first-child{display:none}.yp-meio .yp-play{width:62px;height:62px}.yp-meio .yp-play svg{width:27px}.yp-meio button{width:46px;height:46px}.yp-som input{display:none}.yp-relogio{font-size:11px;padding:0 4px}.yp-pular{right:10px;bottom:76px;min-height:40px}.yp-proximo{right:10px;bottom:72px}.yp-proximo img{display:none}.yp-painel{right:6px;bottom:6px;max-height:calc(100% - 12px)}.yp-previa{width:132px;left:clamp(66px,calc(var(--x)*100%),calc(100% - 66px))}}
+@container(max-width:620px){.yp-largo{display:none!important}.yp-linha button,.yp-topo button{width:40px}.yp-base{padding:30px 6px 3px}.yp-topo{padding:6px 8px 26px 14px}.yp-topo strong{font-size:13px}.yp-linha>button:first-child{display:none}.yp-meio .yp-play{width:62px;height:62px}.yp-meio .yp-play svg{width:27px}.yp-meio button{width:46px;height:46px}.yp-som input{display:none}.yp-relogio{font-size:12px;padding:0 4px}.yp-pular{right:10px;bottom:76px;min-height:40px}.yp-proximo{right:10px;bottom:72px}.yp-proximo img{display:none}.yp-painel{right:6px;bottom:6px;max-height:calc(100% - 12px)}.yp-previa{width:132px;left:clamp(66px,calc(var(--x)*100%),calc(100% - 66px))}}
 @media(max-width:620px){.yp-quente .yp-previa{width:148px;left:clamp(74px,calc(var(--x)*100%),calc(100% - 74px))}.yp-quente{height:30px}}
 @media(prefers-reduced-motion:reduce){.yokira-player *,.yp-quente *{animation-duration:.01ms!important;transition-duration:.01ms!important}.yp-carregando{animation-duration:1.6s!important}}
 

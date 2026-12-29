@@ -5,6 +5,7 @@ import type { PainelAmizades, PessoaSocial } from '@/lib/social';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import AcoesAmizade from './acoes-amizade';
 import { AvatarComunidade } from './cartao-perfil';
+import { PessoasSugeridas } from './sugestoes';
 import { EmblemaNivel } from './emblema-nivel';
 import { avisarPortal, mensagemErro } from '@/lib/favoritos';
 import './social.css';
@@ -40,6 +41,6 @@ function Painel({ navegar,abaInicial }: Props) {
   {carregando && !painel && <p role="status">Carregando amizades…</p>}
   {termo && painel ? <><h2>Resultados</h2>{painel.resultados.length ? cartoes(painel.resultados) : <p className="social-vazio">{carregando?'Buscando…':'Ninguém com perfil público encontrado.'}</p>}</>
   : <><div className="social-abas amizades-abas" role="group" aria-label="Filtrar relações">{abas.map(([id,rotulo])=><button key={id} type="button" aria-pressed={aba===id} data-novo={id==='recebidas'&&!!painel?.recebidas.length} onClick={()=>setAba(id)}>{rotulo} <span>{painel?.[id].length || 0}</span></button>)}</div>
-  {painel && (painel[aba].length ? <div key={aba}>{cartoes(painel[aba])}</div> : <p className="social-vazio">{aba==='amigos' ? 'Busque alguém acima para fazer sua primeira amizade.' : aba==='recebidas' ? 'Nenhum pedido esperando você.' : aba==='enviadas' ? 'Nenhum pedido pendente.' : 'Você não bloqueou ninguém.'}</p>)}</>}
+  {painel && (painel[aba].length ? <div key={aba}>{cartoes(painel[aba])}</div> : <p className="social-vazio">{aba==='amigos' ? 'Sua turma começa aqui. Chame alguém!' : aba==='recebidas' ? 'Nenhum pedido esperando você.' : aba==='enviadas' ? 'Nenhum pedido pendente.' : 'Você não bloqueou ninguém.'}</p>)}{painel&&aba==='amigos'&&<PessoasSugeridas logado navegar={navegar} aoMudar={carregar}/>}</>}
  </section>;
 }

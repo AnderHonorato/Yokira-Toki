@@ -19,7 +19,7 @@
 @media(max-width:600px) { .episodios-publicos-item { gap:12px;padding:12px; }.episodios-publicos-arte { width:90px; }.episodios-publicos-assistir { display:none; }.episodios-publicos-texto>span { -webkit-line-clamp:2;font-size:12px; }.episodios-publicos label { width:100%; }.episodios-publicos select { flex:1;max-width:100%; } }
 
 .episodios-publicos-arte{position:relative}
-.ep-visto{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 6px;border-radius:99px;font:700 11px/1.5 var(--sans,inherit);font-style:normal;color:#06251a;background:linear-gradient(120deg,#8ff0c9,#4fd0a0)}
+.ep-visto{position:absolute;left:8px;top:8px;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 6px;border-radius:99px;font:700 12px/1.5 var(--sans,inherit);font-style:normal;color:#06251a;background:linear-gradient(120deg,#8ff0c9,#4fd0a0)}
 .episodios-publicos-item[data-visto] .episodios-publicos-arte img{filter:saturate(.45) brightness(.72)}
 .ep-parado{position:absolute;inset:auto 0 0;height:4px;background:#0009;overflow:hidden}
 .ep-parado::after{content:'';position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p));background:linear-gradient(90deg,var(--accent),#ff9dc4);animation:ep-encher .9s cubic-bezier(.2,.8,.2,1) both}

@@ -28,3 +28,5 @@ html[data-calma=sim] :is(.festa,.festa-fio,.festa-contagem) *{animation:none}
 @media(prefers-reduced-motion:reduce){.festa *,.festa-fio *,.festa-contagem *{animation:none!important}}
 
 .festa-contagem.festa-espera{display:none;visibility:hidden}html:is([data-festa=natal],[data-festa=anonovo]) .festa-contagem.festa-espera{display:flex}
+
+.festa[data-tipo=anonovo]:not([data-frente]){z-index:-1}

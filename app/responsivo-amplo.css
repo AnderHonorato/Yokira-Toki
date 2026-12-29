@@ -23,17 +23,17 @@ body .intro-main{min-height:clamp(390px,25vw,560px)}
 body .intro-copy{max-width:650px}
 body .intro-copy h1{font-size:clamp(45px,3.4vw,76px)}
 body .intro-copy p{font-size:clamp(12px,.9vw,16px);max-width:450px}
-body .hero-actions .button{font-size:clamp(11px,.75vw,14px);min-height:44px}
+body .hero-actions .button{font-size:clamp(12.5px,.75vw,14px);min-height:44px}
 body .weekly-top{padding:24px 22px 0}
 body .weekly-top .top-mini{min-height:76px;gap:14px}
 body .weekly-top .top-mini b{font-size:12px;max-width:none;white-space:normal}
-body .weekly-top .top-mini small,body .weekly-top .top-mini strong{font-size:10px}
+body .weekly-top .top-mini small,body .weekly-top .top-mini strong{font-size:12px}
 body .weekly-top .top-mini img{width:40px;height:56px;flex:none}
 body .weekly-top .aside-link{font-size:12px;min-height:48px}
 body .game-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:var(--espaco-grade)}
 body .game-tile{min-height:90px;padding:18px;gap:14px}
 body .game-tile b{font-size:13px;line-height:1.45}
-body .game-tile small{font-size:11px;line-height:1.6}
+body .game-tile small{font-size:12px;line-height:1.6}
 body .game-tile>span:nth-child(2){min-width:0}
 body .anime-grid.catalog-grid{
   grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));
@@ -44,9 +44,9 @@ body .trending-section .anime-grid{
  }
 body .anime-card{max-width:300px;width:100%}
 body .anime-card>strong{font-size:clamp(12px,.8vw,15px);line-height:1.5}
-body .card-meta{font-size:clamp(10px,.6vw,12px);flex-wrap:wrap}
-body .score{font-size:11px}
-body .air-badge{font-size:9px}
+body .card-meta{font-size:12px;flex-wrap:wrap}
+body .score{font-size:12px}
+body .air-badge{font-size:12px}
 body .sc-agenda-items{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
 body .sc-collection,body .sc-tier-pool{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),220px));gap:var(--espaco-grade)}
 body .sc-games-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
@@ -55,11 +55,11 @@ body .sc-rank-content h2{font-size:18px}
 body .sc-rank-content>p{font-size:13px}
 body .editorial-body h3{font-size:clamp(20px,1.3vw,30px)}
 body .editorial-body p{font-size:13px;line-height:1.75}
-body .editorial-body>.mono,body .read-more{font-size:11px}
+body .editorial-body>.mono,body .read-more{font-size:12px}
 body .home-sidebar p{font-size:13px;line-height:1.75}
 body .home-sidebar .button,body .home-sidebar .text-link{font-size:12px;min-height:44px}
 body .season-row b{font-size:14px}
-body .season-row small,body .season-status{font-size:11px}
+body .season-row small,body .season-status{font-size:12px}
 body .footer-inner{gap:clamp(28px,3vw,90px)}
 body .footer-brand p{max-width:440px}
 body .footer-inner>div:not(:first-child)>a,body .footer-theme{font-size:12px;line-height:1.6}

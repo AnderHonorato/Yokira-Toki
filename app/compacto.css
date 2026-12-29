@@ -15,15 +15,15 @@ html body .detail-intro{gap:12px}
 /* Jogos: cartões baixos */
 html body .sc-games-grid{gap:10px}html body .sc-game-card{grid-template-columns:78px 1fr;min-height:0}html body .sc-game-card>div:last-child{padding:13px 15px}html body .sc-game-card h2{font-size:17px;margin:0 0 5px}html body .sc-game-card p{font-size:13px;line-height:1.45;margin:0}html body .sc-game-card .sc-game-cta{display:none}html body .sc-game-symbol{min-height:0}html body .sc-game-symbol>span{display:none}
 /* Comunidade, agenda e ranking: compactos e legíveis */
-html body .sc-stat-grid{gap:8px}html body .sc-stat-grid>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;padding:12px}html body .sc-stat-grid>div svg{margin:0}html body .sc-stat-grid strong{font-size:19px;margin:0}html body .sc-stat-grid span{grid-column:1/-1;font-size:11.5px;margin:0}
-html body .sc-agenda-items{gap:8px}html body .sc-agenda-item{min-height:0;padding:9px}html body .sc-agenda-item img{width:42px;height:58px}html body .sc-agenda-item h3{font-size:14px;margin:3px 0}html body .sc-agenda-item :is(p,small){font-size:11.5px;margin:0}
+html body .sc-stat-grid{gap:8px}html body .sc-stat-grid>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;padding:12px}html body .sc-stat-grid>div svg{margin:0}html body .sc-stat-grid strong{font-size:19px;margin:0}html body .sc-stat-grid span{grid-column:1/-1;font-size:12px;margin:0}
+html body .sc-agenda-items{gap:8px}html body .sc-agenda-item{min-height:0;padding:9px}html body .sc-agenda-item img{width:42px;height:58px}html body .sc-agenda-item h3{font-size:14px;margin:3px 0}html body .sc-agenda-item :is(p,small){font-size:12px;margin:0}
 html body .sc-toolbar{min-height:0}html body .sc-toolbar select{font-size:16px;height:42px}
-html body .sc-rank-row :is(small,.sc-tag,.sc-tags span,.sc-rank-meta){font-size:11px}
+html body .sc-rank-row :is(small,.sc-tag,.sc-tags span,.sc-rank-meta){font-size:12px}
 /* Listas: situações numa linha só */
 html body .colecao-cabecalho{display:none}html body .colecao{grid-template-columns:minmax(0,1fr)}html body .colecao-filtros{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}html body .colecao-filtros button{flex:none}
 /* Salas */
 html body .salas-formularios{gap:14px}html body .salas-formularios form{padding:15px;width:100%;min-width:0}html body .salas-formularios{grid-template-columns:minmax(0,1fr)}
 /* Perfil: só as abas; o resto já está em Mais */
-html body .perfil-pagina,html body .perfil-secao{min-width:0;max-width:100%}html body .hall-conquistas{grid-template-columns:minmax(0,1fr)}html body .perfil-barra{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}html body .perfil-barra .perfil-atalho{display:none}html body .perfil-barra>i{display:none}html body .perfil-barra button span{font-size:11.5px}
+html body .perfil-pagina,html body .perfil-secao{min-width:0;max-width:100%}html body .hall-conquistas{grid-template-columns:minmax(0,1fr)}html body .perfil-barra{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}html body .perfil-barra .perfil-atalho{display:none}html body .perfil-barra>i{display:none}html body .perfil-barra button span{font-size:12px}
 html body .button{border-radius:12px}
 }

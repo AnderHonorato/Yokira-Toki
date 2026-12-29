@@ -19,8 +19,10 @@ export function Festa({ claro, video }: { claro: boolean; video: boolean }) {
  useEffect(() => {
   if (!festa || video || calma || !quadro.current || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const c = (festa === 'natal' ? nevar : soltarFogos)(quadro.current, claro); cena.current = c;
-  const pedir = (e: Event) => { const p = (e as CustomEvent<{ x?: number; y?: number; n?: number }>).detail || {}; c.soltar(p.x, p.y, p.n); };
-  addEventListener(PEDIDO, pedir); return () => { removeEventListener(PEDIDO, pedir); c.parar(); cena.current = null; };
+  // Os fogos do dia a dia estouram atrás da página; os que a pessoa solta vêm para a frente por alguns segundos.
+  let volta: ReturnType<typeof setTimeout>; const caixa = quadro.current.parentElement!, frente = () => { caixa.dataset.frente = 'true'; clearTimeout(volta); volta = setTimeout(() => { delete caixa.dataset.frente; }, 6500); };
+  const pedir = (e: Event) => { frente(); const p = (e as CustomEvent<{ x?: number; y?: number; n?: number }>).detail || {}; c.soltar(p.x, p.y, p.n); };
+  addEventListener(PEDIDO, pedir); return () => { clearTimeout(volta); removeEventListener(PEDIDO, pedir); c.parar(); cena.current = null; };
  }, [festa, video, calma, claro]);
  if (!festa) return null;
  return <div className="festa" data-tipo={festa} data-video={video} aria-hidden="true"><canvas ref={quadro}/></div>;

@@ -10,6 +10,31 @@ if (typeof window !== 'undefined') {
  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); guardado = e as Convite; ouvintes.forEach(f => f()); });
  window.addEventListener('appinstalled', () => { guardado = null; ouvintes.forEach(f => f()); });
 }
+const VISITAS = 'yokira-visitas', DISPENSOU = 'yokira-convite-app';
+/** Da segunda visita em diante, um convite pequeno. Dispensou ou instalou, não volta. */
+export function ConviteApp() {
+ const [mostrar, setMostrar] = useState(false), [ajuda, setAjuda] = useState(false), [ios, setIos] = useState(false);
+ useEffect(() => {
+  let vezes = 0, livre = false;
+  try {
+   vezes = Number(localStorage.getItem(VISITAS)) || 0;
+   if (!sessionStorage.getItem(VISITAS)) { sessionStorage.setItem(VISITAS, '1'); localStorage.setItem(VISITAS, String(++vezes)); }
+   livre = !localStorage.getItem(DISPENSOU) && !!localStorage.getItem('yokira-permissoes');
+  } catch { return; }
+  const n = navigator as { standalone?: boolean }, maca = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (vezes < 2 || !livre || matchMedia('(display-mode: standalone)').matches || n.standalone) return;
+  const ver = () => { if (guardado || maca) { setIos(maca); setMostrar(true); } }, t = setTimeout(() => { ver(); ouvintes.add(ver); }, 6000);
+  return () => { clearTimeout(t); ouvintes.delete(ver); };
+ }, []);
+ if (!mostrar) return null;
+ const fechar = () => { try { localStorage.setItem(DISPENSOU, '1'); } catch { /* Volta na próxima visita. */ } setMostrar(false); };
+ async function instalar() {
+  if (!guardado) { setAjuda(true); return; }
+  const c = guardado; guardado = null; await c.prompt(); if ((await c.userChoice).outcome === 'accepted') avisarPortal('Yōkira instalado! Procure o ícone na tela inicial.'); fechar();
+ }
+ return <aside className="convite-app" aria-label="Instalar o Yōkira"><span className="convite-app-tela" aria-hidden="true"><img src="/marca/tela-celular.webp" alt="" loading="lazy" width={78} height={139}/></span><div><b>{ajuda ? 'No Safari, toque em Compartilhar' : 'Leve o Yōkira com você'}</b><small>{ajuda ? 'Depois escolha “Adicionar à Tela de Início”.' : 'Abre em tela cheia, direto da tela inicial.'}</small>
+  {!(ajuda && ios) && <button type="button" className="button button-primary" onClick={() => void instalar()}><Download size={17}/>Instalar app</button>}</div><button type="button" className="convite-app-fechar" aria-label="Agora não" onClick={fechar}><X size={19}/></button></aside>;
+}
 export default function InstalarApp({ className, tabIndex }: { className?: string; tabIndex?: number }) {
  const [, atualizar] = useState(0), [ajuda, setAjuda] = useState(false), [modo, setModo] = useState<'instalado' | 'ios' | 'outro'>('instalado'), janela = useRef<HTMLDialogElement>(null);
  useEffect(() => {

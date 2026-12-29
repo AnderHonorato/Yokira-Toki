@@ -1,5 +1,5 @@
 .reagidas{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.reagidas button{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 9px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:99px;background:color-mix(in srgb,var(--bg) 42%,transparent);color:inherit;font:600 11.5px var(--sans);transition:scale .3s cubic-bezier(.2,1.8,.4,1),background .2s}
+.reagidas button{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 9px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:99px;background:color-mix(in srgb,var(--bg) 42%,transparent);color:inherit;font:600 12px var(--sans);transition:scale .3s cubic-bezier(.2,1.8,.4,1),background .2s}
 .reagidas button i{font-style:normal;font-size:14px;line-height:1}.reagidas button:hover{scale:1.08}.reagidas button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 30%,var(--bg));color:var(--text)}
 .reagir{display:flex;gap:2px;min-width:0}.reagir button{display:grid;place-items:center;flex:1;min-width:0;height:40px;border-radius:12px;font-size:21px;line-height:1;transition:scale .3s cubic-bezier(.2,1.9,.4,1),background .2s}
 .reagir button:is(:hover,:focus-visible){scale:1.24 }.reagir button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 26%,transparent)}
