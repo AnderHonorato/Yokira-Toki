@@ -1,7 +1,9 @@
 import { efeitoSom } from './som';
 
 /** O cérebro de Kiri: por onde anda, o que faz e quando fala. A tela só desenha o que sai daqui. */
-export type Acao = 'parado' | 'andar' | 'correr' | 'sentado' | 'dormir' | 'feliz' | 'falar' | 'comer' | 'pego';
+export type Acao = 'parado' | 'andar' | 'correr' | 'sentado' | 'dormir' | 'feliz' | 'falar' | 'comer' | 'pego' | 'carinho' | 'barriga' | 'susto' | 'tonto' | 'agitado' | 'sacode' | 'lamber';
+/** Enfeites que saltam dele: corações, chamas e poeira. */
+export type Efeito = 'amor' | 'chama' | 'poeira';
 export type Balao = { texto: string; menu: boolean } | null;
 export type Dica = { id: string; alvo: string; texto: string };
 export const DICAS: Dica[] = [
@@ -44,7 +46,8 @@ const tapa = (x: number, y: number, t: number) => [.3, .52, .74].some(fx => [.45
 export class Mascote {
  private x = 0; private y = 0; private acao: Acao = 'parado'; private relogio: ReturnType<typeof setTimeout> | undefined; private passo = 0; private solto = true; private quieto = Date.now();
  private ditas = lerDitas(); private faladas = new Set<string>(); private ultima = 0; private fora: (() => void)[] = []; private pairando: ReturnType<typeof setTimeout> | undefined; private rolou = 0;
- constructor(private raiz: HTMLElement, private dizer: (b: Balao) => void, private calma: () => boolean) {
+ private toques: number[] = []; private ultimaGraca = ''; private rastro: { x: number; y: number; em: number } | null = null; private vx = 0; private vy = 0; private viradas: number[] = []; private pontas = [{ em: 0, lado: 0 }, { em: 0, lado: 0 }]; private tontura = 0; private folga: ReturnType<typeof setTimeout> | undefined;
+ constructor(private raiz: HTMLElement, private dizer: (b: Balao) => void, private calma: () => boolean, private enfeitar: (e: Efeito) => void) {
   this.x = Math.max(8, innerWidth * .3); this.y = this.chao(); this.por(this.x, this.y, 0); this.entrar();
   const ouvir = <K extends keyof WindowEventMap>(t: K, f: (e: WindowEventMap[K]) => void, o: AddEventListenerOptions = { passive: true }) => { addEventListener(t, f, o); this.fora.push(() => removeEventListener(t, f, o)); };
   ouvir('scroll', () => { const s = scrollY; if (Math.abs(s - this.rolou) > 50) { this.rolou = s; if (this.solto && this.y < this.chao() - 4) this.descer(); } });
@@ -52,7 +55,9 @@ export class Mascote {
   ouvir('pointerover', e => this.pairar(e)); ouvir('pointerdown', () => { this.quieto = Date.now(); if (this.acao === 'dormir') this.depois(300); });
   const vista = () => { clearTimeout(this.relogio); if (!document.hidden) this.depois(1500); }; document.addEventListener('visibilitychange', vista); this.fora.push(() => document.removeEventListener('visibilitychange', vista));
  }
- desligar() { this.passo++; clearTimeout(this.relogio); clearTimeout(this.pairando); this.fora.forEach(f => f()); }
+ desligar() { this.passo++; clearTimeout(this.relogio); clearTimeout(this.pairando); clearTimeout(this.folga); this.fora.forEach(f => f()); }
+ /** Até onde ele pode parar à direita, no chão: nunca atrás do botão do chat. */
+ private direita() { const c = document.querySelector('.chat-abrir')?.getBoundingClientRect(), y = this.chao(); return c?.width && c.bottom > y && c.top < y + this.t && c.left > innerWidth / 2 ? c.left - this.t - 2 : innerWidth - this.t - 6; }
  private get t() { return this.raiz.offsetWidth || 84; }
  private get corpo() { return this.raiz.firstElementChild as HTMLElement; }
  /** Em cima da barra no celular, no pé da janela no computador. Os pés ficam 7% acima do fim do desenho. */
@@ -94,8 +99,8 @@ export class Mascote {
   // Está na frente de um botão: sai antes de qualquer outra coisa.
   const n = tapa(this.x, this.y, this.t) ? 0 : Math.random();
   if (n < .62) { const [x, y] = this.canto(); if (!await this.ir(x, y, p, n < .16)) return; this.agir(Math.random() < .5 ? 'parado' : 'sentado'); }
-  else if (n < .72) { this.agir('feliz'); if (!await this.espera(1400, p)) return; this.agir('parado'); }
-  else this.agir(n < .86 ? 'sentado' : 'parado');
+  else if (n < .9) { const g = sorte([['lamber', 3000], ['barriga', 2800], ['feliz', 1400], ['sacode', 900]] as const); this.agir(g[0]); if (!await this.espera(g[1], p)) return; this.agir('sentado'); }
+  else this.agir(n < .95 ? 'sentado' : 'parado');
   this.depois(tapa(this.x, this.y, this.t) ? 1800 : 4500 + Math.random() * 6000);
  }
  private aVista(alvo: string) { return [...document.querySelectorAll<HTMLElement>(alvo)].find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top > 40 && r.bottom < innerHeight + 2 && r.left >= 0 && r.right <= innerWidth + 2 && e.checkVisibility?.({ opacityProperty: true }) !== false; }); }
@@ -113,10 +118,28 @@ export class Mascote {
   const alvo = e.target as Element, d = DICAS.find(q => !this.faladas.has(q.id) && alvo.closest?.(q.alvo)); if (!d) return;
   this.pairando = setTimeout(() => { const el = alvo.closest<HTMLElement>(d.alvo); if (el?.isConnected && el.matches(':hover') && this.solto) void this.contar(d, el, this.parar()); }, 650);
  }
- /** Um toque é carinho, e abre as brincadeiras. */
+ /** Movimento por cima do desenho: esticar, girar, dar cambalhota. */
+ private mexer(quadros: Keyframe[], ms: number, curva = 'ease-out') { if (!this.calma()) this.corpo.querySelector('.mascote-desenho')?.animate(quadros, { duration: ms, easing: curva }); }
+ private amassar(f = 1) { this.mexer([{ scale: '1 1' }, { scale: `${1 + .22 * f} ${1 - .26 * f}`, offset: .28 }, { scale: `${1 - .1 * f} ${1 + .12 * f}`, offset: .62 }, { scale: '1 1' }], 340); }
+ private async rodopio(p: number) { this.agir('andar'); for (let i = 0; i < 8; i++) { this.raiz.dataset.lado = i % 2 ? '1' : '-1'; if (!await this.espera(125, p)) return false; } return true; }
+ private cambalhota() { const d = this.raiz.dataset.lado === '-1' ? -1 : 1; this.mexer([{ translate: '0 0', rotate: '0deg', scale: '1.12 .84' }, { translate: '0 -20%', rotate: `${-60 * d}deg`, scale: '.95 1.08', offset: .2 }, { translate: '0 -78%', rotate: `${-190 * d}deg`, offset: .52 }, { translate: '0 -12%', rotate: `${-345 * d}deg`, offset: .86 }, { translate: '0 0', rotate: `${-360 * d}deg`, scale: '1.16 .8', offset: .94 }, { translate: '0 0', rotate: `${-360 * d}deg`, scale: '1 1' }], 880, 'linear'); }
+ /** Cada toque tem uma graça diferente; dormindo ele se assusta, e cutucado demais pega fogo e foge. */
  async carinho() {
-  this.quieto = Date.now(); const p = this.parar(); this.solto = true; this.agir('feliz'); efeitoSom('toque'); this.dizer({ texto: sorte(FRASES), menu: true });
-  if (!await this.espera(1900, p)) return; this.agir('sentado'); if (!await this.espera(7000, p)) return; this.dizer(null); this.depois(1500);
+  const agora = Date.now(), dormia = this.acao === 'dormir'; this.quieto = agora; this.toques = [...this.toques.filter(t => agora - t < 2600), agora];
+  const p = this.parar(); this.solto = true; this.dizer(null); efeitoSom('toque');
+  if (this.toques.length > 4) {
+   this.toques = []; this.agir('susto'); this.enfeitar('chama'); this.mexer([{ scale: '1' }, { scale: '1.24', offset: .3 }, { scale: '1.1', offset: .7 }, { scale: '1' }], 620); if (!await this.espera(760, p)) return;
+   const t = this.t, longe = this.x > innerWidth / 2 ? 10 : this.direita(); if (!await this.ir(longe, this.chao(), p, true)) return; this.raiz.dataset.lado = longe > innerWidth / 2 ? '-1' : '1'; this.agir('sacode'); if (!await this.espera(1000, p)) return; this.agir('sentado'); this.depois(3500); return;
+  }
+  this.amassar(dormia ? 1.3 : .8);
+  if (dormia) { this.agir('susto'); if (!await this.espera(820, p)) return; this.agir('sacode'); if (!await this.espera(900, p)) return; }
+  else {
+   const g = sorte(['carinho', 'barriga', 'cambalhota', 'rodopio', 'lamber', 'carinho'].filter(x => x !== this.ultimaGraca)); this.ultimaGraca = g; this.enfeitar('amor');
+   if (g === 'cambalhota') { this.agir('feliz'); this.cambalhota(); if (!await this.espera(880, p)) return; this.enfeitar('poeira'); if (!await this.espera(700, p)) return; }
+   else if (g === 'rodopio') { if (!await this.rodopio(p)) return; this.agir('feliz'); if (!await this.espera(950, p)) return; }
+   else { this.agir(g as Acao); if (!await this.espera(g === 'barriga' ? 2300 : 1700, p)) return; }
+  }
+  this.agir('sentado'); this.dizer({ texto: Math.random() < .35 ? sorte(FRASES) : '', menu: true }); if (!await this.espera(6000, p)) return; this.dizer(null); this.depois(1500);
  }
  async petisco() {
   const p = this.parar(); this.dizer(null); this.agir('comer'); this.raiz.dataset.item = 'dango'; const ok = await this.espera(2900, p); delete this.raiz.dataset.item; if (!ok) return;
@@ -138,11 +161,35 @@ export class Mascote {
   const p = this.parar(); this.dizer(null); const vivas = DICAS.flatMap(d => { const e = this.aVista(d.alvo); return e ? [[d, e] as const] : []; }), nova = vivas.find(([d]) => !this.faladas.has(d.id)) || (this.faladas.clear(), vivas[0]);
   if (nova) void this.contar(nova[0], nova[1], p); else { this.dizer({ texto: 'Por aqui você já sabe tudo!', menu: false }); void this.espera(2600, p).then(ok => { if (ok) { this.dizer(null); this.depois(1500); } }); }
  }
- pegar() { this.parar(); this.solto = false; this.dizer(null); this.agir('pego'); }
- levar(x: number, y: number) { const t = this.t; this.por(Math.max(0, Math.min(innerWidth - t, x - t / 2)), Math.max(0, Math.min(this.chao(), y - t * .3)), 0); }
+ pegar() { this.parar(); this.solto = false; this.dizer(null); this.agir('pego'); this.rastro = null; this.vx = this.vy = 0; this.viradas = [];  this.tontura = 0; this.amassar(.6); efeitoSom('toque'); }
+ private inclinar(g: number, e = 1) { this.raiz.style.setProperty('--inclina', `${g.toFixed(1)}deg`); this.raiz.style.setProperty('--estica', e.toFixed(3)); }
+ /** Pendurado, ele balança para trás do movimento. Vai e volta rápido é chacoalhão: as patas voam e ele fica tonto. */
+ levar(x: number, y: number, caminho: { clientX: number; clientY: number }[] = []) {
+  const t = this.t, agora = performance.now(), r = this.rastro;
+  if (!r) this.pontas = [{ em: x, lado: 0 }, { em: y, lado: 0 }];
+  if (r) {
+   const dt = Math.max(8, agora - r.em), k = Math.min(1, dt / 60); this.vx += ((x - r.x) / dt - this.vx) * k; this.vy += ((y - r.y) / dt - this.vy) * k;
+   // Conta idas e voltas pelo caminho andado, não pela velocidade: funciona igual no dedo e no mouse, em aparelho rápido ou lento.
+   for (const c of [...caminho, { clientX: x, clientY: y }]) for (const [eixo, onde] of [[0, c.clientX], [1, c.clientY]] as const) { const e = this.pontas[eixo], d = onde - e.em; if (!e.lado || Math.sign(d) === e.lado) { if (!e.lado && Math.abs(d) < 22) continue; e.lado = Math.sign(d) || e.lado; e.em = onde; } else if (Math.abs(d) > 22) { e.lado = -e.lado; e.em = onde; this.viradas.push(agora); } }
+   this.viradas = this.viradas.filter(v => agora - v < 1100);
+   if (this.viradas.length >= 4) { if (this.acao !== 'agitado') { this.agir('agitado'); this.enfeitar('chama'); efeitoSom('toque'); } this.tontura = Math.min(100, Math.max(24, this.tontura + 3)); }
+  }
+  this.rastro = { x, y, em: agora }; const lado = this.raiz.dataset.lado; this.por(Math.max(0, Math.min(innerWidth - t, x - t / 2)), Math.max(0, Math.min(this.chao(), y - t * .3)), 0); if (lado) this.raiz.dataset.lado = lado;
+  if (!this.calma()) this.inclinar(Math.max(-46, Math.min(46, this.vx * 26)), 1 + Math.min(.14, Math.abs(this.vy) * .06));
+  clearTimeout(this.folga); this.folga = setTimeout(() => { this.vx = this.vy = 0; this.inclinar(0); if (this.acao === 'agitado' && !this.solto) this.agir(this.tontura > 20 ? 'agitado' : 'pego'); }, 130);
+ }
  async soltar() {
-  this.solto = true; this.quieto = Date.now(); const p = this.parar(), y = this.chao(), ms = 160 + Math.sqrt(Math.max(0, y - this.y)) * 18; this.por(this.x, y, ms, 'cubic-bezier(.5,0,.9,.6)');
-  if (!await this.espera(ms, p)) return; this.agir('feliz'); if (!await this.espera(1000, p)) return; this.agir('sentado'); this.depois(3000);
+  clearTimeout(this.folga); this.inclinar(0); this.solto = true; this.quieto = Date.now(); const tonto = this.tontura > 8, vx = this.vx, p = this.parar(), y = this.chao(), queda = Math.max(0, y - this.y), ms = 170 + Math.sqrt(queda) * 18, t = this.t;
+  // Solto em movimento, cai para onde ia.
+  const x = Math.max(6, Math.min(this.direita(), this.x + Math.max(-260, Math.min(260, vx * 190)))), lado = this.raiz.dataset.lado; this.por(x, y, ms, 'cubic-bezier(.5,0,.9,.6)'); if (lado && Math.abs(x - this.x) < 4) this.raiz.dataset.lado = lado;
+  if (queda > 60 && Math.abs(vx) > 1 && !tonto) this.mexer([{ rotate: '0deg' }, { rotate: `${360 * Math.sign(vx)}deg` }], ms, 'linear');
+  if (!await this.espera(ms, p)) return; this.amassar(Math.min(1.3, .5 + queda / 320)); if (queda > 60) { this.enfeitar('poeira'); efeitoSom('toque'); }
+  if (tonto) {
+   this.agir('tonto'); if (!await this.espera(1500, p)) return;
+   for (const d of [1, -1, 1]) { const alvo = Math.max(6, Math.min(this.direita(), this.x + d * 34)); this.por(alvo, y, 520, 'ease-in-out'); if (!await this.espera(560, p)) return; }
+   if (!await this.espera(500, p)) return; this.agir('sacode'); if (!await this.espera(1100, p)) return; this.enfeitar('chama'); this.agir('susto'); if (!await this.espera(700, p)) return;
+  } else { this.agir(queda > 260 ? 'susto' : 'feliz'); if (!await this.espera(queda > 260 ? 760 : 1000, p)) return; if (queda > 260) { this.agir('sacode'); if (!await this.espera(900, p)) return; } }
+  this.agir('sentado'); this.depois(3000);
  }
  /** Trocou de página: olha em volta e, se houver algo que a pessoa ainda não conhece, vai mostrar. */
  pagina() { if (!this.solto) return; this.dizer(null); void this.descer(); this.ultima = Math.min(this.ultima, Date.now() - 24_000); }

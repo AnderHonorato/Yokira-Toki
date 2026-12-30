@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { bordaSql,comBorda } from './borda';
 import type { SalaResumo, SalaDetalhe, MembroSala, MensagemSala } from '../salas';
 import { loteAtomico,type Db,type Usuario } from './permissoes';
 import { ErroApi, identificador } from './validacao';
@@ -30,7 +31,7 @@ export async function obterSala(db:Db,usuario:Usuario,valor:unknown,origem?:stri
  // Uma gravação a cada 45 segundos basta para segurar a vaga.
  if(eu.visto<agora-45000)await loteAtomico(db,[sql`update sala_membros set visto_em=${agora} where sala_id=${id} and usuario_id=${usuario.id} and ativo=1`]);
  const [membros,mensagens,conteudo]=await Promise.all([
-  db.all<MembroSala>(sql`select m.usuario_id usuarioId,case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end nome,(m.usuario_id=s.dono_id) dono from sala_membros m join usuarios u on u.id=m.usuario_id
+  db.all<MembroSala&{borda?:string}>(sql`select m.usuario_id usuarioId,case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end nome,(m.usuario_id=s.dono_id) dono,coalesce((select avatar from perfis_sociais where usuario_id=u.id),'') avatar,${bordaSql(sql`u.id`)} borda from sala_membros m join usuarios u on u.id=m.usuario_id
    join salas s on s.id=m.sala_id where s.id=${id} and ${naSala()} and u.suspenso=0 and ${acesso(usuario.id)} order by m.entrou_em,m.usuario_id limit 12`),
   db.all<MensagemSala>(sql`select msg.id,msg.autor_id autorId,case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end nome,msg.corpo,msg.criado_em criadoEm from sala_mensagens msg join usuarios u on u.id=msg.autor_id
    join salas s on s.id=msg.sala_id where s.id=${id} and msg.oculto=0 and u.suspenso=0 and ${acesso(usuario.id)}
@@ -42,7 +43,7 @@ export async function obterSala(db:Db,usuario:Usuario,valor:unknown,origem?:stri
  // Revalida após as consultas paralelas: expulsão, bloqueio e encerramento cancelam todo o DTO.
  const [ainda]=await db.all(sql`select 1 from salas s where s.id=${id} and ${acesso(usuario.id)}`);
  if((!leve&&!episodio)||!ainda)throw new ErroApi('Sala ou episódio indisponível.',404);
- return {...resumo(s),...(s.dono_id===usuario.id?{convite:s.convite}:{}),membros:membros.map(m=>({...m,dono:!!m.dono})),mensagens:mensagens.reverse(),
+ return {...resumo(s),...(s.dono_id===usuario.id?{convite:s.convite}:{}),membros:membros.map(m=>({...comBorda(m),dono:!!m.dono})),mensagens:mensagens.reverse(),
   estado:{pausado:!!s.pausado,posicao:s.posicao,revisao:s.revisao,atualizadoEm:s.atualizado_em,servidorEm:Date.now()},
   ...(episodio?{episodio:{titulo:episodio.titulo,poster:episodio.poster,fontes:episodio.fontes||[]}}:{})};
 }

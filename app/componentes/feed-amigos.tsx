@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import { haQuanto, type FeedItem } from '@/lib/comunidade';
 import { conquistas } from '@/lib/conquistas';
-import CartaoPerfil, { AvatarComunidade } from './cartao-perfil';
+import CartaoPerfil, { Retrato } from './cartao-perfil';
 import { EmblemaConquista } from './emblema-conquista';
 import type { Titulo } from './catalogo';
 import './feed-amigos.css';
@@ -20,6 +20,6 @@ export default function FeedAmigos({ usuarioId, catalogo, navegar }: { usuarioId
  });
  if (!itens.length) return null;
  return <section className="feed-amigos" aria-label="Novidades dos amigos"><h2>Seus amigos</h2><div>{itens.map(({ f, texto, alvo, poster, abrir }, i) => <article key={f.tipo + f.alvo + f.autor.id} style={{ '--i': Math.min(i, 10) } as CSSProperties}>
-  <CartaoPerfil pessoa={{ ...f.autor, relacao: 'amigo' }} usuarioId={usuarioId} navegar={navegar}><AvatarComunidade nome={f.autor.nome} avatar={f.autor.avatar} pequeno/></CartaoPerfil>
+  <CartaoPerfil pessoa={{ ...f.autor, relacao: 'amigo' }} usuarioId={usuarioId} navegar={navegar}><Retrato pessoa={f.autor}/></CartaoPerfil>
   <button type="button" onClick={abrir}><span><b>{f.autor.nome}</b> {texto}<strong>{alvo}</strong><small>{haQuanto(f.em)}</small></span>{poster ? <img src={poster} alt="" loading="lazy"/> : f.tipo === 'emblema' && <EmblemaConquista badgeId={f.alvo} tamanho={56}/>}</button></article>)}</div></section>;
 }

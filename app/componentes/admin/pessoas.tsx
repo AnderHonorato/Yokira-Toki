@@ -8,7 +8,7 @@ import { confirmar } from '@/lib/confirmar';
 import { mensagemErro } from '@/lib/favoritos';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import type { Mensagem } from '@/lib/servidor/conversas';
-import { AvatarComunidade } from '../cartao-perfil';
+import { Retrato } from '../cartao-perfil';
 import { EmblemaNivel } from '../emblema-nivel';
 import type { PropsAdmin } from './tipos';
 import { AREAS, type AreaEquipe } from '@/lib/areas-equipe';
@@ -120,7 +120,7 @@ export default function Pessoas({ usuario, administrador, notificar, navegar, ab
     : trocando && !lista.itens.length ? <div className="ps-lista" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <i key={i} className="ps-fantasma"/>)}</div>
     : !lista.itens.length ? <div className="ps-vazio"><UserRoundSearch size={34} aria-hidden="true"/><p>Ninguém por aqui.</p></div>
     : <ul className="ps-lista" data-trocando={trocando}>{lista.itens.map((p, i) => <li key={p.id} style={{ '--i': i % 40 } as CSSProperties}><button type="button" className="ps-cartao" aria-current={aberta === p.id || undefined} onClick={() => mostrar(p.id)}>
-     <AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><span className="ps-quem"><b>{p.nome}</b><small>Nível {p.nivel} · visita {visita(p.visita)}</small></span>
+     <Retrato pessoa={p} animado={false}/><span className="ps-quem"><b>{p.nome}</b><small>Nível {p.nivel} · visita {visita(p.visita)}</small></span>
      <span className="ps-marcas">{p.papel !== 'membro' && <em data-tom="equipe">{PAPEIS[p.papel]}</em>}{p.suspenso && <em data-tom="ruim">Suspensa</em>}{p.avisouApoio && <em data-tom="alerta">Diz que pagou</em>}{p.advertencias > 0 && <em data-tom="alerta" title="Advertências"><MessageSquareWarning size={12} aria-hidden="true"/>{p.advertencias}<span className="sr-only"> advertências</span></em>}</span></button></li>)}</ul>}
    {lista.mais && !trocando && <button type="button" className="button button-subtle ps-mais" onClick={() => void verMais()}>Ver mais</button>}
   </section>
@@ -168,7 +168,7 @@ function FichaPessoa({ id, usuario, administrador, notificar, navegar, abrir, ao
  return <section className="ps-ficha" aria-label={`Ficha de ${p.nome}`}>
   {topo}
   <header className="ps-cabeca" data-suspensa={p.suspenso}>
-   <AvatarComunidade nome={p.nome} avatar={p.avatar}/>
+   <Retrato pessoa={p} tamanho={58}/>
    <div><h2>{p.nome}</h2><p>{p.handle && `@${p.handle} · `}{PAPEIS[p.papel] || p.papel}{p.id === usuario.id && ' · você'}</p><p>Desde {dia(p.criadoEm)} · visita {visita(p.visita)}</p></div>
    <EmblemaNivel nivel={p.nivel} tamanho={64}/>
   </header>

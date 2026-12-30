@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Db, Usuario } from './permissoes';
 import { ErroApi, identificador } from './validacao';
+import { lerBorda } from './borda';
 import { ativoSocial, colunasPessoa, pessoa, relacaoSql, semBloqueio } from './social-base';
 import { obterAcervo } from './catalogo-administrativo';
 import { listarDestaquesConquistas, obterFrasePerfil } from './conquistas';
@@ -50,7 +51,7 @@ export async function obterCartaoPerfil(db: Db, valor: unknown, usuario: Usuario
  if (!linha) throw new ErroApi('Perfil não encontrado ou indisponível.', 404);
  const conquistas = linha.acessivel && (linha.mostrar || linha.id === id) ? await listarDestaquesConquistas(db, alvoId) : [];
  const frase = linha.acessivel && (linha.mostrar || linha.id === id) ? await obterFrasePerfil(db, alvoId) : '';
- const visual=linha.acessivel?await visualEquipado(db,alvoId,linha.visual):{...visualPerfilPadrao};
+ const visual=linha.acessivel?await visualEquipado(db,alvoId,linha.visual):{...visualPerfilPadrao,moldura:lerBorda((linha as {borda?:unknown}).borda).moldura||'essencial'};
  const plano = linha.acessivel ? await planoDe(db, alvoId) : null;
  return { perfil: { ...pessoa(linha), visual, avatar: linha.avatar, banner:visual.capa==='pessoal'?linha.banner:'', acessivel: !!linha.acessivel,
   conquistas, frase: fraseVisivel(frase, plano === 'yokira'), plano, atividade: linha.acessivel ? await obterAtividadePerfil(db, alvoId, id) : null } };

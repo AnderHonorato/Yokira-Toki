@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Autor, Dados, Escrita, Leitura } from './comunidade-base';
+import { bordaSql, comBorda } from './borda';
 import { lerRegras, limiteChat } from './chat-regras';
 import { acertarXp } from './moderacao';
 import { autorPermitido, equipeAtiva, exigirModeracao, loteAtomico, type Db, type Usuario } from './permissoes';
@@ -36,13 +37,13 @@ function selecionar(lugar: Lugar, onde: SQL, ordem: SQL, limite: number, curto: 
  const f = FONTES[lugar];
  return sql`select ${lugar} lugar,m.id,m.criado_em criadoEm,${curto ? sql`substr(m.corpo,1,240)` : corpo} corpo,${oculta(lugar)} oculto,${f.grupo} grupo,${f.extra} extra,
   (select json_group_array(d.motivo) from denuncias d where d.resolvida=0 and d.alvo_tipo=${lugar} and d.alvo_id=m.id) denuncias,
-  json_object('id',u.id,'nome',${seguro(sql`u.nome`)},'handle',coalesce(p.handle,''),'avatar',coalesce(p.avatar,''),'nivel',cast(max(0,u.xp)/100 as integer)+1,'papel',u.papel,'suspenso',u.suspenso=1) autor
+  json_object('id',u.id,'nome',${seguro(sql`u.nome`)},'handle',coalesce(p.handle,''),'avatar',coalesce(p.avatar,''),'nivel',cast(max(0,u.xp)/100 as integer)+1,'papel',u.papel,'suspenso',u.suspenso=1,'borda',${bordaSql(sql`u.id`)}) autor
   from ${f.tabela} m join usuarios u on u.id=m.autor_id left join perfis_sociais p on p.usuario_id=u.id ${f.junta}
   where ${onde} order by ${ordem} limit ${limite}`;
 }
 function montar({ extra, ...l }: Bruta): Mensagem {
  const limpo = Object.fromEntries(Object.entries(JSON.parse(extra) as Record<string, unknown>).filter(([, v]) => v !== null && v !== 0));
- const autor = JSON.parse(l.autor) as AutorEquipe & { suspenso: unknown };
+ const autor = comBorda(JSON.parse(l.autor) as AutorEquipe & { suspenso: unknown; borda?: unknown });
  return { ...l, ...limpo, oculto: !!l.oculto, denuncias: JSON.parse(l.denuncias) as string[], autor: { ...autor, suspenso: !!autor.suspenso } };
 }
 const RECENTE = sql`m.criado_em desc,m.id desc`, ANTIGA = sql`m.criado_em,m.id`;

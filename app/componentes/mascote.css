@@ -9,9 +9,20 @@
 .mascote[data-acao=correr] i{--y:2;animation:kiri-8 .42s steps(8) infinite}.mascote[data-acao=sentado] i{--y:3;animation-duration:2.1s}
 .mascote[data-acao=dormir] i{--y:4;animation:kiri-8 2.6s steps(8) infinite}.mascote[data-acao=feliz] i{--y:5;animation-duration:.95s}
 .mascote[data-acao=falar] i{--y:6;animation-duration:1.4s}.mascote[data-acao=comer] i{--y:7;animation:kiri-8 .8s steps(8) infinite}.mascote[data-acao=pego] i{--y:8;animation:kiri-8 .7s steps(8) infinite}
-.mascote[data-acao=pego] .mascote-desenho::before{opacity:0}.mascote[data-acao=pego] .mascote-desenho{transform-origin:55% 20%;animation:kiri-balanca .9s ease-in-out infinite alternate}
-@keyframes kiri-12{to{background-position-x:109.0909%}}@keyframes kiri-8{to{background-position-x:72.7272%}}@keyframes kiri-balanca{from{rotate:-7deg}to{rotate:7deg}}@keyframes mascote-chega{from{opacity:0}}
-.mascote-toque{position:absolute;left:26%;top:34%;width:54%;height:59%;border-radius:45%;pointer-events:auto;cursor:grab;touch-action:none}.mascote[data-acao=pego] .mascote-toque{cursor:grabbing}.mascote-toque:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* Segunda folha: as reações ao toque e ao arrasto. */
+.mascote:is([data-acao=carinho],[data-acao=barriga],[data-acao=susto],[data-acao=tonto],[data-acao=agitado],[data-acao=sacode],[data-acao=lamber]) .mascote-desenho i{background-image:url(/mascote/gato2.webp);background-size:1200% 700%;background-position-y:calc(var(--y)*16.6667%)}
+.mascote[data-acao=carinho] i{--y:0;animation-duration:1.15s}.mascote[data-acao=barriga] i{--y:1;animation-duration:1.1s;translate:0 5%}.mascote[data-acao=susto] i{--y:2;animation:kiri-8 .72s steps(8) both}.mascote[data-acao=tonto] i{--y:3;animation-duration:1.25s}
+.mascote[data-acao=agitado] i{--y:4;animation:kiri-8 .3s steps(8) infinite}.mascote[data-acao=sacode] i{--y:5;animation:kiri-8 .3s steps(8) infinite}.mascote[data-acao=lamber] i{--y:6;animation-duration:1.2s}
+.mascote:is([data-acao=pego],[data-acao=agitado]) .mascote-desenho::before{opacity:0}.mascote-desenho{transform-origin:50% 92%;transition:rotate .5s cubic-bezier(.2,1.9,.4,1),scale .3s}
+.mascote:is([data-acao=pego],[data-acao=agitado]) .mascote-desenho{transform-origin:55% 22%;rotate:var(--inclina,0deg);scale:1 var(--estica,1);transition:rotate .16s ease-out,scale .14s}
+.mascote-solta svg{position:absolute;left:46%;top:44%;width:17px;opacity:0;transform-origin:50% 70%;animation:kiri-solta .72s var(--d) cubic-bezier(.1,.75,.35,1) both}.mascote-solta.chama svg{fill:#ff74ec;stroke:#8a2bff;stroke-width:2;filter:drop-shadow(0 0 5px #b13bff)}.mascote-solta.chama svg:nth-child(3n){fill:#8df4ff}
+.mascote-solta.poeira svg{left:44%;top:78%;width:20px;fill:#d9c8ffb8;animation-name:kiri-poeira}
+@keyframes kiri-solta{0%{opacity:0;transform:rotate(var(--g)) translateY(0) scale(.3)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--g)) translateY(calc(var(--l)*-1)) scale(1.15)}}
+@keyframes kiri-poeira{0%{opacity:.9;transform:rotate(var(--g)) translateY(0) scale(.4)}100%{opacity:0;transform:rotate(var(--g)) translateY(calc(var(--l)*-1)) scale(1.25)}}
+.mascote-tontura{display:none}.mascote:is([data-acao=tonto],[data-acao=agitado]) .mascote-tontura{display:block}.mascote-tontura svg{position:absolute;left:46%;top:17%;width:15px;fill:#ffe27a;stroke:#fff;stroke-width:1;filter:drop-shadow(0 0 4px #ffb84d);animation:kiri-orbita 1.5s linear infinite}.mascote-tontura svg:nth-child(2){fill:#ff9bf0;animation-delay:-.5s}.mascote-tontura svg:nth-child(3){fill:#8df4ff;animation-delay:-1s}
+@keyframes kiri-orbita{0%{transform:translate(32px,0) scale(.8)}25%{transform:translate(0,9px) scale(1.15)}50%{transform:translate(-32px,0) scale(.8)}75%{transform:translate(0,-9px) scale(.55)}100%{transform:translate(32px,0) scale(.8)}}
+@keyframes kiri-12{to{background-position-x:109.0909%}}@keyframes kiri-8{to{background-position-x:72.7272%}}@keyframes mascote-chega{from{opacity:0}}
+.mascote-toque{position:absolute;left:26%;top:34%;width:54%;height:59%;border-radius:45%;pointer-events:auto;cursor:grab;touch-action:none}.mascote:is([data-acao=pego],[data-acao=agitado]) .mascote-toque{cursor:grabbing}.mascote-toque:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .mascote-dango{position:absolute;left:80%;bottom:6%;width:14%;opacity:0;rotate:16deg;transform-origin:50% 100%}.mascote[data-lado="-1"] .mascote-dango{left:5%;rotate:-16deg}
 .mascote[data-item=dango] .mascote-dango{animation:dango-come 2.9s steps(1) both}
 @keyframes dango-come{0%{opacity:1;clip-path:inset(0)}30%{opacity:1;clip-path:inset(26% 0 0)}60%{opacity:1;clip-path:inset(51% 0 0)}88%{opacity:1;clip-path:inset(76% 0 0)}100%{opacity:0}}
@@ -21,7 +32,7 @@
 @keyframes kiri-sono{15%{opacity:1}100%{opacity:0;transform:translate(16px,-40px) scale(1.5)}}
 .mascote-balao{position:absolute;left:var(--desvio,0);bottom:calc(100% - 6px);width:220px;padding:11px 14px;border-radius:20px 20px 20px 7px;font:600 14px/1.35 var(--sans);text-align:center;color:var(--text);pointer-events:auto;transform-origin:50% 100%;animation:kiri-balao .38s cubic-bezier(.2,1.4,.4,1)}
 .mascote[data-alto=true] .mascote-balao{bottom:auto;top:100%;transform-origin:50% 0}
-.mascote-menu{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}.mascote-menu button{display:grid;place-items:center;height:44px;border-radius:14px;color:var(--text);transition:background .2s,scale .25s}.mascote-menu button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 24%,transparent);scale:1.06}
+.mascote-menu{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.mascote-balao>span+.mascote-menu{margin-top:8px}.mascote-menu button{display:grid;place-items:center;height:44px;border-radius:14px;color:var(--text);transition:background .2s,scale .25s}.mascote-menu button:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 24%,transparent);scale:1.06}
 @keyframes kiri-balao{from{opacity:0;transform:scale(.6)}}
 .mascote-bola{position:fixed;z-index:77;left:0;top:0;width:30px;height:30px;pointer-events:none;will-change:transform}.mascote-bola[hidden]{display:none}
 /* Some quando atrapalharia: vídeo, conversa aberta, janelas e administração. */

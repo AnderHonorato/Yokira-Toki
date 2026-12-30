@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import type { PessoaSocial } from '@/lib/social';
 import AcoesAmizade from './acoes-amizade';
-import { AvatarComunidade } from './cartao-perfil';
+import { Retrato } from './cartao-perfil';
 import { EmblemaNivel } from './emblema-nivel';
 import type { Titulo } from './catalogo';
 import './sugestoes.css';
@@ -17,7 +17,7 @@ export function PessoasSugeridas({ navegar, logado, aoMudar }: { navegar?: Naveg
  const tirar = useCallback(async (id: string) => { setPessoas(ps => ps.filter(p => p.id !== id)); aoMudar?.(); }, [aoMudar]);
  if (!pessoas.length) return null;
  return <section className="sugestoes" aria-labelledby="sugestoes-pessoas"><h2 id="sugestoes-pessoas">Gente para conhecer</h2><ul>{pessoas.map((p, i) => <li key={p.id} style={{ '--i': i } as CSSProperties}>
-  <button type="button" onClick={() => navegar?.('perfil-publico', { handle: p.handle })} aria-label={`Abrir perfil de ${p.nome}`}><span className="sugestoes-rosto"><AvatarComunidade nome={p.nome} avatar={p.avatar}/><EmblemaNivel nivel={p.nivel} tamanho={30}/></span><b translate="no">{p.nome}</b>
+  <button type="button" onClick={() => navegar?.('perfil-publico', { handle: p.handle })} aria-label={`Abrir perfil de ${p.nome}`}><span className="sugestoes-rosto"><Retrato pessoa={p} tamanho={60}/><EmblemaNivel nivel={p.nivel} tamanho={30}/></span><b translate="no">{p.nome}</b>
    <small>{p.emComum ? p.emComum === 1 ? '1 anime em comum' : `${p.emComum} animes em comum` : 'Ativo por aqui'}</small></button>{logado && <AcoesAmizade pessoa={p} atualizar={() => tirar(p.id)}/>}</li>)}</ul></section>;
 }
 /** Capas que passam devagar enquanto a página não tem nada para mostrar. */

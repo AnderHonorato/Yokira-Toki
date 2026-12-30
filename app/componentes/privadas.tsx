@@ -8,7 +8,7 @@ import { avisarPortal, mensagemErro } from '@/lib/favoritos';
 import { privadasLidas } from '@/lib/pulso';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import BotaoReagir from './botao-reagir';
-import CartaoPerfil, { AvatarComunidade } from './cartao-perfil';
+import CartaoPerfil, { Retrato } from './cartao-perfil';
 import { Reagidas, useReacoes } from './mensagem-social';
 import './privadas.css';
 import { local } from '@/lib/local';
@@ -28,7 +28,7 @@ function Lista({ abrir, navegar }: { abrir: (h: string) => void; navegar: Navega
  }, []);
  return <div className="privadas-lista">{erro && <p role="alert" className="chat-global-erro">{erro}</p>}{!lista && !erro && <p className="chat-global-vazio" role="status">Carregando conversas…</p>}
   {lista && !lista.length && <div className="chat-global-vazio"><MessageCircle size={30}/><p>As conversas são só entre amigos.</p><button type="button" className="button button-primary" onClick={() => navegar('amizades')}>Achar amigos</button></div>}
-  {lista?.map(c => <button type="button" key={c.autor.id} data-nova={c.novas > 0} onClick={() => abrir(c.autor.handle)}><span className="privadas-foto" data-online={c.online}><AvatarComunidade nome={c.autor.nome} avatar={c.autor.avatar} pequeno/></span>
+  {lista?.map(c => <button type="button" key={c.autor.id} data-nova={c.novas > 0} onClick={() => abrir(c.autor.handle)}><span className="privadas-foto" data-online={c.online}><Retrato pessoa={c.autor}/></span>
    <span><b translate="no">{c.autor.nome}</b><small translate={c.corpo ? 'no' : undefined}>{c.corpo ? `${c.minha ? 'Você: ' : ''}${c.corpo}` : c.online ? 'Online agora' : 'Comece a conversa'}</small></span>{c.novas > 0 ? <em aria-label={`${c.novas} não lidas`}>{c.novas > 99 ? '99+' : c.novas}</em> : c.em && <time>{haQuanto(c.em)}</time>}</button>)}</div>;
 }
 function Dentro({ com, voltar, usuarioId, navegar }: { com: string; voltar: () => void; usuarioId: string; navegar: Navegar }) {
@@ -60,7 +60,7 @@ function Dentro({ com, voltar, usuarioId, navegar }: { com: string; voltar: () =
  }
  async function apagar(id: string) { if (!await confirmar({ titulo: 'Apagar esta mensagem?', texto: 'Ela some para vocês dois.', acao: 'Apagar', perigo: true })) return; try { await requisicaoSocial(null, { acao: 'privada-apagar', id }); setConversa(c => c && { ...c, mensagens: c.mensagens.filter(m => m.id !== id) }); avisarPortal('Mensagem apagada.'); } catch (e) { avisarPortal(mensagemErro(e)); } }
  return <div className="privada"><header><button type="button" aria-label="Voltar às conversas" onClick={voltar}><ArrowLeft size={19}/></button>
-   {conversa && <CartaoPerfil pessoa={{ ...conversa.pessoa, relacao: 'nenhuma' }} usuarioId={usuarioId} navegar={navegar}><span className="privadas-foto" data-online={conversa.online}><AvatarComunidade nome={conversa.pessoa.nome} avatar={conversa.pessoa.avatar} pequeno/></span><span><b>{conversa.pessoa.nome}</b><small>{conversa.online ? 'Online agora' : `@${conversa.pessoa.handle}`}</small></span></CartaoPerfil>}</header>
+   {conversa && <CartaoPerfil pessoa={{ ...conversa.pessoa, relacao: 'nenhuma' }} usuarioId={usuarioId} navegar={navegar}><span className="privadas-foto" data-online={conversa.online}><Retrato pessoa={conversa.pessoa}/></span><span><b>{conversa.pessoa.nome}</b><small>{conversa.online ? 'Online agora' : `@${conversa.pessoa.handle}`}</small></span></CartaoPerfil>}</header>
   <div className="chat-global-leitura" ref={caixa} role="log" aria-live="polite" aria-label="Conversa" onScroll={() => { const el = caixa.current; if (el) noFim.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
    {conversa?.mais && <button type="button" className="carregar-mais" disabled={buscando} onClick={() => void antigas()}>{buscando ? 'Buscando…' : 'Mensagens anteriores'}</button>}
    {conversa && !conversa.mensagens.length && <div className="chat-global-vazio"><MessageCircle size={30}/><p>Diga oi para {conversa.pessoa.nome}.</p></div>}{!conversa && !erro && <p className="chat-global-vazio" role="status">Abrindo conversa…</p>}

@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MensagemChat } from '../../lib/chat';
-import { AvatarComunidade } from './cartao-perfil';
+import { Retrato } from './cartao-perfil';
 import ImagemComunidade from './imagem-comunidade';
 import { EyeOff, Reply, SendHorizontal } from 'lucide-react';
 import { Icone } from './icones';
 
-type Props = { resposta: MensagemChat | null; soltar: () => void; pessoas: { handle: string; nome: string; avatar?: string }[]; fechado: boolean; ativo: boolean; autenticado: boolean; entrar: () => void; enviar: (dados: Record<string, unknown>) => Promise<unknown>; aoEnviar: () => void; digitar: (ativo: boolean) => void };
+type Props = { resposta: MensagemChat | null; soltar: () => void; pessoas: { handle: string; nome: string; avatar?: string; moldura?: string; progresso?: number; premium?: boolean }[]; fechado: boolean; ativo: boolean; autenticado: boolean; entrar: () => void; enviar: (dados: Record<string, unknown>) => Promise<unknown>; aoEnviar: () => void; digitar: (ativo: boolean) => void };
 export default function ChatGlobalEditor({ resposta, soltar, pessoas, fechado, ativo, autenticado, entrar, enviar, aoEnviar, digitar }: Props) {
  const [corpo, setCorpo] = useState(''), [imagem, setImagem] = useState(''), [erro, setErro] = useState('');
  const [enviando, setEnviando] = useState(false), [upload, setUpload] = useState(false), [revisao, setRevisao] = useState(0);
@@ -34,7 +34,7 @@ export default function ChatGlobalEditor({ resposta, soltar, pessoas, fechado, a
  if (!ativo) return <div className="chat-global-acesso">{autenticado ? <p>Sua conta precisa estar ativa para participar.</p> : <><p>Entre na sua conta para conversar e compartilhar fotos.</p><button type="button" className="button button-primary" onClick={entrar}>Entrar ou criar conta</button></>}</div>;
  return <form className="chat-global-editor" ref={formulario} onSubmit={e => void publicar(e)}>
   {resposta && <div className="chat-respondendo"><Reply size={16}/><span><b>{resposta.autor.nome}</b><small>{resposta.spoiler ? 'Spoiler' : resposta.corpo || 'Foto'}</small></span><button type="button" aria-label="Cancelar resposta" onClick={soltar}><Icone nome="fechar" tamanho={14}/></button></div>}
-  {achadas.length > 0 && <div className="chat-mencoes" role="listbox" aria-label="Mencionar alguém">{achadas.map((p, i) => <button type="button" role="option" aria-selected={i === marcada} key={p.handle} onPointerDown={e => e.preventDefault()} onClick={() => chamar(p.handle)}><AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><b>{p.nome}</b><small>@{p.handle}</small></button>)}</div>}
+  {achadas.length > 0 && <div className="chat-mencoes" role="listbox" aria-label="Mencionar alguém">{achadas.map((p, i) => <button type="button" role="option" aria-selected={i === marcada} key={p.handle} onPointerDown={e => e.preventDefault()} onClick={() => chamar(p.handle)}><Retrato pessoa={p} tamanho={28}/><b>{p.nome}</b><small>@{p.handle}</small></button>)}</div>}
   {imagem && <div className="chat-global-anexo"><img src={imagem} alt="Foto anexada à sua mensagem"/><span>Pronta para enviar</span><button type="button" onClick={() => { setImagem(''); setRevisao(v => v + 1); }} disabled={enviando} aria-label="Remover foto"><Icone nome="fechar" tamanho={14}/></button></div>}
   <div className="chat-global-linha"><ImagemComunidade key={revisao} compacto finalidade="chat" onEnviada={setImagem} onOcupado={ocupado=>{setUpload(ocupado);if(ocupado)setImagem('');}} disabled={enviando || upload}/>
    <textarea ref={campo} id="chat-global-texto" aria-label="Sua mensagem" rows={1} maxLength={1000} value={corpo} disabled={enviando} placeholder="Mensagem"

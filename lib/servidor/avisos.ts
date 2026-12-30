@@ -18,7 +18,7 @@ const colunas = sql`id,'aviso' tipo,titulo,evento,substr(evento,1,instr(evento||
  destino,criado_em criadoEm,lida_em lidaEm,criado_em celebradaEm,null badgeId`;
 const visivel = (id: string) => sql`usuario_id=${id} and apagada=0 and ${ativoSocial(id)} and (autor_id is null or (exists(select 1 from usuarios where id=avisos.autor_id and suspenso=0)
  and not exists(select 1 from bloqueios_sociais where (autor_id=${id} and alvo_id=avisos.autor_id) or (alvo_id=${id} and autor_id=avisos.autor_id))))`;
-export const listarAvisos = (id: string, antes = 0) => sql`select ${colunas} from avisos where ${visivel(id)} ${antes ? sql`and criado_em<${antes}` : sql``} order by criado_em desc limit 31`;
+export const listarAvisos = (id: string, antes = 0) => sql`select ${colunas} from avisos where ${visivel(id)} ${antes ? sql`and criado_em<${antes}` : sql``} order by criado_em desc limit 61`;
 export const contarAvisos = (id: string) => sql`select count(*) n from avisos where ${visivel(id)} and lida_em is null`;
 export const lerAvisos = (id: string, filtro: SQL) => sql`update avisos set lida_em=coalesce(lida_em,${Date.now()}) where ${visivel(id)} and ${filtro} returning ${colunas}`;
 /** O nome do anime vive no acervo, que pode ter sido editado; por isso entra só na leitura. */

@@ -50,7 +50,7 @@ function EditorPerfil({aoSalvar,navegar,aoPerfil,aoPrevia,aoPainel}:Props){
   e.preventDefault();if(!edicao||trava.current||imagemPendente)return;
   trava.current=true;setOcupado(true);setErro('');
   try{
-   const {perfil:p,inventario:i}=await requisicaoSocial<Resposta>(null,{acao:'salvar-perfil-social',...edicao,visual:visualDoPerfil(edicao)});
+   const {perfil:p,inventario:i}=await requisicaoSocial<Resposta>(null,{acao:'salvar-perfil-social',...edicao,visual:visualDoPerfil(edicao)});window.dispatchEvent(new Event('yokira:retrato'));
    if(!vivo.current)return;setPerfil(p);setEdicao(editar(p));setInventario(i||basicos());callbacks.current.aoPerfil?.(p);avisarPortal('Perfil salvo!');await aoSalvar?.();
   }catch(e){if(vivo.current)setErro(e instanceof Error?e.message:'Não foi possível salvar. Sua personalização continua na prévia.');}
   finally{trava.current=false;if(vivo.current)setOcupado(false);}
@@ -59,7 +59,7 @@ function EditorPerfil({aoSalvar,navegar,aoPerfil,aoPrevia,aoPainel}:Props){
  async function salvarImagem(mudanca:Partial<EdicaoPerfil>){
   mudar(mudanca);if(!perfil)return;
   try{
-   const base=editar(perfil),{perfil:p}=await requisicaoSocial<Resposta>(null,{acao:'salvar-perfil-social',...base,...mudanca,visual:mudanca.visual?{...visualDoPerfil(base),capa:mudanca.visual.capa}:visualDoPerfil(base)});
+   const base=editar(perfil),{perfil:p}=await requisicaoSocial<Resposta>(null,{acao:'salvar-perfil-social',...base,...mudanca,visual:mudanca.visual?{...visualDoPerfil(base),capa:mudanca.visual.capa}:visualDoPerfil(base)});window.dispatchEvent(new Event('yokira:retrato'));
    if(!vivo.current)return;setPerfil(p);callbacks.current.aoPerfil?.(p);avisarPortal(mudanca.avatar||mudanca.banner?'Ficou ótimo! Imagem salva no seu perfil.':'Imagem removida.');await aoSalvar?.();
   }catch(e){if(vivo.current)setErro(e instanceof Error?e.message:'Não foi possível salvar a imagem.');}
  }

@@ -47,3 +47,6 @@ html body #conteudo .perfil-vitrine-capa{border-radius:26px 26px 0 0}
 html body #conteudo .ranking-destaque li>:is(a,button){border-radius:16px 16px 16px 6px}
 @supports(corner-shape:scoop){html body #conteudo :is(.proximo-ep,.festa-contagem){border-radius:16px;corner-shape:scoop}}
 @media(max-width:760px){html body #conteudo .filter-bar{padding:9px}html body #conteudo .page-heading{padding:18px 0 12px}}
+
+/* O sino mora dentro da barra de vidro, onde o desfoque da página não alcança: aqui o fundo é cheio. */
+html body .notificacoes .notificacoes-painel.notificacoes-painel{background-color:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}

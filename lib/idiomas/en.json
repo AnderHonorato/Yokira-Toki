@@ -2077,5 +2077,16 @@
 "Fazer carinho em Kiri":"Pet Kiri",
 "Petisco":"Treat",
 "Brincar":"Play",
-"Dica":"Tip"
+"Dica":"Tip",
+"Você subiu de nível":"You leveled up",
+"{} emblemas conquistados":"{} badges earned",
+"{} baús para abrir":"{} chests to open",
+"Um baú para abrir":"A chest to open",
+"Toque e veja o que ganhou":"Tap to see what you won",
+"Apagar todas as notificações?":"Clear all notifications?",
+"Emblemas, níveis e baús fechados continuam com você.":"Badges, levels and unopened chests stay with you.",
+"Episódios novos de {}":"New episodes of {}",
+"Episódios {}":"Episodes {}",
+"Do {} ao {}":"From {} to {}",
+"{} e mais {}":"{} and {} more"
 }
