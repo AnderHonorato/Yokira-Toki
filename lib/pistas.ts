@@ -61,7 +61,7 @@ export const PISTAS: { nome: string; slug?: string; pistas: string }[] = [
  { nome: 'Mob Psycho 100', slug: 'mob-psycho-100', pistas: 'menino de cabelo tigela preto com poder psiquico, vidente falso mestre, exorcista enganador, explode de emocao em porcentagem, espirito verde' },
  { nome: 'Haikyu!!', slug: 'haikyu', pistas: 'volei escola, baixinho de cabelo laranja que pula alto, levantador serio, time de esporte, corvos quadra' },
  { nome: 'Blue Lock', slug: 'blue-lock', pistas: 'futebol atacante egoista, prisao de treino, trezentos jogadores, chuteira gol' },
- { nome: 'Kuroko no Basket', pistas: 'basquete, jogador invisivel de cabelo azul, geracao dos milagres' },
+ { nome: 'Kuroko no Basket', slug: 'kuroko-no-basket', pistas: 'basquete, jogador invisivel de cabelo azul, geracao dos milagres' },
  { nome: 'Slam Dunk', pistas: 'basquete antigo, delinquente ruivo alto, joga para impressionar a garota' },
  { nome: 'Your Name', slug: 'your-name', pistas: 'troca de corpo menino e menina, cometa, filme romance que faz chorar, fita vermelha no cabelo, cidade e interior, esquecer o nome' },
  { nome: 'A Viagem de Chihiro', slug: 'a-viagem-de-chihiro', pistas: 'pais que viram porco, casa de banho de espiritos, fantasma de mascara branca sem rosto, bruxa velha cabeca grande, menino que vira dragao branco, menina perdida em outro mundo, filme ghibli, trem na agua' },

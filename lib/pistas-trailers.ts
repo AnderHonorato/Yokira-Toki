@@ -14,4 +14,13 @@ export const PISTAS_TRAILERS: [nome: string, slug: string, pistas: string][] = [
  ["Tokyo Revengers","tokyo-revengers","gangue de motos do japao, volta no tempo para salvar a namorada, delinquentes, loiro baixinho chefe da gangue, uniforme preto, aperto de mao viaja no tempo"],
  ["Chainsaw Man","chainsaw-man","homem com motosserra na cabeca, cachorro com serra, cacador de demonios loiro, menina com chifres poder do sangue, chefe ruiva misteriosa"],
  ["Jujutsu Kaisen 0","jujutsu-kaisen-0","menino assombrado pela amiga de infancia, maldicao da menina apaixonada, uniforme branco com espada, filme de feiticeiros, anel de noivado"],
+ ["Weathering With You","weathering-with-you","menina que para a chuva, chuva sem fim em toquio, reza e abre o sol, menino que fugiu de casa, filme do diretor de your name"],
+ ["I Want to Eat Your Pancreas","pancreas","menina doente alegre com diario, livro de doenca convivendo com a morte, cerejeiras, menino que le muito, filme triste"],
+ ["Psycho-Pass","psycho-pass","policia do futuro, arma que mede a mente e so atira em criminoso, sistema que julga as pessoas, detetive criminoso, distopia"],
+ ["Fire Force","fire-force","bombeiros que lutam contra monstros de fogo, menino com fogo nos pes, sorriso assustador, pessoas que pegam fogo sozinhas, freira"],
+ ["Fruits Basket","fruits-basket","pessoas viram animais do zodiaco quando abracadas, menina orfa que mora em barraca, familia com maldicao, gato e rato, menino ruivo e menino de cabelo cinza"],
+ ["Fate/Zero","fate-zero","magos invocam herois lendarios, guerra do santo graal, rei arthur mulher de cabelo loiro, sete servos, cavaleira com espada invisivel"],
+ ["Blue Exorcist","blue-exorcist","filho do diabo, chamas azuis, escola de exorcistas, espada que libera poder, irmaos gemeos, menino com rabo e orelhas pontudas"],
+ ["Komi Can’t Communicate","komi-cant-communicate","menina linda que nao consegue falar, cem amigos, escreve no quadro e no caderno, ansiedade para conversar, cabelo preto longo com orelhinhas de gato"],
+ ["Overlord","overlord","esqueleto feiticeiro, preso no jogo como vilao, rei esqueleto com capa roxa, servos monstros leais, mulher de chifres e asas pretas, heroi do mal"],
 ];
