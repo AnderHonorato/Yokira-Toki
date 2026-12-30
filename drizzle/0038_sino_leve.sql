@@ -1,0 +1,1 @@
+CREATE INDEX `notificacoes_conquistas` ON `notificacoes` (`usuario_id`,`tipo`,`criado_em`) WHERE "notificacoes"."tipo"='conquista';

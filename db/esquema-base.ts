@@ -105,6 +105,7 @@ export const notificacoes = sqliteTable('notificacoes', {
     badgeId: text('badge_id'), apagada: integer('apagada').notNull().default(0),
 }, t => [uniqueIndex('notificacoes_evento_usuario').on(t.usuarioId, t.evento),
     index('notificacoes_usuario_criado').on(t.usuarioId, t.criadoEm), index('notificacoes_celebradas').on(t.celebradaEm),
+    index('notificacoes_conquistas').on(t.usuarioId, t.tipo, t.criadoEm).where(sql`${t.tipo}='conquista'`),
     check('notificacoes_tipo_valido', sql`${t.tipo} IN ('conquista','nivel')`),
     check('notificacoes_destino_valido', sql`substr(${t.destino},1,4)='/?p=' AND length(${t.destino})<=400 AND instr(${t.destino},':')=0 AND instr(${t.destino},char(92))=0`),
 ]);

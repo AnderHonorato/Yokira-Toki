@@ -28,11 +28,14 @@ writeFileSync(caminho, JSON.stringify(config));
 
 if (simular) rodar(wrangler, 'deploy', '--config', caminho, '--dry-run');
 else {
-  // Antes de mexer no banco: anota o ponto de volta e guarda uma cópia completa fora do git.
-  mkdirSync('copias', { recursive: true });
-  rodar(wrangler, 'd1', 'time-travel', 'info', 'yokira', '--config', caminho);
-  rodar(wrangler, 'd1', 'export', 'yokira', '--remote', '--config', caminho, '--output', `copias/${new Date().toISOString().replace(/[:.]/g, '-')}.sql`);
-  rodar(wrangler, 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', caminho);
+  // SEM_BANCO=1 publica só o código, para quando o limite diário do banco acabou. A migração pendente fica para a próxima vez.
+  if (!process.env.SEM_BANCO) {
+    // Antes de mexer no banco: anota o ponto de volta e guarda uma cópia completa fora do git.
+    mkdirSync('copias', { recursive: true });
+    rodar(wrangler, 'd1', 'time-travel', 'info', 'yokira', '--config', caminho);
+    rodar(wrangler, 'd1', 'export', 'yokira', '--remote', '--config', caminho, '--output', `copias/${new Date().toISOString().replace(/[:.]/g, '-')}.sql`);
+    rodar(wrangler, 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', caminho);
+  }
   rodar(wrangler, 'deploy', '--config', caminho);
 }
 // Deixa as páginas principais montadas antes de alguém pedir.
