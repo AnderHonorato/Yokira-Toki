@@ -326,10 +326,10 @@ export const catalogo: Anime[] = [
   {
     "id": "16",
     "slug": "mob-psycho-100",
-    "nome": "Mob Psycho 100 II",
-    "sinopse": "Mob continua tentando amadurecer sem depender de seus poderes psíquicos, enquanto novas ameaças colocam seus laços à prova.",
-    "ano": 2019,
-    "nota": 8.7,
+    "nome": "Mob Psycho 100",
+    "sinopse": "Mob tem um poder psíquico enorme e só quer ser um garoto comum. Enquanto trabalha para um falso médium, tenta não explodir quando a emoção chega a cem por cento.",
+    "ano": 2016,
+    "nota": 8.4,
     "generos": [
       "Ação",
       "Comédia",
@@ -340,19 +340,19 @@ export const catalogo: Anime[] = [
     ],
     "tipo": "Série",
     "status": "Completo",
-    "episodios": 13,
+    "episodios": 37,
     "duracao": 24,
     "poster": "/arte/mob-psycho-100.webp",
     "capa": "/arte/mob-psycho-100-capa.webp",
-    "estreia": "2019"
+    "estreia": "2016"
   },
   {
     "id": "17",
     "slug": "jujutsu-kaisen",
-    "nome": "Jujutsu Kaisen — 2ª Temporada",
-    "sinopse": "Uma missão do passado revela a juventude de Gojo e Geto. No presente, uma armadilha em Shibuya reúne feiticeiros e maldições.",
-    "ano": 2023,
-    "nota": 8.6,
+    "nome": "Jujutsu Kaisen",
+    "sinopse": "Para salvar os amigos, Yuji Itadori engole um dedo do Rei das Maldições e passa a dividir o corpo com ele. Agora estuda para ser feiticeiro ao lado de Satoru Gojo.",
+    "ano": 2020,
+    "nota": 8.3,
     "generos": [
       "Ação",
       "Drama",
@@ -360,19 +360,19 @@ export const catalogo: Anime[] = [
     ],
     "tipo": "Série",
     "status": "Completo",
-    "episodios": 23,
+    "episodios": 59,
     "duracao": 24,
     "poster": "/arte/jujutsu-kaisen.webp",
     "capa": "/arte/jujutsu-kaisen-capa.webp",
-    "estreia": "2023"
+    "estreia": "2020"
   },
   {
     "id": "18",
     "slug": "haikyu",
-    "nome": "Haikyu!! — 2ª Temporada",
-    "sinopse": "O time de vôlei da Karasuno volta aos treinos para o torneio da primavera. Hinata e Kageyama precisam aperfeiçoar sua conexão em quadra.",
-    "ano": 2015,
-    "nota": 8.6,
+    "nome": "Haikyu!!",
+    "sinopse": "Baixinho e apaixonado por vôlei, Hinata chega ao time da Karasuno e descobre que o levantador é seu maior rival, Kageyama. Juntos, eles precisam aprender a voar.",
+    "ano": 2014,
+    "nota": 8.3,
     "generos": [
       "Comédia",
       "Drama",
@@ -380,11 +380,11 @@ export const catalogo: Anime[] = [
     ],
     "tipo": "Série",
     "status": "Completo",
-    "episodios": 25,
+    "episodios": 85,
     "duracao": 24,
     "poster": "/arte/haikyu.webp",
     "capa": "/arte/haikyu-capa.webp",
-    "estreia": "2015"
+    "estreia": "2014"
   },
   {
     "id": "19",

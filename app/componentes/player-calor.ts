@@ -52,6 +52,11 @@ function ler(): Preferencias {
  } catch { return PADRAO; }
 }
 /** O player só monta no navegador, depois da busca dos episódios; por isso pode ler direto. */
+const LEGENDAS = 'yokira-legendas', animeAberto = () => new URLSearchParams(location.search).get('id') || '';
+const lerLegendas = (): Record<string, string> => { try { const v: unknown = JSON.parse(localStorage.getItem(LEGENDAS) || '{}'); return v && typeof v === 'object' ? v as Record<string, string> : {}; } catch { return {}; } };
+/** Cada anime lembra a sua legenda, até quando ela foi desligada. Sem escolha própria, vale a última usada no site. */
+export const legendaDoAnime = (geral: string) => { const l = lerLegendas(), id = animeAberto(); return id && Object.hasOwn(l, id) ? String(l[id]) : geral; };
+export function lembrarLegenda(nome: string) { const id = animeAberto(); if (!id) return; const l = lerLegendas(); delete l[id]; try { localStorage.setItem(LEGENDAS, JSON.stringify(Object.fromEntries([...Object.entries(l), [id, nome.slice(0, 40)]].slice(-200)))); } catch { /* Vale só agora. */ } }
 export function usePreferenciasPlayer() {
  const [pref, setPref] = useState<Preferencias>(() => typeof window === 'undefined' ? PADRAO : ler());
  const mudarPref = useCallback((m: Partial<Preferencias>) => setPref(a => { const novo = { ...a, ...m }; try { localStorage.setItem('yokira-player', JSON.stringify(novo)); } catch { /* Sem armazenamento, vale só agora. */ } return novo; }), []);

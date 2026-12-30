@@ -11,7 +11,7 @@ export type Recurso = keyof typeof RECURSOS;
 export const PAGINAS: Record<string, { nome: string; recurso?: Recurso }> = {
  inicio: { nome: 'Início' }, catalogo: { nome: 'Acervo' }, descobrir: { nome: 'Para você' }, agenda: { nome: 'Agenda' }, comunidade: { nome: 'Comunidade' }, amizades: { nome: 'Amizades' },
  salas: { nome: 'Salas', recurso: 'salas' }, chat: { nome: 'Chat', recurso: 'chat' }, tier: { nome: 'Tier list' }, colecoes: { nome: 'Coleções' }, clubes: { nome: 'Clubes', recurso: 'clubes' },
- top100: { nome: 'Top 100' }, editorial: { nome: 'Editorial' }, forum: { nome: 'Fórum' }, jogos: { nome: 'Jogos', recurso: 'jogos' }, listas: { nome: 'Minha lista' }, perfil: { nome: 'Meu perfil' },
+ top100: { nome: 'Top 100' }, editorial: { nome: 'Editorial' }, forum: { nome: 'Fórum' }, jogos: { nome: 'Jogos', recurso: 'jogos' }, listas: { nome: 'Minha lista' }, perfil: { nome: 'Meu perfil' }, notas: { nome: 'Notas de atualização' },
 };
 /** Nunca podem ser escondidas. */
 export const FIXAS = ['inicio', 'catalogo', 'perfil'];
@@ -63,15 +63,21 @@ export const SITE_PADRAO: SiteConfig = {
  capa: { titulo: '', texto: '', botao: '', destino: 'catalogo' },
  menus: {
   principal: ['inicio', 'catalogo', 'descobrir', 'agenda', 'comunidade', 'amizades', 'salas'],
-  mais: ['chat', 'descobrir', 'tier', 'colecoes', 'clubes', 'agenda', 'comunidade', 'top100', 'editorial', 'forum', 'jogos', 'listas', 'amizades', 'salas', 'perfil'],
-  explorar: ['catalogo', 'descobrir', 'colecoes', 'tier', 'agenda', 'top100', 'editorial'], comunidade: ['comunidade', 'clubes', 'forum', 'amizades', 'salas', 'jogos'],
+  mais: ['chat', 'descobrir', 'tier', 'colecoes', 'agenda', 'comunidade', 'top100', 'editorial', 'jogos', 'listas', 'amizades', 'salas', 'notas', 'perfil'],
+  explorar: ['catalogo', 'descobrir', 'colecoes', 'tier', 'agenda', 'top100', 'editorial'], comunidade: ['comunidade', 'amizades', 'salas', 'jogos', 'notas'],
  },
- ocultas: [], inicio: { ordem: ['capa', 'banner', 'semana', 'jogos', 'catalogo', 'colunas'], ocultos: [] },
+ ocultas: [], inicio: { ordem: ['capa', 'banner', 'catalogo', 'semana', 'jogos', 'colunas'], ocultos: [] },
  novidades: { ligada: true, versao: VERSAO_NOVIDADES, abas: ABAS_PADRAO },
  rodape: { texto: '', links: [] }, anuncios: { paginas: PAGINAS_COM_ANUNCIO, pedirAdblock: true, cliente: '', bloco: '', meio: '' },
  buscadores: { google: '', bing: '', contato: '' }, cadastro: { aberto: true }, manutencao: { ligada: false, mensagem: MANUTENCAO_PADRAO }, apoio: { pix: '', pixNome: '', pixCidade: '', link: '', preco: '', yokiraPreco: '', yokiraLink: '', lojas: [] },
  recursos: { chat: true, comentarios: true, clubes: true, salas: true, mural: true, jogos: true }, atualizadoEm: 0,
 };
+/** Arrumação de fábrica anterior. Quem nunca mexeu nela recebe a nova; o que a equipe mudou à mão fica como está. */
+const FABRICA_ANTIGA: Record<string, string> = {
+ mais: 'chat,descobrir,tier,colecoes,clubes,agenda,comunidade,top100,editorial,forum,jogos,listas,amizades,salas,perfil', comunidade: 'comunidade,clubes,forum,amizades,salas,jogos',
+ ordem: 'capa,banner,semana,jogos,catalogo,colunas',
+};
+const deFabrica = (nome: string, lista: unknown) => Array.isArray(lista) && lista.join() === FABRICA_ANTIGA[nome] ? undefined : lista;
 export const LIMITES = { nome: 24, descricao: 200, capaTitulo: 60, capaTexto: 140, capaBotao: 28, abas: 5, aba: 24, abaTitulo: 60, abaTexto: 320, rodape: 240, links: 6, rotulo: 30, url: 300, mensagem: 240 };
 
 type Solto = Record<string, unknown>;
@@ -98,13 +104,13 @@ export function normalizarSite(valor: unknown): SiteConfig {
  const v = objeto(valor), p = SITE_PADRAO, capa = objeto(v.capa), menus = objeto(v.menus), inicio = objeto(v.inicio), nov = objeto(v.novidades), rodape = objeto(v.rodape), an = objeto(v.anuncios), man = objeto(v.manutencao), rec = objeto(v.recursos), ap = objeto(v.apoio), busc = objeto(v.buscadores);
  const paginas = Object.keys(PAGINAS), blocos = Object.keys(BLOCOS), conhecidas = Array.isArray(v.conhecidas) ? v.conhecidas : null;
  const menu = (m: Menu) => {
-  const lista = deLista<string>(menus[m], paginas, p.menus[m]);
+  const lista = deLista<string>(deFabrica(m, menus[m]), paginas, p.menus[m]);
   // Página que nasceu depois do último salvamento entra no lugar de fábrica.
   if (conhecidas) for (const x of p.menus[m]) if (!conhecidas.includes(x) && !lista.includes(x)) lista.push(x);
   const faltam = OBRIGATORIAS[m].filter(x => !lista.includes(x));
   return [...(m === 'mais' ? [] : faltam), ...lista, ...(m === 'mais' ? faltam : [])].slice(0, Math.max(MENUS[m][1], OBRIGATORIAS[m].length));
  };
- const ordem = deLista<Bloco>(inicio.ordem, blocos, p.inicio.ordem);
+ const ordem = deLista<Bloco>(deFabrica('ordem', inicio.ordem), blocos, p.inicio.ordem);
  const abas = (Array.isArray(nov.abas) ? nov.abas : p.novidades.abas).map(objeto).slice(0, LIMITES.abas).map((a, i): Novidade => ({
   id: /^[a-z0-9-]{1,40}$/.test(String(a.id)) ? String(a.id) : `aba-${i + 1}`, aba: frase(a.aba, LIMITES.aba), titulo: frase(a.titulo, LIMITES.abaTitulo), texto: frase(a.texto, LIMITES.abaTexto),
   extra: frase(a.extra, LIMITES.abaTexto), imagem: imagemPossivel(a.imagem) ? a.imagem : '/arte/frieren.webp', alt: frase(a.alt, 120),

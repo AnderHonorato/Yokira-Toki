@@ -64,6 +64,20 @@ const audiencia: Leitura = async (db, usuario) => {
  ]);
  return { hoje, vistos: vistos.map(v => ({ ...v, anime: catalogo.find(t => t.id === v.tituloId)?.nome || 'Anime' })), cadastros: dias.map(dia => ({ dia, total: cadastros.find(c => c.dia === dia)?.total || 0 })), ...gente };
 };
+/** Tabela, pessoa e data de cada recurso. Só contagens: nada do que foi escrito sai daqui. */
+const USOS: [nome: string, tabela: string, pessoa: string, data: string][] = [
+ ['Assistir', 'atividade_perfis', 'usuario_id', 'atualizado_em'], ['Minha lista', 'lista', 'usuario_id', 'atualizado_em'], ['Favoritos', 'favoritos', 'usuario_id', 'criado_em'], ['Coleções', 'playlists', 'dono_id', 'atualizado_em'],
+ ['Comentários nos episódios', 'comentarios_episodio', 'autor_id', 'criado_em'], ['Chat', 'chat_mensagens', 'autor_id', 'criado_em'], ['Conversas privadas', 'mensagens_privadas', 'autor_id', 'criado_em'], ['Salas', 'sala_membros', 'usuario_id', 'entrou_em'],
+ ['Clubes', 'clube_mensagens', 'autor_id', 'criado_em'], ['Fórum', 'publicacoes', 'autor_id', 'criado_em'], ['Recados no perfil', 'recados', 'autor_id', 'criado_em'], ['Jogos', 'jogos', 'usuario_id', 'atualizado_em'], ['Tier lists', 'tier_lists', 'usuario_id', 'atualizado_em'],
+ ['Bolão', 'bolao_palpites', 'usuario_id', 'criado_em'], ['Anime da semana', 'semana_votos', 'usuario_id', 'criado_em'], ['Mata-mata', 'mata_votos', 'usuario_id', 'criado_em'], ['Missões', 'missoes_concluidas', 'usuario_id', 'criado_em'], ['Desafio da temporada', 'desafios_temporada', 'usuario_id', 'criado_em'], ['Pedir anime', 'pedidos_votos', 'usuario_id', 'criado_em'],
+];
+const usoAreas: Leitura = async (db, usuario) => {
+ dono(usuario);
+ const desde = Date.now() - 30 * DIA, partes = USOS.map(([nome, tabela, pessoa, data]) => sql`select ${nome} nome,count(*) vezes,count(distinct ${sql.raw(pessoa)}) pessoas from ${sql.raw(tabela)} where ${sql.raw(data)}>${desde}`);
+ const lotes = await Promise.all([0, 5, 10, 15].map(i => db.all<{ nome: string; vezes: number; pessoas: number }>(sql.join(partes.slice(i, i + 5), sql` union all `))));
+ const [{ ativas }] = await db.all<{ ativas: number }>(sql`select count(distinct usuario_id) ativas from presencas where dia>=${diaBr(Date.now() - 29 * DIA)}`);
+ return { ativas, areas: lotes.flat().sort((a, b) => a.pessoas - b.pessoas || a.vezes - b.vezes) };
+};
 /** Estreias de hoje e episódios da agenda que ainda não têm vídeo no ar. */
 const publicarHoje: Leitura = async db => {
  const agora = Date.now(), inicio = comecoDoDia(agora), fim = inicio + DIA, atras = inicio - 2 * DIA;
@@ -149,7 +163,7 @@ const exportar: Leitura = async (db, usuario, q) => {
  if (!linhas) throw new ErroApi('Escolha uma planilha da lista.');
  return { linhas: linhas.map(({ _p, ...l }) => { void _p; return l; }), proximo: linhas.length === LOTE ? Number(linhas[LOTE - 1]._p) : null };
 };
-export const leiturasEquipe: Record<string, Leitura> = { historico, 'denuncias-equipe': denuncias, audiencia, 'publicar-hoje': publicarHoje, espaco, exportar };
+export const leiturasEquipe: Record<string, Leitura> = { historico, 'denuncias-equipe': denuncias, audiencia, 'uso-areas': usoAreas, 'publicar-hoje': publicarHoje, espaco, exportar };
 export const escritasEquipe: Record<string, Escrita> = { 'episodios-agendar': agendar, faxina };
 export const leituras: Record<string, Leitura> = {};
 export const escritas: Record<string, Escrita> = {};

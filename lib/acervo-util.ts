@@ -1,3 +1,4 @@
+import { PISTAS } from './pistas';
 /** Contas do acervo que a tela e o servidor usam: busca, novidades, parecidos e ordem para assistir. */
 export type FichaExtra = { nomes?: string; trailer?: string; classificacao?: string; franquia?: string; ordem?: number; estacao?: string; adicionadoEm?: number };
 type Base = { id: string; nome: string; sinopse: string; ano: number; nota: number; generos: string[]; status: string; tipo: string } & FichaExtra;
@@ -30,12 +31,36 @@ export function encaixe(t: Pick<Base, 'nome' | 'sinopse' | 'nomes'>, busca: stri
  if (outros.join(' ').includes(junto) || outros.join('').includes(q.join(''))) return 70;
  const todas = [...nome, ...outros];
  if (q.every(p => todas.some(n => n.startsWith(p)))) return 60;
- // Um erro em palavra de 4 a 7 letras, dois nas maiores.
- const perto = (p: string, n: string) => { const l = p.length < 4 ? 0 : p.length < 8 ? 1 : 2; return n.startsWith(p) || (l > 0 && (distancia(p, n, l) <= l || (n.length > p.length && distancia(p, n.slice(0, p.length), l) <= l))); };
+ // Um erro em palavra de 4 ou 5 letras; dois nas maiores, desde que o começo seja o mesmo nas de 6 e 7.
+ const perto = (p: string, n: string) => { const l = p.length < 4 ? 0 : p.length < 6 || (p.length < 8 && p.slice(0, 2) !== n.slice(0, 2)) ? 1 : 2; return n.startsWith(p) || (l > 0 && (distancia(p, n, l) <= l || (n.length > p.length && distancia(p, n.slice(0, p.length), l) <= l))); };
  if (q.every(p => todas.some(n => perto(p, n)))) return 40;
  return junto.length > 2 && semAcento(t.sinopse).includes(junto) ? 10 : 0;
 }
-export const buscar = <T extends Pick<Base, 'nome' | 'sinopse' | 'nomes' | 'nota'>>(dados: readonly T[], busca: string) => dados.map(t => ({ t, p: encaixe(t, busca) })).filter(x => x.p).sort((a, b) => b.p - a.p || b.t.nota - a.t.nota).map(x => x.t);
+type Procurado = Pick<Base, 'nome' | 'sinopse' | 'nomes' | 'nota'> & { slug?: string; generos?: string[] };
+/** Pelo nome primeiro. Quando nenhum nome bate, vale a descrição: "anime do menino loiro ninja". */
+export function buscar<T extends Procurado>(dados: readonly T[], busca: string): T[] {
+ const achados = dados.map(t => ({ t, p: encaixe(t, busca) })).filter(x => x.p).sort((a, b) => b.p - a.p || b.t.nota - a.t.nota);
+ if (achados[0]?.p >= 40 || !busca.trim()) return achados.map(x => x.t);
+ return [...new Set([...porDescricao(dados, busca).acervo, ...achados.map(x => x.t)])];
+}
+const VAZIAS = new Set('a o as os um uma uns umas de do da dos das no na nos nas em e ou que com sem por para pra pro ao aos se eu me meu minha seu sua ele ela eles elas dele dela tem tinha ter tenha onde quando como qual quais aquele aquela aquilo esse essa este esta isso isto anime animes desenho serie seriado filme personagem personagens principal protagonista cara tipo sobre mais muito muita bem ser era eh é sao foi esta estao fica usa usava acho lembro nome chama queria quero procuro procurando assistir ver the of and with who has is an anime where character'.split(' '));
+/** Jeitos diferentes de dizer a mesma coisa. */
+const IGUAIS: Record<string, string> = { amarelo: 'loiro', amarela: 'loiro', loira: 'loiro', dourado: 'loiro', blond: 'loiro', yellow: 'loiro', cabelos: 'cabelo', hair: 'cabelo', peruca: 'cabelo', ruivo: 'ruivo', ruiva: 'ruivo', prateado: 'prata', garoto: 'menino', rapaz: 'menino', jovem: 'menino', boy: 'menino', garota: 'menina', moca: 'menina', girl: 'menina', bruxo: 'mago', feiticeira: 'mago', maga: 'mago', futebol: 'futebol', soccer: 'futebol', volleyball: 'volei', robos: 'robo', mecha: 'robo', titan: 'tita', titans: 'tita', gigante: 'gigante', piratas: 'pirata', ninjas: 'ninja', vampiros: 'vampiro', elfo: 'elfa', triste: 'chorar', tristeza: 'chorar', chora: 'chorar', sad: 'chorar', caderneta: 'caderno', chapéu: 'chapeu', roupas: 'roupa', oculos: 'oculos', videogame: 'jogo', game: 'jogo', tempo: 'tempo', detetives: 'detetive', demonios: 'demonio', oni: 'demonio', trovao: 'trovao', raio: 'trovao', serra: 'motosserra', eletrica: 'motosserra' };
+const raiz = (p: string) => { const g = IGUAIS[p] || p, s = g.length > 4 && g.endsWith('s') ? g.slice(0, -1) : g, i = IGUAIS[s] || s; return i.length > 4 && /[ao]$/.test(i) ? i.slice(0, -1) : i; };
+const raizes = (t: string) => palavras(t).filter(p => !VAZIAS.has(p)).map(raiz);
+let montadas: { nome: string; slug?: string; partes: Set<string>[]; todas: Set<string> }[] | null = null;
+const pistas = () => montadas ||= PISTAS.map(p => { const partes = p.pistas.split(',').map(x => new Set(raizes(x))); return { nome: p.nome, slug: p.slug, partes, todas: new Set(partes.flatMap(x => [...x])) }; });
+/** Palpites pela descrição, do acervo e de fora dele. Sem pista suficiente, não inventa. */
+export function porDescricao<T extends Procurado>(dados: readonly T[], busca: string): { acervo: T[]; fora: string[] } {
+ const q = [...new Set(raizes(busca))]; if (!q.length) return { acervo: [], fora: [] };
+ const conta = (partes: Set<string>[], todas: Set<string>) => { const n = q.filter(p => todas.has(p)).length, junto = Math.max(0, ...partes.map(x => q.filter(p => x.has(p)).length)); return n / q.length < .5 ? 0 : n + junto * 1.5 + (partes.findIndex(x => q.every(p => x.has(p))) === 0 ? .5 : 0); };
+ const palpites: { p: number; t?: T; nome: string; ordem: number }[] = [], vistos = new Set<string>();
+ for (const [ordem, x] of pistas().entries()) { const p = conta(x.partes, x.todas), t = x.slug ? dados.find(d => d.slug === x.slug) : dados.find(d => semAcento(d.nome) === semAcento(x.nome)); if (t) vistos.add(t.nome); if (p) palpites.push({ p, t, nome: x.nome, ordem }); }
+ // Títulos que a equipe criou: valem a sinopse e os gêneros.
+ for (const t of dados) if (!vistos.has(t.nome)) { const r = new Set(raizes(`${t.sinopse} ${(t.generos || []).join(' ')}`)), p = conta([r], r); if (p) palpites.push({ p: p * .8, t, nome: t.nome, ordem: 999 }); }
+ palpites.sort((a, b) => b.p - a.p || a.ordem - b.ordem); const piso = (palpites[0]?.p || 0) * .6, bons = palpites.filter(x => x.p >= piso);
+ return { acervo: bons.flatMap(x => x.t ? [x.t] : []).slice(0, 6), fora: bons.filter(x => !x.t).map(x => x.nome).slice(0, 4) };
+}
 /** Selo "Novo" por duas semanas. */
 export const ehNovo = (t: FichaExtra, agora: number) => !!t.adicionadoEm && agora - t.adicionadoEm < 14 * DIA;
 export const recentes = <T extends FichaExtra>(dados: readonly T[], quantos = 12) => dados.filter(t => t.adicionadoEm).sort((a, b) => b.adicionadoEm! - a.adicionadoEm!).slice(0, quantos);

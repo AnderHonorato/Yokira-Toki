@@ -1,7 +1,7 @@
 // Compila e publica o Yokira na sua conta Cloudflare.
 // Uso: D1_ID=<id do banco> node scripts/publicar-cloudflare.mjs [--simular]
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 
 const id = process.env.D1_ID;
 const simular = process.argv.includes('--simular');
@@ -22,6 +22,8 @@ config.d1_databases = [{ binding: 'DB', database_name: 'yokira', database_id: id
 config.r2_buckets = process.env.SEM_R2 ? [] : [{ binding: 'BUCKET', bucket_name: 'yokira-midia' }];
 // Acessos por minuto de cada rede: páginas e dados; e avisos de falha enviados pelo navegador.
 config.ratelimits = [{ name: 'LIMITE_VISITA', namespace_id: '7001', simple: { limit: 600, period: 60 } }, { name: 'LIMITE_FALHA', namespace_id: '7002', simple: { limit: 10, period: 60 } }];
+// O servidor lê daqui a cópia pública quando o banco falha.
+config.assets = { ...config.assets, binding: 'ASSETS' };
 config.triggers = { crons: ['*/15 * * * *'] };
 config.vars = { ...config.vars, HOSPEDAGEM_PROPRIA: '1', VERSAO: `${readFileSync('dist/server/BUILD_ID', 'utf8').trim()}-${Date.now().toString(36)}` };
 writeFileSync(caminho, JSON.stringify(config));
@@ -36,6 +38,8 @@ else {
     rodar(wrangler, 'd1', 'export', 'yokira', '--remote', '--config', caminho, '--output', `copias/${new Date().toISOString().replace(/[:.]/g, '-')}.sql`);
     rodar(wrangler, 'd1', 'migrations', 'apply', 'DB', '--remote', '--config', caminho);
   }
+  const copia = existsSync('copias') && readdirSync('copias').filter(a => a.endsWith('.sql')).sort().at(-1);
+  if (copia) rodar('scripts/guardar-publico.mjs', `copias/${copia}`, 'dist/client/guardado');
   rodar(wrangler, 'deploy', '--config', caminho);
 }
 // Deixa as páginas principais montadas antes de alguém pedir.

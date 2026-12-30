@@ -1,5 +1,5 @@
 /** Endereços limpos para as páginas que os buscadores visitam. As demais seguem em /?p=. */
-export const PAGINAS_PUBLICAS: Record<string, string> = { acervo: 'catalogo', agenda: 'agenda', 'top-100': 'top100', editorial: 'editorial', forum: 'forum', comunidade: 'comunidade', jogos: 'jogos', clubes: 'clubes' };
+export const PAGINAS_PUBLICAS: Record<string, string> = { acervo: 'catalogo', agenda: 'agenda', 'top-100': 'top100', editorial: 'editorial', forum: 'forum', comunidade: 'comunidade', jogos: 'jogos', clubes: 'clubes', novidades: 'notas' };
 export const paraSlug = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 type Titulo = { id: string; slug: string; generos: string[] };
 export function lerEndereco(caminho: string, busca: string, catalogo: readonly Titulo[]): URLSearchParams {
@@ -32,6 +32,7 @@ export const TEXTOS: Record<string, [string, string]> = {
  comunidade: ['Comunidade de fãs de anime', 'Veja quem está por aqui e o que a comunidade anda assistindo.'],
  jogos: ['Jogos de anime: corrida, memória, quiz e duelo', 'Doze jogos rápidos de anime: corrida do gato, corte ninja, memória, quebra-cabeça, quiz, duelo e mais.'],
  clubes: ['Clubes de anime', 'Grupos para conversar sobre cada anime.'],
+ notas: ['Notas de atualização', 'O que mudou no site, da mais nova para a mais antiga.'],
 };
 export const tituloDaPagina = (p: string, t?: { nome: string; ano: number }, genero = '') => t ? `${t.nome} (${t.ano}): sinopse, episódios e nota` : genero ? `Animes de ${genero}` : TEXTOS[p]?.[0] || '';
 /** Buscadores não clicam em janelas: para eles, o conteúdo aparece direto. */

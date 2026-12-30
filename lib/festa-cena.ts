@@ -1,11 +1,12 @@
-/** Neve e fogos desenhados numa tela só, por cima do site e sem receber toques. */
+/** Neve, fogos e lanternas. Vivem no fundo do rodapé (`chao` é a altura do cenário); sem `chao`, só aparece o que a pessoa soltar. */
 export type Cena = { parar: () => void; soltar: (x?: number, y?: number, quantos?: number) => void };
 const entre = (a: number, b: number) => a + Math.random() * (b - a), escolher = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 function tela(canvas: HTMLCanvasElement) {
  const c = canvas.getContext('2d')!; let w = 0, h = 0;
- const medir = () => { const r = Math.min(1.5, devicePixelRatio || 1); w = innerWidth; h = innerHeight; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); c.setTransform(r, 0, 0, r, 0, 0); };
- medir(); addEventListener('resize', medir);
- return { c, get w() { return w; }, get h() { return h; }, soltar: () => removeEventListener('resize', medir) };
+ const caixa = canvas.parentElement!;
+ const medir = () => { const r = Math.min(1.5, devicePixelRatio || 1); w = caixa.clientWidth; h = caixa.clientHeight; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); c.setTransform(r, 0, 0, r, 0, 0); };
+ medir(); const olho = new ResizeObserver(medir); olho.observe(caixa);
+ return { c, get w() { return w; }, get h() { return h; }, local: (e: PointerEvent) => { const q = canvas.getBoundingClientRect(); return [e.clientX - q.left, e.clientY - q.top] as const; }, soltar: () => olho.disconnect() };
 }
 function rodar(quadro: (dt: number, t: number) => void) {
  let id = 0, antes = 0, vivo = true;
@@ -21,14 +22,15 @@ function cristal(claro: boolean) {
  return desenho(72, c => { c.translate(36, 36); c.strokeStyle = claro ? '#7ea2d8' : '#fff'; c.lineCap = 'round'; c.shadowColor = claro ? '#7ea2d8' : '#bcd9ff'; c.shadowBlur = 5;
   for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.lineWidth = 2.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -31); c.stroke(); c.lineWidth = 1.5; for (const r of ramos) for (const l of [-1, 1]) { c.beginPath(); c.moveTo(0, -31 * r.em); c.lineTo(l * Math.sin(r.ang) * 31 * r.tam, -31 * r.em - Math.cos(r.ang) * 31 * r.tam); c.stroke(); } } });
 }
-export function nevar(canvas: HTMLCanvasElement, claro: boolean): Cena {
+export function nevar(canvas: HTMLCanvasElement, claro: boolean, chao = 0): Cena {
+ if (!chao) return { parar: () => {}, soltar: () => {} };
  const t = tela(canvas), { c } = t, cristais = Array.from({ length: 5 }, () => cristal(claro));
  const cor = claro ? '150,178,224' : '235,244,255', floco = desenho(32, k => { const g = k.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, `rgba(${cor},1)`); g.addColorStop(.35, `rgba(${cor},.85)`); g.addColorStop(1, `rgba(${cor},0)`); k.fillStyle = g; k.fillRect(0, 0, 32, 32); });
- const novo = (y?: number) => { const z = Math.random() ** 1.7, grande = z > .72 && Math.random() < .55; return { x: entre(-60, t.w + 60), y: y ?? entre(-80, -10), z, r: grande ? entre(7, 14) : 1.6 + z * 5, v: 22 + z * 62, fase: entre(0, 7), giro: entre(-.7, .7), a: entre(0, 6), arte: grande ? escolher(cristais) : floco, alfa: grande ? .8 : .35 + z * .6 }; };
- const flocos = Array.from({ length: Math.round(Math.min(190, Math.max(46, t.w * t.h / 11000))) }, () => novo(entre(-40, t.h)));
- let vento = 0, mx = -999, my = -999; const mover = (e: PointerEvent) => { mx = e.clientX; my = e.clientY; }; addEventListener('pointermove', mover, { passive: true });
+ const novo = (y?: number) => { const z = Math.random() ** 1.7, grande = z > .72 && Math.random() < .55; return { x: entre(-60, t.w + 60), y: y ?? entre(-80, -10), z, r: grande ? entre(4, 8) : 1.2 + z * 3, v: 12 + z * 30, fase: entre(0, 7), giro: entre(-.7, .7), a: entre(0, 6), arte: grande ? escolher(cristais) : floco, alfa: grande ? .8 : .35 + z * .6 }; };
+ const flocos = Array.from({ length: Math.round(Math.min(80, Math.max(16, t.w * t.h / 13000))) }, () => novo(entre(-40, t.h)));
+ let vento = 0, mx = -999, my = -999; const mover = (e: PointerEvent) => { [mx, my] = t.local(e); }; addEventListener('pointermove', mover, { passive: true });
  const parar = rodar((dt, s) => {
-  c.clearRect(0, 0, t.w, t.h); vento += ((Math.sin(s * .21) * 26 + Math.sin(s * .073) * 34) - vento) * dt;
+  c.clearRect(0, 0, t.w, t.h); vento += ((Math.sin(s * .21) * 10 + Math.sin(s * .073) * 14) - vento) * dt;
   for (const f of flocos) {
    f.y += f.v * dt; f.x += (vento * (.4 + f.z) + Math.sin(s * 1.1 + f.fase) * 13) * dt; f.a += f.giro * dt;
    const dx = f.x - mx, dy = f.y - my, d = dx * dx + dy * dy; if (d < 8100) { const e = Math.sqrt(d) || 1; f.x += dx / e * (90 - e) * 2.4 * dt; f.y += dy / e * (90 - e) * 1.6 * dt; }
@@ -42,10 +44,10 @@ export function nevar(canvas: HTMLCanvasElement, claro: boolean): Cena {
 const CORES = [['#ffd98a', '#fff3cf'], ['#5fa0ff', '#cfe2ff'], ['#b57bff', '#ecdcff'], ['#ff6fa8', '#ffd6e6'], ['#54e0b4', '#d5fff1'], ['#ff8a4f', '#ffe0c9']] as const;
 type Faisca = { x: number; y: number; px: number; py: number; vx: number; vy: number; vida: number; total: number; cor: string; peso: number; freio: number; larg: number; estala: boolean };
 type Foguete = { x: number; y: number; vx: number; vy: number; alvo: number; cor: readonly [string, string]; forma: number; forca: number };
-export function soltarFogos(canvas: HTMLCanvasElement, claro: boolean): Cena {
- const t = tela(canvas), { c } = t; let faiscas: Faisca[] = [], foguetes: Foguete[] = [], proximo = .4; const inicio = performance.now();
- const papel = Array.from({ length: Math.round(Math.min(46, t.w / 34)) }, () => ({ x: entre(0, t.w), y: entre(-t.h, t.h), v: entre(20, 46), l: entre(4, 8), a: entre(0, 6), g: entre(1, 3), cor: escolher(['#ffd98a', '#f2b84b', '#fff3cf', '#a970ff', '#4f8bff', '#ff6fa8']) }));
- const lancar = (x = entre(t.w * .08, t.w * .92), y = entre(t.h * .12, t.h * .42), forca = entre(.75, 1.2)) => { if (foguetes.length > 14) return; const de = x + entre(-90, 90), sobe = Math.sqrt(2 * 520 * Math.max(120, t.h - y)); foguetes.push({ x: de, y: t.h + 6, vx: (x - de) / (sobe / 520), vy: -sobe, alvo: y, cor: escolher(CORES), forma: Math.floor(entre(0, 5)), forca }); };
+export function soltarFogos(canvas: HTMLCanvasElement, claro: boolean, chao = 0): Cena {
+ const t = tela(canvas), { c } = t; let faiscas: Faisca[] = [], foguetes: Foguete[] = [], proximo = 1.5, quieto = 0;
+ const papel = Array.from({ length: chao ? Math.round(Math.min(20, t.w / 80)) : 0 }, () => ({ x: entre(0, t.w), y: entre(-t.h, t.h), v: entre(20, 46), l: entre(3, 5), a: entre(0, 6), g: entre(1, 3), cor: escolher(['#ffd98a', '#f2b84b', '#fff3cf', '#a970ff', '#4f8bff', '#ff6fa8']) }));
+ const lancar = (x = entre(t.w * .08, t.w * .92), y = chao ? entre(chao * .2, chao * .5) : entre(t.h * .12, t.h * .42), forca = chao ? entre(.4, .62) : entre(.75, 1.2)) => { if (foguetes.length > 14) return; const base = chao || t.h, de = x + entre(-90, 90) * (chao ? .2 : 1), sobe = Math.sqrt(2 * 520 * Math.max(chao ? 30 : 120, base - y)); foguetes.push({ x: de, y: base + 6, vx: (x - de) / (sobe / 520), vy: -sobe, alvo: y, cor: escolher(CORES), forma: Math.floor(entre(0, 5)), forca }); };
  const estourar = (f: Foguete) => {
   if (faiscas.length > 1700) return; const n = Math.round((t.w < 700 ? 58 : 96) * f.forca), segunda = escolher(CORES);
   const por = (a: number, v: number, extra: Partial<Faisca> = {}) => { const vida = entre(.9, 1.6); faiscas.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida, total: vida, cor: f.cor[0], peso: 95, freio: 1.7, larg: entre(1.3, 2.3), estala: false, ...extra }); };
@@ -59,8 +61,9 @@ export function soltarFogos(canvas: HTMLCanvasElement, claro: boolean): Cena {
   faiscas.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: 0, vy: 0, vida: .3, total: .3, cor: f.cor[1], peso: 0, freio: 0, larg: 130 * f.forca, estala: false });
  };
  const parar = rodar((dt, s) => {
+  quieto = faiscas.length || foguetes.length ? 0 : quieto + dt; if (quieto > .7) c.clearRect(0, 0, t.w, t.h); // Tira o rastro que o esmaecer não apaga.
   c.globalCompositeOperation = 'destination-out'; c.fillStyle = `rgba(0,0,0,${1 - Math.pow(.0009, dt)})`; c.fillRect(0, 0, t.w, t.h); c.globalCompositeOperation = claro ? 'source-over' : 'lighter'; c.lineCap = 'round';
-  proximo -= dt; if (proximo <= 0) { const festa = performance.now() - inicio < 11_000; lancar(); if (Math.random() < (festa ? .55 : .2)) setTimeout(lancar, entre(120, 420)); proximo = festa ? entre(.5, 1.2) : entre(3.8, 7.5); }
+  if (chao && (proximo -= dt) <= 0) { lancar(); proximo = entre(3.5, 8); }
   foguetes = foguetes.filter(f => { const y = f.y, x = f.x; f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; c.globalAlpha = 1; c.strokeStyle = '#ffe2a6'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, y); c.lineTo(f.x, f.y); c.stroke(); if (Math.random() < .7) faiscas.push({ x: f.x, y: f.y, px: f.x, py: f.y, vx: entre(-16, 16), vy: entre(20, 70), vida: .45, total: .45, cor: '#ffb85c', peso: 60, freio: 1, larg: 1, estala: false }); if (f.vy >= -70 || f.y <= f.alvo) { estourar(f); return false; } return true; });
   const novas: Faisca[] = [];
   faiscas = faiscas.filter(p => {
@@ -78,18 +81,18 @@ export function soltarFogos(canvas: HTMLCanvasElement, claro: boolean): Cena {
 }
 
 /** Noite de festival: vaga-lumes que fogem do ponteiro e lanternas de papel que sobem para o céu. */
-export function vagalumes(canvas: HTMLCanvasElement, claro: boolean): Cena {
+export function vagalumes(canvas: HTMLCanvasElement, claro: boolean, chao = 0): Cena {
  const t = tela(canvas), { c } = t, luz = (a: string, b: string) => desenho(48, k => { const g = k.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, '#fffbe0'); g.addColorStop(.14, a); g.addColorStop(.4, b); g.addColorStop(1, 'transparent'); k.fillStyle = g; k.fillRect(0, 0, 48, 48); });
  const luzes = claro ? [luz('#ffb545', '#ff9a2e55'), luz('#ff8a6a', '#ff6a5a44')] : [luz('#eaff8a', '#b6f04a55'), luz('#ffe38a', '#ffb84a55')];
  const papel = new Image(); papel.src = '/festas/lanterna-ceu.svg';
- const bichos = Array.from({ length: Math.round(Math.min(46, Math.max(16, t.w * t.h / 34000))) }, () => ({ x: entre(0, t.w), y: entre(t.h * .2, t.h), a: entre(0, 6.28), v: entre(10, 26), fase: entre(0, 6.28), ritmo: entre(.7, 1.7), r: entre(8, 19), arte: escolher(luzes), fuga: 0 }));
+ const bichos = Array.from({ length: chao ? Math.round(Math.min(24, Math.max(8, t.w * t.h / 34000))) : 0 }, () => ({ x: entre(0, t.w), y: entre(t.h * .2, t.h), a: entre(0, 6.28), v: entre(10, 26), fase: entre(0, 6.28), ritmo: entre(.7, 1.7), r: entre(5, 11), arte: escolher(luzes), fuga: 0 }));
  let lanternas: { x: number; y: number; v: number; r: number; fase: number; vida: number }[] = [], proxima = entre(2, 5), mx = -999, my = -999;
- const mover = (e: PointerEvent) => { mx = e.clientX; my = e.clientY; }; addEventListener('pointermove', mover, { passive: true });
- const lancar = (x = entre(t.w * .04, t.w * .96), y = t.h + 60, r = entre(13, 34)) => { if (lanternas.length < 46) lanternas.push({ x, y, v: 16 + r * 1.1, r, fase: entre(0, 6), vida: 0 }); };
+ const mover = (e: PointerEvent) => { [mx, my] = t.local(e); }; addEventListener('pointermove', mover, { passive: true });
+ const lancar = (x = entre(t.w * .04, t.w * .96), y = (chao || t.h) + (chao ? 0 : 60), r = chao ? entre(6, 12) : entre(13, 34)) => { if (lanternas.length < 46) lanternas.push({ x, y, v: 16 + r * 1.1, r, fase: entre(0, 6), vida: 0 }); };
  const parar = rodar((dt, s) => {
-  c.clearRect(0, 0, t.w, t.h); proxima -= dt; if (proxima <= 0) { lancar(); proxima = entre(5, 11); }
+  c.clearRect(0, 0, t.w, t.h); if (chao && (proxima -= dt) <= 0) { lancar(); proxima = entre(4, 9); }
   if (papel.complete && papel.naturalWidth) lanternas = lanternas.filter(l => {
-   l.vida += dt; l.y -= l.v * dt * Math.min(1, .4 + l.vida * .5); l.x += Math.sin(s * .5 + l.fase) * 12 * dt + 5 * dt; const alto = Math.max(0, Math.min(1, (l.y + 40) / (t.h * .34)));
+   l.vida += dt; l.y -= l.v * dt * Math.min(1, .4 + l.vida * .5); l.x += Math.sin(s * .5 + l.fase) * 12 * dt + 5 * dt; const alto = Math.max(0, Math.min(1, (l.y + (chao ? 0 : 40)) / ((chao || t.h) * (chao ? .5 : .34))));
    c.save(); c.globalAlpha = Math.min(1, l.vida * 2.2) * alto * (claro ? .85 : .8 + Math.sin(s * 7 + l.fase) * .08); c.translate(l.x, l.y); c.rotate(Math.sin(s * .9 + l.fase) * .09); c.drawImage(papel, -l.r, -l.r * 1.375, l.r * 2, l.r * 2.75); c.restore(); return l.y > -70 && alto > 0;
   });
   c.globalCompositeOperation = claro ? 'source-over' : 'lighter';

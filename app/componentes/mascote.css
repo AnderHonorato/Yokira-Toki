@@ -39,3 +39,6 @@
 body:has(.yokira-player,.yt-player,.administracao-area,.chat-global-pagina,dialog[open],.cookies,.convite-app,.mobile-more-panel.is-open) :is(.mascote,.mascote-bola){visibility:hidden;pointer-events:none}body:has(.yokira-player,.yt-player,.administracao-area,.chat-global-pagina,dialog[open],.cookies,.convite-app,.mobile-more-panel.is-open) .mascote *{pointer-events:none;animation-play-state:paused!important}
 @media(max-width:760px){.mascote{--m:100px}}@media(min-width:2200px){.mascote{--m:152px}}@media(min-width:3000px){.mascote{--m:172px}}
 @media(prefers-reduced-motion:reduce){.mascote *{animation:none!important}}html[data-calma=sim] .mascote-desenho i{animation:none!important}
+
+/* Há algo tocável embaixo: ele dá licença. */
+.mascote{transition-property:transform,opacity}.mascote-desenho{transition:rotate .5s cubic-bezier(.2,1.9,.4,1),scale .3s,opacity .3s}.mascote[data-atras=true]:not([data-acao=pego],[data-acao=agitado]) .mascote-desenho{opacity:.18}.mascote[data-atras=true] .mascote-toque{pointer-events:none}

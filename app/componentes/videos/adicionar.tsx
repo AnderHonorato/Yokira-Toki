@@ -3,7 +3,8 @@ import { usePendencia } from '@/lib/guarda-saida';
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { Check, FileVideo, Link2, Loader2, Scissors, Search, Trash2, UploadCloud, X } from 'lucide-react';
 import { Seletor } from '../seletor';
-import { BuscaFontesAnime } from '../busca-fontes-anime';
+import BuscarOficiais from './buscar-oficiais';
+import { paginaYoutube } from '@/lib/youtube';
 import { QUALIDADES } from '@/lib/qualidades';
 import { reconhecerVideo, separarLinks } from '@/lib/links-video';
 import { precisaConverter } from '@/lib/enviar-video';
@@ -64,7 +65,7 @@ export default function AdicionarVideos({ filme, nome, proximo, usados, armazena
  }
  return <section className="vd-adicionar" aria-label="Adicionar vídeos" data-sobre={sobre} onDragOver={e => { e.preventDefault(); setSobre(true); }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSobre(false); }} onDrop={soltar}>
   <header><h3>Adicionar {filme ? 'o filme' : 'vídeos'}</h3><button type="button" className="vd-icone" aria-label="Fechar" disabled={ocupado} onClick={fechar}><X size={19}/></button></header>
-  <div className="vd-fontes" role="tablist" aria-label="De onde vem o vídeo">{([['links', 'Links', Link2], ['arquivos', 'Do aparelho', UploadCloud], ['buscar', 'Buscar', Search]] as const).map(([id, rotulo, Icone]) => <button key={id} type="button" role="tab" aria-selected={aba === id} disabled={ocupado} onClick={() => setAba(id)}><Icone size={20}/>{rotulo}</button>)}</div>
+  <div className="vd-fontes" role="tablist" aria-label="De onde vem o vídeo">{([['links', 'Links', Link2], ['arquivos', 'Do aparelho', UploadCloud], ['buscar', 'Canais oficiais', Search]] as const).map(([id, rotulo, Icone]) => <button key={id} type="button" role="tab" aria-selected={aba === id} disabled={ocupado} onClick={() => setAba(id)}><Icone size={20}/>{rotulo}</button>)}</div>
   {aba === 'links' && <div className="vd-entrada"><label className="sr-only" htmlFor="vd-links">Links dos vídeos</label>
    <textarea id="vd-links" rows={3} disabled={ocupado} value={texto} onChange={e => setTexto(e.target.value)} onPaste={colar} placeholder={'Cole um ou vários links, um por linha'}/>
    <div className="vd-pe"><small>YouTube, Drive, Vimeo, Dailymotion, OK.ru, Streamable, Bunny, Dropbox, Archive, MP4, HLS ou código de incorporar</small><button type="button" className="button button-primary" disabled={ocupado || !texto.trim()} onClick={() => lerLinks(texto)}>Adicionar</button></div>
@@ -72,7 +73,7 @@ export default function AdicionarVideos({ filme, nome, proximo, usados, armazena
   {aba === 'arquivos' && <div className="vd-entrada">{armazenamento === false && <p className="vd-aviso" role="status"><b>Falta ativar o armazenamento.</b> Entre no painel da Cloudflare, abra <b>R2</b> e ative. Até lá, use links.</p>}
    <button type="button" className="vd-soltar" disabled={ocupado} onClick={() => arquivos.current?.click()}><FileVideo size={34}/><b>Solte os vídeos aqui ou toque para escolher</b><small>MP4, WebM, MKV, MOV, M4V e TS · até 5 GB cada</small></button>
    <input ref={arquivos} hidden type="file" multiple accept="video/*,.mkv,.mov,.m4v,.ts,.avi" aria-label="Escolher vídeos" onChange={e => receber(e.target.files)}/></div>}
-  {aba === 'buscar' && <div className="vd-entrada"><BuscaFontesAnime disabled={ocupado} onSelecionar={r => { const v = reconhecerVideo(r.embedUrl!); if ('video' in v) entrar([novoItem({ video: v.video, origem: r.provedor, titulo: '', numero: 0, capa: v.video.capa || '' })]); }}/></div>}
+  {aba === 'buscar' && <div className="vd-entrada"><BuscarOficiais nome={nome} preso={ocupado} adicionar={(o, canal) => { const v = reconhecerVideo(paginaYoutube(o.id)); if ('video' in v) entrar([novoItem({ video: v.video, origem: canal, titulo: '', numero: 0, capa: v.video.capa || '' })]); }}/></div>}
   {!!itens.length && <>
    {itens.length > 1 && !filme && <div className="vd-modo" role="group" aria-label="O que são estes vídeos"><button type="button" aria-pressed={!juntos} disabled={ocupado} onClick={() => setJuntos(false)}>São episódios</button><button type="button" aria-pressed={juntos} disabled={ocupado} onClick={() => setJuntos(true)}>São qualidades do mesmo episódio</button></div>}
    <ol className="vd-fila">{itens.map((i, n) => { const preso = ocupado || i.fase === 'salvo', principal = !juntos || !n; return <li key={i.id} data-fase={i.fase}>

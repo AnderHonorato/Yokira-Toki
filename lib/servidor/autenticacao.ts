@@ -58,7 +58,7 @@ export function obterAutenticacao(cadastroFechado = false) {
 const NOMES_SESSAO = ['__Secure-yokira_conta.session_token', 'yokira_conta.session_token'], RENOVAR = 6 * 86_400_000;
 let chaveAssinatura: { secret: string; chave: Promise<CryptoKey> } | undefined;
 /** Token do cookie, só quando a assinatura feita com o segredo do servidor confere. */
-async function tokenAssinado(request: Request, secret: string): Promise<string | null> {
+export async function tokenDaSessao(request: Request, secret: string): Promise<string | null> {
     const cookies = new Map((request.headers.get('cookie') || '').split(';').map(c => { const i = c.indexOf('='); return [c.slice(0, i).trim(), c.slice(i + 1).trim()] as const; }));
     const bruto = NOMES_SESSAO.map(n => cookies.get(n)).find(Boolean);
     if (!bruto) return null;
@@ -77,7 +77,7 @@ async function tokenAssinado(request: Request, secret: string): Promise<string |
  */
 export async function obterSessaoConta(request: Request): Promise<SessaoConta | null> {
     if (!request.headers.get('cookie')?.includes('yokira_conta.session_token=')) return null;
-    const token = await tokenAssinado(request, configuracaoAutenticacao().secret);
+    const token = await tokenDaSessao(request, configuracaoAutenticacao().secret);
     if (!token) return null;
     const [linha] = await getDb().select({ id: esquema.user.id, nome: esquema.user.name, email: esquema.user.email, verificado: esquema.user.emailVerified, expira: esquema.session.expiresAt })
         .from(esquema.session).innerJoin(esquema.user, eq(esquema.user.id, esquema.session.userId)).where(eq(esquema.session.token, token)).limit(1);

@@ -1,0 +1,8 @@
+.saude{margin-bottom:22px;padding:18px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}.saude[data-ruim=true]{border-color:#e2566f}
+.saude header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.administracao .saude h2{margin:0;font-size:16px}
+.saude>p{margin:0 0 14px;color:#ff8a9d;font-size:14px;line-height:1.5}[data-theme=light] .saude>p{color:#b3213d}
+.saude ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 26px;margin:0;padding:0;list-style:none}.saude li{display:flex;align-items:flex-start;gap:11px;min-width:0}
+.saude li div{flex:1;min-width:0}.saude li b{display:block;font-weight:600}.saude li small{color:var(--dim);font-size:13px;line-height:1.45}.saude li>svg{flex:none;color:var(--dim)}
+.saude [data-estado=bem]>svg:last-child{color:#35b06f}.saude [data-estado=atencao]>svg:last-child{color:#dd9a2e}.saude [data-estado=fora]>svg:last-child{color:#e2566f}
+@media(max-width:760px){.saude ul{grid-template-columns:1fr;gap:16px}}
+.testes-chave{display:flex;align-items:center;gap:14px;margin-top:22px;padding:16px 18px;border:1px solid var(--border);border-radius:14px}.testes-chave div{flex:1}.testes-chave b{display:block}.testes-chave small{color:var(--dim);font-size:13px}

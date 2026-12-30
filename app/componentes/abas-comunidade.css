@@ -1,0 +1,5 @@
+.abas-comunidade{display:flex;gap:4px;width:max-content;max-width:100%;margin:26px 0 -8px;padding:4px;border:1px solid var(--border);border-radius:14px}
+.abas-comunidade button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;color:var(--dim);font-size:14px;transition:background .25s,color .25s}
+.abas-comunidade button:hover{color:var(--text)}.abas-comunidade [aria-current]{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}
+@media(max-width:560px){.abas-comunidade{width:100%;margin-top:18px}.abas-comunidade button{flex:1;padding:0 8px}}
+@media(max-width:560px){.abas-comunidade{margin-bottom:14px}}

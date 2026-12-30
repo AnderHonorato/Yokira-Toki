@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { catalogo, editoriais, type Anime, type Editorial } from '../catalogo';
+import { completarFicha } from '../pistas';
 import { podeVideos, talvezVideos, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
 import { validarAlteracaoAcervo } from './validacao-acervo';
@@ -40,7 +41,7 @@ async function montarAcervo(db: Db): Promise<Acervo> {
         if (validado.tipo === 'titulo') titulos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: titulosOcultos.get(item.alvo_id) ?? false });
         else if (textos.has(item.alvo_id)) textos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: !!item.oculto });
     }
-    return { catalogo: [...titulos.values()], editoriais: [...textos.values()] };
+    return { catalogo: [...titulos.values()].map(completarFicha), editoriais: [...textos.values()] };
 }
 export async function salvarAcervo(db: Db, usuario: Usuario, payload: Record<string, unknown>) {
     if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode editar o acervo.', 403);
