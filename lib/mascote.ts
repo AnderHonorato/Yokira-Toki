@@ -24,7 +24,7 @@ const lerDitas = (): string[] => { try { const v: unknown = JSON.parse(localStor
 const guardarDitas = (l: string[]) => { try { localStorage.setItem(CHAVE, JSON.stringify(l)); } catch { /* Vale só nesta visita. */ } };
 
 /** O trecho da tela está livre? Fundo e cartão vazio servem; texto, imagem e botão, não. */
-function livre(x: number, y: number, l: number, a: number) {
+export function livre(x: number, y: number, l: number, a: number) {
  if (x < 4 || y < 4 || x + l > innerWidth - 4 || y + a > innerHeight - 4) return false;
  const textos = new Set<Element>();
  for (const fx of [.12, .5, .88]) for (const fy of [.25, .8]) {

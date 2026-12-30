@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Gamepad2, Sparkles } from 'lucide-react';
 import { nevar, soltarFogos, vagalumes, type Cena } from '@/lib/festa-cena';
 import { festaDe, useTela } from '@/lib/tela';
+import { livre } from '@/lib/mascote';
 import './festa.css';
 
 const PEDIDO = 'yokira:fogos';
@@ -12,22 +13,58 @@ function useFesta() {
  useEffect(() => { const ver = () => setAgora(new Date()); const t0 = setTimeout(ver, 0), t = setInterval(ver, 30_000); return () => { clearTimeout(t0); clearInterval(t); }; }, []);
  return { festa: agora ? festaDe(escolha, agora) : '', calma, pronto: !!agora };
 }
-/** Decoração do site: luzes, galhos, neve ou fogos. Some durante os vídeos. */
-export function Festa({ claro, video }: { claro: boolean; video: boolean }) {
- const { festa, calma, pronto } = useFesta(), quadro = useRef<HTMLCanvasElement>(null), cena = useRef<Cena | null>(null);
+const CENAS = { natal: nevar, anonovo: soltarFogos, verao: vagalumes }, parado = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+/** Fogos e lanternas que a pessoa solta: tomam a tela por alguns segundos e vão embora. Sem pedido, nada passa na frente do conteúdo. */
+export function Festa({ video }: { video: boolean }) {
+ const { festa, calma, pronto } = useFesta(), quadro = useRef<HTMLCanvasElement>(null);
  useEffect(() => { if (pronto) document.documentElement.dataset.festa = festa; }, [festa, pronto]);
  useEffect(() => {
-  if (!festa || video || calma || !quadro.current || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const c = ({ natal: nevar, anonovo: soltarFogos, verao: vagalumes })[festa](quadro.current, claro); cena.current = c;
-  // Os fogos do dia a dia estouram atrás da página; os que a pessoa solta vêm para a frente por alguns segundos.
-  let volta: ReturnType<typeof setTimeout>; const caixa = quadro.current.parentElement!, frente = () => { caixa.dataset.frente = 'true'; clearTimeout(volta); volta = setTimeout(() => { delete caixa.dataset.frente; }, 6500); };
-  const pedir = (e: Event) => { frente(); const p = (e as CustomEvent<{ x?: number; y?: number; n?: number }>).detail || {}; c.soltar(p.x, p.y, p.n); };
-  addEventListener(PEDIDO, pedir); return () => { clearTimeout(volta); removeEventListener(PEDIDO, pedir); c.parar(); cena.current = null; };
- }, [festa, video, calma, claro]);
+  if (!festa || video || calma || parado()) return;
+  let cena: Cena | null = null, fim: ReturnType<typeof setTimeout>; const parar = () => { cena?.parar(); cena = null; };
+  const pedir = (e: Event) => { if (!quadro.current) return; cena ||= CENAS[festa](quadro.current, document.documentElement.dataset.theme === 'light'); clearTimeout(fim); fim = setTimeout(parar, festa === 'verao' ? 26_000 : 9000); const p = (e as CustomEvent<{ x?: number; y?: number; n?: number }>).detail || {}; cena.soltar(p.x, p.y, p.n); };
+  addEventListener(PEDIDO, pedir); return () => { clearTimeout(fim); removeEventListener(PEDIDO, pedir); parar(); };
+ }, [festa, video, calma]);
  if (!festa) return null;
- return <div className="festa" data-tipo={festa} data-video={video} aria-hidden="true"><canvas ref={quadro}/></div>;
+ return <><div className="festa" data-tipo={festa} data-video={video} aria-hidden="true"><canvas ref={quadro}/></div>{!video && !calma && <Visitante key={festa} festa={festa}/>}</>;
 }
-export const FioDeLuzes = () => <span className="festa-fio" aria-hidden="true"><i/><i/><i/><i/><i/><b className="festa-galho"/><b className="festa-galho" data-lado="esquerda"/></span>;
+/** O cabeçalho vestido: paisagem por dentro, beiral pendurado e um enfeite no canto. */
+export const EnfeiteTopo = () => <><span className="festa-teto" aria-hidden="true"><i/></span><span className="festa-fio" aria-hidden="true"><i/><b className="festa-galho"/></span></>;
+/** O fundo vivo do rodapé. Só trabalha enquanto está à vista. */
+export function CenaRodape() {
+ const { festa, calma } = useFesta(), quadro = useRef<HTMLCanvasElement>(null);
+ useEffect(() => {
+  const k = quadro.current; if (!festa || calma || !k || parado()) return; let cena: Cena | null = null;
+  const olho = new IntersectionObserver(([e]) => { if (e.isIntersecting) cena ||= CENAS[festa](k, false, Math.max(60, k.parentElement!.clientHeight - k.closest('footer')!.clientHeight)); else { cena?.parar(); cena = null; } });
+  olho.observe(k); return () => { olho.disconnect(); cena?.parar(); };
+ }, [festa, calma]);
+ return festa ? <span className="festa-rodape" aria-hidden="true"><canvas ref={quadro}/></span> : null;
+}
+const FOFOS = { natal: ['pinguim', 'urso', 'biscoito'], anonovo: ['ovelha', 'mochi', 'gatinho'], verao: ['shiba', 'pintinho', 'melancia'] } as const, VISITA = 'yokira-visita';
+/** Lugar vazio de verdade: sem texto, botão nem imagem, nem por baixo. */
+function lugarVazio(lado: number) {
+ const teto = innerWidth > 760 ? 150 : 60, piso = innerHeight - lado - (innerWidth > 760 ? 24 : 110);
+ for (let i = 0; i < 60; i++) {
+  const x = 12 + Math.random() * (innerWidth - lado - 24), y = teto + Math.random() * (piso - teto);
+  if (livre(x, y, lado, lado) && ![[.1, .1], [.9, .1], [.5, .5], [.1, .9], [.9, .9]].some(([a, b]) => document.elementsFromPoint(x + lado * a, y + lado * b).some(e => e.matches('img,video,iframe,a,button,.mascote,.mascote *,.footer,.footer *')))) return { x, y };
+ }
+ return null;
+}
+/** Um fofo de cada vez aparece num canto vazio, acena e vai embora. O descanso entre visitas é de alguns minutos e vale mesmo recarregando. */
+function Visitante({ festa }: { festa: keyof typeof FOFOS }) {
+ const [visita, setVisita] = useState<{ nome: string; x: number; y: number; lado: number; saindo?: boolean } | null>(null);
+ useEffect(() => {
+  if (parado()) return; let t: ReturnType<typeof setTimeout>, presente = false, vez = Math.floor(Math.random() * 3);
+  const ultima = () => { try { return Number(sessionStorage.getItem(VISITA)) || 0; } catch { return 0; } };
+  const sair = () => { if (!presente) return; presente = false; clearTimeout(t); setVisita(v => v && { ...v, saindo: true }); t = setTimeout(() => { setVisita(null); marcar(180_000 + Math.random() * 120_000); }, 450); };
+  const marcar = (ms: number) => { t = setTimeout(() => {
+   const lado = innerWidth > 760 ? 84 : 60, lugar = document.visibilityState === 'visible' && !document.querySelector('dialog[open],.jg-partida') ? lugarVazio(lado) : null; if (!lugar) return marcar(20_000);
+   presente = true; try { sessionStorage.setItem(VISITA, String(Date.now())); } catch { /* O descanso vale só nesta página. */ } setVisita({ nome: FOFOS[festa][vez++ % 3], ...lugar, lado }); t = setTimeout(sair, 7000);
+  }, ms); };
+  marcar(Math.max(25_000, ultima() + 180_000 - Date.now())); addEventListener('scroll', sair, { passive: true, capture: true }); addEventListener('resize', sair);
+  return () => { clearTimeout(t); removeEventListener('scroll', sair, { capture: true }); removeEventListener('resize', sair); };
+ }, [festa]);
+ return visita && <span className="festa-fofo" data-saindo={visita.saindo} aria-hidden="true" style={{ left: visita.x, top: visita.y, width: visita.lado, height: visita.lado }}><img src={`/festas/fofos/${visita.nome}.svg`} alt=""/></span>;
+}
 const Casa = ({ n, nome }: { n: number; nome: string }) => <span><b key={n}>{String(n).padStart(2, '0')}</b><small>{nome}</small></span>;
 /** Contagem na página inicial; nos dez segundos finais, toma a tela toda. */
 export function ContagemFesta({ destaque, jogar }: { destaque: boolean; jogar?: () => void }) {
