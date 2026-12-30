@@ -5,7 +5,7 @@ import { loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, inteiro, texto } from './validacao';
 
 /** Conversas privadas, sessões, senhas e contadores ficam fora: não servem para restaurar o site e não devem circular num arquivo. */
-const FORA = ['auth_sessoes', 'auth_credenciais', 'auth_verificacoes', 'auth_limites', 'auth_tentativas', 'links_senha', 'limites', 'chat_digitando', 'paginas_prontas', 'falhas_site', 'd1_migrations', 'mensagens_privadas', 'aparelhos_aviso', 'presenca_viva', 'edicoes_abertas'];
+const FORA = ['auth_sessoes', 'auth_credenciais', 'auth_verificacoes', 'auth_limites', 'auth_tentativas', 'links_senha', 'equipe_codigos', 'equipe_confirmadas', 'limites', 'chat_digitando', 'paginas_prontas', 'falhas_site', 'd1_migrations', 'mensagens_privadas', 'aparelhos_aviso', 'presenca_viva', 'edicoes_abertas'];
 const PESADAS = new Set(['chat_imagens', 'imagem_partes', 'midia', 'perfis_sociais', 'banners']);
 export const DIAS_COPIA = 7;
 function dono(usuario: Usuario | null) { if (usuario?.papel !== 'administrador' || usuario.suspenso) throw new ErroApi('Só um administrador pode copiar o site.', 403); }

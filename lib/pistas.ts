@@ -15,9 +15,9 @@ export const FICHAS: Record<string, { nomes: string; trailer?: string }> = {
  'cyberpunk-edgerunners': { nomes: 'Cyberpunk Mercenários', trailer: 'ax5YUmkWf_Y' },
  'diarios-de-uma-apotecaria': { nomes: 'Kusuriya no Hitorigoto, The Apothecary Diaries, Drugstore Soliloquy', trailer: 'oyHqh8ue4zw' },
  'a-voz-do-silencio': { nomes: 'Koe no Katachi, A Silent Voice, The Shape of Voice', trailer: 'Sy4bPCuzfiQ' },
- 'mob-psycho-100': { nomes: 'Mob Psycho 100 II, Mobu Saiko', trailer: 'Pr43Sayk37s' },
- 'jujutsu-kaisen': { nomes: 'JJK, Jujutsu Kaisen 2nd Season, Batalha de Feiticeiros', trailer: 'O6qVieflwqs' },
- haikyu: { nomes: 'Haikyuu, Haikyuu 2nd Season', trailer: 'qK_ASmBoiz0' },
+ 'mob-psycho-100': { nomes: 'Mobu Saiko, Mob Psycho 100 II, Mob Psycho 100 III', trailer: 'mV39saBlBLI' },
+ 'jujutsu-kaisen': { nomes: 'JJK, Batalha de Feiticeiros, Jujutsu Kaisen 2nd Season', trailer: 'RIyb52EMx8c' },
+ haikyu: { nomes: 'Haikyuu, Haikyuu 2nd Season, To the Top', trailer: '9kLRkH9zC5k' },
  'chainsaw-man-reze': { nomes: 'Chainsaw Man Reze-hen, Chainsaw Man The Movie Reze Arc, O Homem da Motosserra', trailer: 'pv8A7eubPQQ' },
  monster: { nomes: 'Naoki Urasawa Monster' },
 };

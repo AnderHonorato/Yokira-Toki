@@ -1,4 +1,5 @@
 import { getDb } from '../../../db';
+import { ACOES_DUAS_ETAPAS, atenderDuasEtapas, duasEtapasLigada, exigirDuasEtapas } from '../../../lib/servidor/duas-etapas';
 import { comReserva } from '../../../lib/servidor/guardado';
 import { avisarAparelhos } from '../../../lib/servidor/aparelho';
 import { listarMarcos } from '../../../lib/servidor/categorias';
@@ -62,6 +63,8 @@ export async function GET(request: Request) {
         if (acaoDaEquipe(acao)) {
             const { db, usuario } = await contexto(request);
             exigirEquipe(usuario, acao, await lerAreas(db, usuario));
+            if (ACOES_DUAS_ETAPAS.has(acao)) return resposta(await atenderDuasEtapas(request, db, usuario, acao, null));
+            await exigirDuasEtapas(request, db, usuario);
             if (acao in leiturasEquipe) return resposta(await leiturasEquipe[acao](db, usuario, url.searchParams));
         }
         // Públicos e iguais para todos: continuam respondendo mesmo com o banco fora do ar.
@@ -119,6 +122,7 @@ export async function GET(request: Request) {
                     { id: 'imagens', nome: 'Espaço grande para imagens', pronto: !!(env as unknown as { BUCKET?: unknown }).BUCKET, ajuda: 'As fotos já funcionam pelo banco. Ative o R2 na Cloudflare para ter mais espaço.' },
                     { id: 'captcha', nome: 'Captcha da Cloudflare', pronto: turnstileLigado(), ajuda: 'O nosso já protege o cadastro. Para trocar, informe TURNSTILE_SITE_KEY e TURNSTILE_SECRET_KEY.' },
                     { id: 'anuncios', nome: 'Anúncios', pronto: !!obterPublicidade(await lerSite(db)), ajuda: 'Cole os códigos do AdSense em Site, Geral, Propaganda.' },
+                    { id: 'duas-etapas', nome: 'Verificação em duas etapas', pronto: await duasEtapasLigada(db), ajuda: temCorreio() ? 'Ligue mais acima, nesta mesma tela.' : 'Precisa do envio por e-mail: salve RESEND_API_KEY e EMAIL_REMETENTE na Cloudflare.' },
                     { id: 'contato', nome: 'E-mail de contato', pronto: !!((await lerSite(db)).buscadores.contato || emailContato()), ajuda: 'Preencha em Site, Geral. Aparece na página de contato e o AdSense confere.' },
                     { id: 'denuncias', nome: 'Denúncias em dia', pronto: resumo.denuncias === 0, ajuda: `${resumo.denuncias} aguardando análise.` },
                 ] });
@@ -153,6 +157,8 @@ async function escrever(request: Request, feita: { acao: string; autor: string }
         const { db, usuario } = await contexto(request);
         feita.acao = acao; feita.autor = usuario.id;
         exigirEscrita(usuario, acao, acaoDaEquipe(acao) ? await lerAreas(db, usuario) : null);
+        if (ACOES_DUAS_ETAPAS.has(acao)) return resposta(await atenderDuasEtapas(request, db, usuario, acao, payload));
+        if (acaoDaEquipe(acao)) await exigirDuasEtapas(request, db, usuario);
         await conferirSite(db, usuario, acao, payload);
         const escrita = escritasEquipe[acao] || escritasAbertas[acao];
         if (escrita) return resposta(await escrita(db, usuario, payload));

@@ -66,3 +66,5 @@
 @keyframes eq-enche{from{scale:0 1}}
 @media(max-width:700px){.eq-topo .segmentos,.eq .eq-busca{flex:1 1 100%;max-width:none}.eq .eq-quatro{grid-template-columns:1fr 1fr}.eq-mes p{flex:1 1 100%;margin:4px 0 0;justify-content:center}.eq-mes{justify-content:center}.eq-gente .button{flex:1}.eq-livro li{grid-template-columns:42px minmax(0,1fr) auto;gap:8px}}
 @media(prefers-reduced-motion:reduce){.eq *,.eq-hoje *,.eq-espaco *,.eq-versoes *{animation:none!important}}
+
+.geral-ranking.uso-areas{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));column-gap:26px}.uso-areas [data-parado]{color:var(--dim)}

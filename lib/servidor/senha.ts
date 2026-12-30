@@ -43,16 +43,18 @@ export async function novaSenha(p: Record<string, unknown> | null) {
 /** Ponte de e-mail: liga sozinha quando RESEND_API_KEY e EMAIL_REMETENTE existirem. */
 const correio = () => { const v = env as unknown as Record<string, string | undefined>; return v.RESEND_API_KEY?.trim() && v.EMAIL_REMETENTE?.trim() ? { chave: v.RESEND_API_KEY.trim(), de: v.EMAIL_REMETENTE.trim() } : null; };
 export const temCorreio = () => !!correio();
+export async function enviarCorreio(para: string, assunto: string, corpo: string) {
+ const c = correio(); if (!c) throw new ErroApi('O envio por e-mail ainda não está ligado.', 503);
+ const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${c.chave}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: c.de, to: [para], subject: assunto, text: corpo }) });
+ if (!r.ok) throw new Error(`Envio de e-mail recusado: ${r.status}`);
+}
 /** A resposta é igual existindo ou não a conta. */
 export async function esqueciSenha(email: string, origem: string) {
- const c = correio();
- if (!c) throw new ErroApi('O envio por e-mail ainda não está ligado. Fale com a equipe.', 503);
+ if (!correio()) throw new ErroApi('O envio por e-mail ainda não está ligado. Fale com a equipe.', 503);
  const db = getDb(), [conta] = await db.all<{ id: string }>(sql`select u.id from auth_usuarios u join auth_credenciais a on a.usuario_id=u.id and a.provedor_id='credential' where u.email=${email}`);
  if (conta) {
   const link = await criarLink(db, conta.id, origem, null), nome = (await lerSite(db)).nome;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${c.chave}`, 'Content-Type': 'application/json' },
-   body: JSON.stringify({ from: c.de, to: [email], subject: `Crie uma senha nova no ${nome}`, text: `Oi! Para criar uma senha nova, abra este link em até 1 hora:\n\n${link}\n\nSe não foi você, ignore esta mensagem. Sua senha continua a mesma.` }) });
-  if (!r.ok) throw new Error(`Envio de e-mail recusado: ${r.status}`);
+  await enviarCorreio(email, `Crie uma senha nova no ${nome}`, `Oi! Para criar uma senha nova, abra este link em até 1 hora:\n\n${link}\n\nSe não foi você, ignore esta mensagem. Sua senha continua a mesma.`);
  }
  return { ok: true };
 }

@@ -1,4 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
+import { marcarFillers } from '../fillers';
 import { obterAcervo } from './catalogo-administrativo';
 import { podeVideos, talvezVideos, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi, identificador } from './validacao';
@@ -8,7 +9,7 @@ import { anexarFontesEpisodios, consultasSalvarFontes, type FonteEpisodio } from
 import { validarFontesEpisodio } from './validacao-fontes-episodio';
 
 export type Temporada = { id: string; tituloId: string; numero: number; nome: string; ordem: number; arquivado: boolean };
-export type Episodio = { id: string; tituloId: string; temporadaId: string | null; numero: number; titulo: string; sinopse: string; duracao: number; videoUrl: string; poster: string; publicado: boolean; estreiaEm: number | null; arquivado: boolean; fontes?: FonteEpisodio[] };
+export type Episodio = { id: string; tituloId: string; temporadaId: string | null; numero: number; titulo: string; sinopse: string; duracao: number; videoUrl: string; poster: string; publicado: boolean; estreiaEm: number | null; arquivado: boolean; fontes?: FonteEpisodio[]; filler?: true };
 type TemporadaDb = { id: string; titulo_id: string; numero: number; nome: string; ordem: number; arquivado: number };
 type EpisodioDb = { id: string; titulo_id: string; temporada_id: string | null; numero: number; titulo: string; sinopse: string; duracao: number; video_url: string; poster: string; publicado: number; estreia_em: number | null; arquivado: number };
 const temporada = (p: TemporadaDb): Temporada => ({ id: p.id, tituloId: p.titulo_id, numero: p.numero, nome: p.nome, ordem: p.ordem, arquivado: !!p.arquivado });
@@ -48,7 +49,10 @@ export async function obterEpisodiosPublicos(db: Db, valor: unknown, origem?: st
     const seguros = episodios.filter(p => { try { if (p.video_url) enderecoMidia(p.video_url, 'Vídeo'); if (p.poster) enderecoMidia(p.poster, 'Pôster'); return true; } catch { return false; } });
     const disponiveis = (await anexarFontesEpisodios(db, seguros.map(episodio), true, origem)).filter(p => p.fontes.length);
     const comEpisodios = new Set(disponiveis.map(p => p.temporadaId));
-    return { temporadas: temporadas.filter(p => comEpisodios.has(p.id)).map(temporada), episodios: disponiveis };
+    // Uma falha aqui não pode tirar os vídeos do ar.
+    const manuais = disponiveis.length ? await db.all<{ id: string; filler: number }>(sql`select m.episodio_id id,m.filler from marcas_episodio m join episodios e on e.id=m.episodio_id where e.titulo_id=${tituloId} and m.filler is not null`).catch(() => []) : [];
+    const abertas = temporadas.filter(p => comEpisodios.has(p.id)).map(temporada);
+    return { temporadas: abertas, episodios: marcarFillers(titulo.slug, disponiveis, abertas, new Map(manuais.map(m => [m.id, !!m.filler]))) };
 }
 function auditoria(usuario: Usuario, acao: string, tipo: string, id: string, motivo: string): SQL {
     return sql`insert into registros_moderacao(id,autor_id,acao,alvo_tipo,alvo_id,motivo,criado_em)

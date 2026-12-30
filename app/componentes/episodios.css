@@ -28,3 +28,5 @@
 @media(prefers-reduced-motion:reduce){.ep-parado::after{animation:none}}
 
 .ep-esconder{min-height:40px;font-size:13px}.ep-esconder[aria-pressed=true]{color:var(--accent)}
+
+.ep-filler{margin-left:8px;padding:1px 8px;border:1px solid color-mix(in srgb,#ffb86b 60%,transparent);border-radius:99px;color:#ffc98f;font-size:11px;font-style:normal;font-weight:700}[data-theme=light] .ep-filler{color:#8a4b00}

@@ -85,6 +85,14 @@ export const salvarMarcas: Escrita = async (db, usuario, p) => {
   on conflict(episodio_id) do update set abertura_inicio=excluded.abertura_inicio,abertura_fim=excluded.abertura_fim,creditos=excluded.creditos returning episodio_id`]);
  return { ok: true, episodios: r.results?.length || 0 };
 };
+export const salvarFiller: Escrita = async (db, usuario, p) => {
+ exigirAtivo(usuario);
+ if (!talvezVideos(usuario)) throw new ErroApi('Sua conta não pode marcar fillers.', 403);
+ const id = identificador(p.episodioId), filler = p.filler === true;
+ const [r] = await loteAtomico(db, [sql`insert into marcas_episodio(episodio_id,filler) select id,${filler ? 1 : 0} from episodios where id=${id} and ${podeVideos(usuario.id)} on conflict(episodio_id) do update set filler=excluded.filler returning episodio_id`]);
+ if (!r.results?.length) throw new ErroApi('Episódio não encontrado ou permissão encerrada.', 404);
+ return { ok: true, filler };
+};
 type Comentario = { respostaId: string | null; reacoes: string; id: string; corpo: string; spoiler: number; segundo: number | null; criadoEm: number; autor: string };
 /** O texto com spoiler nem sai do servidor antes de a pessoa ver o episódio ou pedir para revelar. */
 export const lerComentarios: Leitura = async (db, usuario, busca) => {

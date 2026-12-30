@@ -1,4 +1,6 @@
 'use client';
+import { proximoEpisodio } from '@/lib/fillers';
+import { usePulaFiller } from '@/lib/usar-filler';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Play, X } from 'lucide-react';
 import { avisarPortal, mensagemErro } from '@/lib/favoritos';
@@ -27,8 +29,10 @@ export default function ContinuarAssistindo({ logado, navegar }: { logado: boole
 /** Botão da página do anime: continua do ponto certo ou começa pelo primeiro episódio. Sem vídeo, não aparece. */
 /** `semVideo` ocupa o lugar quando ainda não há episódio para abrir. */
 export function BotaoContinuar({ logado, tituloId, navegar, semVideo = null }: { logado: boolean; tituloId: string; navegar: Navegar; semVideo?: ReactNode }) {
- const item = useSituacao(logado, tituloId)?.itens[0], [primeiro, setPrimeiro] = useState(''), [rotulo, setRotulo] = useState('Assistir'), [lido, setLido] = useState(false);
- useEffect(() => { let vivo = true; lerEpisodios(tituloId).then(d => { const e = primeiroEpisodio(d); if (vivo) { setPrimeiro(e?.id || ''); setRotulo(e && (e.temporadaId || d.episodios.length > 1) ? `Assistir ep. ${e.numero}` : 'Assistir'); setLido(true); } }).catch(() => { if (vivo) setLido(true); }); return () => { vivo = false; }; }, [tituloId]);
+ const situacao = useSituacao(logado, tituloId)?.itens[0], semFiller = usePulaFiller(), [lista, setLista] = useState<Awaited<ReturnType<typeof lerEpisodios>>['episodios']>([]), [primeiro, setPrimeiro] = useState(''), [rotulo, setRotulo] = useState('Assistir'), [lido, setLido] = useState(false);
+ useEffect(() => { let vivo = true; lerEpisodios(tituloId).then(d => { const e = primeiroEpisodio(d); if (vivo) { setPrimeiro(e?.id || ''); setLista(d.episodios); setRotulo(e && (e.temporadaId || d.episodios.length > 1) ? `Assistir ep. ${e.numero}` : 'Assistir'); setLido(true); } }).catch(() => { if (vivo) setLido(true); }); return () => { vivo = false; }; }, [tituloId]);
+ // O próximo da fila é filler e a pessoa pula: vale o seguinte.
+ const onde = lista.findIndex(e => e.id === situacao?.episodioId), pulo = semFiller && situacao?.novo && lista[onde]?.filler ? proximoEpisodio(lista, onde, true) : undefined, item = situacao && pulo ? { ...situacao, episodioId: pulo.id, numero: pulo.numero } : situacao;
  const id = item?.episodioId || primeiro;
  return id ? <button type="button" className="button button-primary botao-continuar" style={{ '--p': item?.parte || 0 } as CSSProperties} onClick={() => navegar('player', { id: tituloId, episodio: id })}><Play size={16} fill="currentColor"/>{item ? `${item.novo ? 'Assistir' : 'Continuar'} ep. ${item.numero}` : rotulo}</button> : lido ? semVideo : null;
 }

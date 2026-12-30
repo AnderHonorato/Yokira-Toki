@@ -28,13 +28,13 @@ export const leiturasEquipe = juntar<Leitura>(modulos.map(m => m.leiturasEquipe)
 export const escritasEquipe = juntar<Escrita>(modulos.map(m => m.escritasEquipe));
 export const leiturasAbertas = juntar<Leitura>(modulos.map(m => m.leituras));
 export const escritasAbertas = juntar<Escrita>(modulos.map(m => m.escritas));
-const RESERVADAS = new Set(['chat-global-moderacao', 'banners-admin', 'salas-moderacao', 'temporadas-admin', 'acervo-admin', 'resumo-admin', 'moderacao', 'chat-painel',
+const RESERVADAS = new Set(['equipe-acesso', 'equipe-codigo', 'equipe-confirmar', 'equipe-duas-etapas', 'episodio-filler', 'chat-global-moderacao', 'banners-admin', 'salas-moderacao', 'temporadas-admin', 'acervo-admin', 'resumo-admin', 'moderacao', 'chat-painel',
  'chat-global-moderar', 'chat-comando', 'salvar-banner', 'arquivar-banner', 'configurar-banners', 'moderar-mensagem-sala', 'salvar-aparencia', 'salvar-acervo', 'salvar-temporada', 'salvar-episodio',
  'idade-configurar', 'episodio-marcas', 'simular-evolucao', 'suspender-usuario', 'alterar-papel', 'moderar-conteudo', 'resolver-denuncia', 'moderar-catalogo', 'editar-usuario', 'editar-conteudo']);
 export const acaoDaEquipe = (acao: string) => RESERVADAS.has(acao) || acao in leiturasEquipe || acao in escritasEquipe;
 /** Para quem não é da equipe, a administração não existe: a resposta é a de uma ação desconhecida. */
 /** Ações de vídeo: administrador e editor de vídeos. */
-export const SO_VIDEOS = new Set(['acervo-admin', 'temporadas-admin', 'salvar-acervo', 'salvar-temporada', 'salvar-episodio', 'episodio-marcas', 'legendas-admin', 'legenda-salvar', 'legenda-excluir', 'versoes', 'versao-restaurar', 'edicao-aqui', 'episodios-agendar', 'canais-oficiais']);
+export const SO_VIDEOS = new Set(['acervo-admin', 'temporadas-admin', 'salvar-acervo', 'salvar-temporada', 'salvar-episodio', 'episodio-marcas', 'episodio-filler', 'legendas-admin', 'legenda-salvar', 'legenda-excluir', 'versoes', 'versao-restaurar', 'edicao-aqui', 'episodios-agendar', 'canais-oficiais']);
 /** Área de cada ação. O que não aparece aqui segue só a regra de papel da própria ação. */
 const AREA_DA_ACAO: [RegExp, AreaEquipe[]][] = [
  [/^(pessoas?|pessoa-.+|equipe-pessoa|suspender-usuario|editar-usuario|recado-.*-equipe)$/, ['pessoas']],
@@ -48,7 +48,7 @@ export function exigirEquipe(usuario: Usuario | null, acao: string, areas: AreaE
  const quem = usuario && { ...usuario, areas }, negar = () => { throw new ErroApi('Ação desconhecida.'); };
  if (!usuario || !daEquipe(quem)) return negar();
  if (usuario.papel === 'administrador') return;
- if (usuario.papel === 'editor') { if (!editaVideos(quem) || !(SO_VIDEOS.has(acao) || ['videos-problemas', 'publicar-hoje'].includes(acao))) negar(); return; }
+ if (usuario.papel === 'editor') { if (!editaVideos(quem) || !(SO_VIDEOS.has(acao) || ['videos-problemas', 'publicar-hoje', 'equipe-acesso', 'equipe-codigo', 'equipe-confirmar'].includes(acao))) negar(); return; }
  const pedidas = AREA_DA_ACAO.find(([r]) => r.test(acao))?.[1];
  if (SO_VIDEOS.has(acao) || (pedidas && !pedidas.some(a => alcanca(quem, a)))) negar();
 }

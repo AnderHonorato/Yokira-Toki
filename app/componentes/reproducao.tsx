@@ -1,5 +1,7 @@
 'use client';
 
+import { proximoEpisodio } from '@/lib/fillers';
+import { usePulaFiller } from '@/lib/usar-filler';
 import {editaVideos} from '@/lib/areas-equipe';
 import { usePlayerExterno } from '@/lib/som';
 import { useEffect, useRef, useState } from 'react';
@@ -16,12 +18,12 @@ import EscolherServidor, { TrocarServidor } from './escolher-servidor';
 import Modulo from './modulo';
 import ProblemaVideo from './problema-video';
 import AcoesEpisodio from './acoes-episodio';
-import { avisarPortal } from '@/lib/favoritos';
+import { avisarPortal, mensagemErro } from '@/lib/favoritos';
 import { guardarFonte, guardarParei, lerFonte, lerParei } from '@/lib/parei';
 import { requisicaoSocial } from '@/lib/social-cliente';
 
 type Fonte = {id:string;nome:string;tipo:'direto'|'drive'|'incorporado';url:string;ordem:number;ativo:boolean;audio?:'dublado'|'legendado'|''};
-type Episodio = {id:string;titulo:string;videoUrl:string;poster:string;numero:number;sinopse?:string;duracao?:number;fontes?:Fonte[]};
+type Episodio = {id:string;titulo:string;videoUrl:string;poster:string;numero:number;filler?:true;sinopse?:string;duracao?:number;fontes?:Fonte[]};
 type Props = {anime?:Titulo;tituloId:string;episodioId:string;idioma:string;usuario:Record<string,unknown>|null;
  progresso:{tituloId:string;segundos:number}[];navegar:(pagina:string,parametros?:Record<string,string>)=>void};
 
@@ -79,9 +81,10 @@ export default function Reproducao({anime,tituloId,episodioId,idioma,usuario,pro
  const fonte=fontes.find(item=>item.id===escolha)||fontes[servidor??0]||fontes[0],escolhendo=fontes.length>1&&servidor===null,youtube=idYoutube(fonte?.url);
  useAtividadeVideo(String(usuario?.id||''),atual?.id,!!atual&&!erro&&!carregando&&!escolhendo&&(!!youtube||fonte?.tipo==='direto'||incorporado===fonte?.id));
  usePlayerExterno(!!fonte&&!escolhendo&&incorporado===fonte.id);
- const indice=episodios.findIndex(item=>item.id===episodioId),proximo=indice>=0?episodios[indice+1]:undefined;
+ const indice=episodios.findIndex(item=>item.id===episodioId),semFiller=usePulaFiller(),proximo=proximoEpisodio(episodios,indice,semFiller);
+ async function marcarFiller(filler:boolean){try{await requisicaoSocial(null,{acao:'episodio-filler',episodioId,filler});setEpisodios(l=>l.map(e=>e.id===episodioId?{...e,filler:filler?true as const:undefined}:e));avisarPortal(filler?'Marcado como filler.':'Não é mais filler.');}catch(e){avisarPortal(mensagemErro(e));}}
  const qualidades:EscolhaQualidade={opcoes:rotularQualidades(fontes),atual:fonte?.id||'',escolher:id=>{if(id===fonte?.id&&!escolhendo)return;const n=Math.max(0,fontes.findIndex(f=>f.id===id));setEscolha(id);setServidor(n);guardarFonte({servidor:n});setTrocou(id);setIncorporado(fontes.find(f=>f.id===id)?.tipo==='direto'?'':id);}};
- const contexto={id:episodioId,logado:!!usuario,admin:editaVideos(usuario as Parameters<typeof editaVideos>[0]),abrir:(id:string)=>navegar('player',{id:tituloId,episodio:id}),aoVer:()=>setVersaoVisto(v=>v+1),lista:episodios.map(e=>({id:e.id,numero:e.numero,titulo:e.titulo,poster:e.poster,visto:vistos.includes(e.id)}))};
+ const contexto={id:episodioId,logado:!!usuario,admin:editaVideos(usuario as Parameters<typeof editaVideos>[0]),abrir:(id:string)=>navegar('player',{id:tituloId,episodio:id}),aoVer:()=>setVersaoVisto(v=>v+1),marcarFiller:(filler:boolean)=>void marcarFiller(filler),lista:episodios.map(e=>({id:e.id,numero:e.numero,titulo:e.titulo,poster:e.poster,filler:e.filler,visto:vistos.includes(e.id)}))};
  async function salvar(segundos:number){
   posicoesLocais.current.add(chavePosicao);
   setPosicoes(anteriores=>({...anteriores,[chavePosicao]:segundos}));

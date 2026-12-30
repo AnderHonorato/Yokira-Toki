@@ -9,7 +9,7 @@ export const calorEpisodio = sqliteTable('calor_episodio', {
 }, t => [primaryKey({ columns: [t.episodioId, t.faixa] }), check('calor_faixa', sql`${t.faixa} BETWEEN 0 AND 99`)]);
 export const marcasEpisodio = sqliteTable('marcas_episodio', {
  episodioId: text('episodio_id').primaryKey().notNull().references(() => episodios.id, { onDelete: 'cascade' }),
- aberturaInicio: integer('abertura_inicio'), aberturaFim: integer('abertura_fim'), creditos: integer('creditos'),
+ aberturaInicio: integer('abertura_inicio'), aberturaFim: integer('abertura_fim'), creditos: integer('creditos'), /** Vazio vale a lista automática. */ filler: integer('filler'),
 });
 export const episodioVistos = sqliteTable('episodio_vistos', {
  usuarioId: pessoa('usuario_id'), episodioId: episodio(), criadoEm: integer('criado_em').notNull(),

@@ -1,6 +1,7 @@
 'use client';
 
 import Saude from './admin/saude';
+import { AjusteDuasEtapas } from './duas-etapas';
 import {salvarSimulacao} from '@/lib/simulacao-anuncios';
 import { useEffect, useRef, useState } from 'react';
 import {CalendarHeart,ChartNoAxesColumn,Clapperboard,FlaskConical,Flag,History,LayoutDashboard,Megaphone,MessagesSquare,Palette,RefreshCw,Search,SquarePen,Users,Wallet,type LucideIcon} from 'lucide-react';
@@ -137,6 +138,7 @@ export default function Administracao({usuario,catalogo,navegar,notificar,recarr
   {aba==='evolucao'&&administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
   {aba==='anuncios'&&administrador&&<AdminAnuncios/>}
   {aba==='geral'&&administrador&&<Modulo area="admin" silencioso><LimparAcervo notificar={notificar} recarregar={recarregar}/></Modulo>}
+  {aba==='geral'&&administrador&&<AjusteDuasEtapas/>}
   {aba==='geral'&&administrador&&<div className="testes-chave"><div><b>Área de testes</b><small>Simular propaganda, níveis e emblemas. Só aparece para você, neste aparelho.</small></div><button type="button" className="button" aria-pressed={testes} onClick={()=>mudarTestes(!testes)}>{testes?'Desligar':'Ligar'}</button></div>}
   {aba==='emblemas'&&administrador&&<AdminEmblemas/>}
   {aba==='aparencia'&&administrador&&<AparenciaAdmin notificar={notificar} recarregar={recarregar}/>}

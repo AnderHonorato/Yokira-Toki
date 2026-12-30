@@ -7,6 +7,12 @@ export type TipoNota = 'novo' | 'melhor' | 'corrigido';
 export type Nota = { data: string; titulo: string; itens: [TipoNota, string][] };
 export const TIPOS_NOTA: Record<TipoNota, string> = { novo: 'Novo', melhor: 'Melhorou', corrigido: 'Corrigido' };
 export const NOTAS: Nota[] = [
+ { data: '2026-12-30', titulo: 'A história na ordem certa', itens: [
+  ['novo', 'Ordem para assistir: temporadas, filmes e especiais numerados na página do anime.'],
+  ['novo', 'A página avisa quando a história começa antes do que temos aqui.'],
+  ['novo', 'Fillers marcados na lista de episódios, com a opção de pular.'],
+  ['melhor', 'Haikyu!!, Jujutsu Kaisen e Mob Psycho 100 têm uma página só para todas as temporadas.'],
+ ] },
  { data: '2026-12-30', titulo: 'Mais fácil de achar e de assistir', itens: [
   ['novo', 'Descreva o anime na busca, como “personagem de cabelo amarelo”, e receba palpites.'],
   ['novo', 'O trailer aparece quando um anime ainda não tem episódios ou quando o vídeo não responde.'],
