@@ -5,7 +5,10 @@ import { writeFileSync, unlinkSync, readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const raiz = fileURLToPath(new URL('../public/', import.meta.url)), fonte = readFileSync(new URL('../lib/catalogo.ts', import.meta.url), 'utf8').split('export const editoriais')[0];
 const itens = [...fonte.matchAll(/"slug": "([^"]+)",\s*"nome": ("(?:[^"\\]|\\.)+")/g)].map(m => ({ slug: m[1], nome: JSON.parse(m[2]), fundo: `arte/${m[1]}-capa.webp`, capa: `arte/${m[1]}.webp` }));
+for (const m of readFileSync(new URL('../lib/catalogo-trailers.ts', import.meta.url), 'utf8').matchAll(/^ (\{.*\}),$/gm)) { const t = JSON.parse(m[1]); itens.push({ slug: t.slug, nome: t.nome, fundo: `arte/${t.slug}.webp`, capa: `arte/${t.slug}.webp` }); }
 itens.push({ slug: 'yokira', nome: 'Yōkira', fundo: 'arte/cenarios/01-sakura-luar.webp', capa: '', marca: true });
+// Com nomes no comando, refaz só esses.
+const so = process.argv.slice(2); if (so.length) itens.splice(0, itens.length, ...itens.filter(i => so.includes(i.slug)));
 const pagina = i => `<style>@font-face{font-family:F;src:url(fontes/fraunces-latin.woff2);unicode-range:U+0-FF}@font-face{font-family:F;src:url(fontes/fraunces.woff2);unicode-range:U+100-24F}@font-face{font-family:I;src:url(fontes/inter-latin.woff2)}*{margin:0;box-sizing:border-box}body{position:relative;width:1200px;height:630px;overflow:hidden;background:#080b13;color:#fff;font-family:I}
 .f{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}.v{position:absolute;inset:0;background:linear-gradient(90deg,#070912f2 0,#070912b8 46%,#07091240 100%),linear-gradient(0deg,#070912c9,transparent 55%)}
 .p{position:absolute;right:76px;top:70px;height:490px;aspect-ratio:2/3;object-fit:cover;border-radius:26px;box-shadow:0 34px 80px #000c,0 0 0 2px #ffffff38}.t{position:absolute;left:72px;bottom:70px;width:${i.marca ? 1000 : 640}px}
