@@ -5,6 +5,7 @@
  * Notas são um retrato editorial da captura, não um ranking ao vivo.
  */
 import type { FichaExtra } from './acervo-util';
+import { TRAILERS } from './catalogo-trailers';
 export type Anime = FichaExtra & {
   id: string; slug: string; nome: string; sinopse: string; ano: number;
   nota: number; generos: string[]; tipo: 'Série' | 'Filme';
@@ -431,6 +432,10 @@ export const catalogo: Anime[] = [
     "estreia": "2004"
   }
 ];
+
+/** Quem entrou só com trailer mora em outro arquivo, mas é um título como os demais. */
+catalogo.push(...TRAILERS.map((t): Anime => ({ id: t.id, slug: t.slug, nome: t.nome, sinopse: t.sinopse, ano: t.ano, nota: t.nota, generos: t.generos, tipo: t.filme ? 'Filme' : 'Série', status: t.noAr ? 'Em exibição' : 'Completo', episodios: t.episodios, duracao: t.duracao,
+  poster: `/arte/${t.slug}.webp`, capa: `/arte/${t.slug}.webp`, estreia: String(t.ano), nomes: t.nomes, trailer: `https://www.youtube.com/watch?v=${t.trailer}`, adicionadoEm: Date.parse(t.entrou + 'T12:00:00Z') })));
 
 export const editoriais: Editorial[] = [
   {

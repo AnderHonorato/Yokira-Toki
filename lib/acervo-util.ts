@@ -1,6 +1,6 @@
 import { PISTAS } from './pistas';
 /** Contas do acervo que a tela e o servidor usam: busca, novidades, parecidos e ordem para assistir. */
-export type FichaExtra = { nomes?: string; trailer?: string; classificacao?: string; franquia?: string; ordem?: number; estacao?: string; adicionadoEm?: number };
+export type FichaExtra = { nomes?: string; trailer?: string; classificacao?: string; franquia?: string; ordem?: number; estacao?: string; adicionadoEm?: number; /** Nenhum episódio no ar. Quem diz é o site, na hora de mostrar. */ semVideo?: boolean };
 type Base = { id: string; nome: string; sinopse: string; ano: number; nota: number; generos: string[]; status: string; tipo: string } & FichaExtra;
 export const CLASSIFICACOES = ['L', '10', '12', '14', '16', '18'];
 export const ESTACOES_ANO = ['Inverno', 'Primavera', 'Verão', 'Outono'];

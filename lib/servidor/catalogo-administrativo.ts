@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { catalogo, editoriais, type Anime, type Editorial } from '../catalogo';
 import { completarFicha } from '../pistas';
+import { porInstantes } from './memoria';
 import { podeVideos, talvezVideos, loteAtomico, type Db, type Usuario } from './permissoes';
 import { ErroApi } from './validacao';
 import { validarAlteracaoAcervo } from './validacao-acervo';
@@ -22,8 +23,18 @@ export async function obterAcervo(db: Db, incluirOcultos = false): Promise<Acerv
         montado = { marca, tudo, publico: { catalogo: tudo.catalogo.filter(t => !t.oculto), editoriais: tudo.editoriais.filter(e => !e.oculto) } };
     }
     const { catalogo: titulos, editoriais: textos } = incluirOcultos ? montado!.tudo : montado!.publico;
-    return { catalogo: [...titulos], editoriais: [...textos] };
+    if (incluirOcultos) return { catalogo: [...titulos], editoriais: [...textos] };
+    const cheios = await comEpisodio(db);
+    return { catalogo: cheios ? titulos.map(t => cheios.has(t.id) ? t : { ...t, semVideo: true }) : [...titulos], editoriais: [...textos] };
 }
+/** Títulos com episódio que já dá para assistir. Se a leitura falhar, ninguém ganha selo, mas o acervo abre. */
+async function comEpisodio(db: Db): Promise<Set<string> | null> {
+    try {
+        return await porInstantes('acervo-com-video', 300_000, async () => new Set((await db.all<{ id: string }>(sql`select distinct e.titulo_id id from episodios e left join temporadas t on t.id=e.temporada_id
+            where e.publicado=1 and e.arquivado=0 and coalesce(t.arquivado,0)=0 and (e.estreia_em is null or e.estreia_em<=${Date.now()})`)).map(x => x.id)));
+    } catch { return null; }
+}
+const doCodigo = new Set(catalogo.map(t => t.id));
 async function montarAcervo(db: Db): Promise<Acervo> {
     const [sobreposicoes, disponibilidade] = await Promise.all([
         db.all<Sobreposicao>(sql`select tipo,alvo_id,dados,oculto from sobreposicoes_conteudo`),
@@ -41,6 +52,9 @@ async function montarAcervo(db: Db): Promise<Acervo> {
         if (validado.tipo === 'titulo') titulos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: titulosOcultos.get(item.alvo_id) ?? false });
         else if (textos.has(item.alvo_id)) textos.set(item.alvo_id, { ...validado.dados, id: item.alvo_id, oculto: !!item.oculto });
     }
+    // A equipe criou um título que depois também chegou pelo código: vale o dela, sem repetir.
+    const daEquipe = new Set([...titulos.values()].filter(t => !doCodigo.has(t.id)).map(t => t.slug));
+    for (const [id, t] of titulos) if (doCodigo.has(id) && daEquipe.has(t.slug)) titulos.delete(id);
     return { catalogo: [...titulos.values()].map(completarFicha), editoriais: [...textos.values()] };
 }
 export async function salvarAcervo(db: Db, usuario: Usuario, payload: Record<string, unknown>) {

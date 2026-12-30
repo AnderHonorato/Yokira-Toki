@@ -7,6 +7,10 @@ export type TipoNota = 'novo' | 'melhor' | 'corrigido';
 export type Nota = { data: string; titulo: string; itens: [TipoNota, string][] };
 export const TIPOS_NOTA: Record<TipoNota, string> = { novo: 'Novo', melhor: 'Melhorou', corrigido: 'Corrigido' };
 export const NOTAS: Nota[] = [
+ { data: '2026-12-30', titulo: 'Mais 24 animes no catálogo', itens: [
+  ['novo', 'Attack on Titan, Demon Slayer, Death Note, Solo Leveling, Dandadan e outros 19, por enquanto só com o trailer oficial.'],
+  ['novo', 'O selo “Só trailer” na capa mostra quem ainda não tem episódios.'],
+ ] },
  { data: '2026-12-30', titulo: 'A história na ordem certa', itens: [
   ['novo', 'Ordem para assistir: temporadas, filmes e especiais numerados na página do anime.'],
   ['novo', 'A página avisa quando a história começa antes do que temos aqui.'],
