@@ -76,3 +76,30 @@ export function soltarFogos(canvas: HTMLCanvasElement, claro: boolean): Cena {
  });
  return { parar: () => { parar(); t.soltar(); c.clearRect(0, 0, t.w, t.h); }, soltar: (x, y, quantos = 1) => { for (let i = 0; i < quantos; i++) setTimeout(() => lancar(i ? undefined : x, i ? undefined : y, entre(1, 1.4)), i * 190); } };
 }
+
+/** Noite de festival: vaga-lumes que fogem do ponteiro e lanternas de papel que sobem para o céu. */
+export function vagalumes(canvas: HTMLCanvasElement, claro: boolean): Cena {
+ const t = tela(canvas), { c } = t, luz = (a: string, b: string) => desenho(48, k => { const g = k.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, '#fffbe0'); g.addColorStop(.14, a); g.addColorStop(.4, b); g.addColorStop(1, 'transparent'); k.fillStyle = g; k.fillRect(0, 0, 48, 48); });
+ const luzes = claro ? [luz('#ffb545', '#ff9a2e55'), luz('#ff8a6a', '#ff6a5a44')] : [luz('#eaff8a', '#b6f04a55'), luz('#ffe38a', '#ffb84a55')];
+ const papel = new Image(); papel.src = '/festas/lanterna-ceu.svg';
+ const bichos = Array.from({ length: Math.round(Math.min(46, Math.max(16, t.w * t.h / 34000))) }, () => ({ x: entre(0, t.w), y: entre(t.h * .2, t.h), a: entre(0, 6.28), v: entre(10, 26), fase: entre(0, 6.28), ritmo: entre(.7, 1.7), r: entre(8, 19), arte: escolher(luzes), fuga: 0 }));
+ let lanternas: { x: number; y: number; v: number; r: number; fase: number; vida: number }[] = [], proxima = entre(2, 5), mx = -999, my = -999;
+ const mover = (e: PointerEvent) => { mx = e.clientX; my = e.clientY; }; addEventListener('pointermove', mover, { passive: true });
+ const lancar = (x = entre(t.w * .04, t.w * .96), y = t.h + 60, r = entre(13, 34)) => { if (lanternas.length < 46) lanternas.push({ x, y, v: 16 + r * 1.1, r, fase: entre(0, 6), vida: 0 }); };
+ const parar = rodar((dt, s) => {
+  c.clearRect(0, 0, t.w, t.h); proxima -= dt; if (proxima <= 0) { lancar(); proxima = entre(5, 11); }
+  if (papel.complete && papel.naturalWidth) lanternas = lanternas.filter(l => {
+   l.vida += dt; l.y -= l.v * dt * Math.min(1, .4 + l.vida * .5); l.x += Math.sin(s * .5 + l.fase) * 12 * dt + 5 * dt; const alto = Math.max(0, Math.min(1, (l.y + 40) / (t.h * .34)));
+   c.save(); c.globalAlpha = Math.min(1, l.vida * 2.2) * alto * (claro ? .85 : .8 + Math.sin(s * 7 + l.fase) * .08); c.translate(l.x, l.y); c.rotate(Math.sin(s * .9 + l.fase) * .09); c.drawImage(papel, -l.r, -l.r * 1.375, l.r * 2, l.r * 2.75); c.restore(); return l.y > -70 && alto > 0;
+  });
+  c.globalCompositeOperation = claro ? 'source-over' : 'lighter';
+  for (const b of bichos) {
+   const dx = b.x - mx, dy = b.y - my, d = Math.hypot(dx, dy) || 1; if (d < 120) { b.fuga = 1; b.a = Math.atan2(dy, dx); } b.fuga = Math.max(0, b.fuga - dt * .8);
+   b.a += Math.sin(s * b.ritmo + b.fase) * 1.6 * dt; const v = b.v * (1 + b.fuga * 7); b.x += Math.cos(b.a) * v * dt; b.y += Math.sin(b.a) * v * .7 * dt;
+   if (b.x < -20) b.x = t.w + 18; if (b.x > t.w + 20) b.x = -18; if (b.y < t.h * .1) b.a = 1.2; if (b.y > t.h + 14) b.a = -1.4;
+   const p = Math.max(b.fuga, Math.sin(s * b.ritmo * 1.3 + b.fase)); if (p > 0) { c.globalAlpha = p * (claro ? .75 : .95); c.drawImage(b.arte, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); }
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+ });
+ return { parar: () => { parar(); t.soltar(); removeEventListener('pointermove', mover); c.clearRect(0, 0, t.w, t.h); }, soltar: (x, y, quantos = 1) => { for (let i = 0; i < quantos * 2; i++) setTimeout(() => lancar(i % 2 ? undefined : (x ?? t.w / 2) + entre(-120, 120), i % 2 ? undefined : (y ?? t.h) + 60, entre(16, 40)), i * 130); } };
+}

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Bell, Camera, Check, Cookie, Music4, Volume2, VolumeX, X, Ban, CalendarDays, PartyPopper, Snowflake } from 'lucide-react';
+import { Bell, Camera, Check, Cookie, Music4, Volume2, VolumeX, X, Ban, CalendarDays, PartyPopper, Palmtree, Snowflake } from 'lucide-react';
 import { ajustarSom, efeitoSom, responderConvite, useSom } from '@/lib/som';
 import { TEMAS_CATEGORIA, TEMAS_GERAIS, temaSom, type TemaSom } from '@/lib/som-temas';
 import { concluirPermissoes, pedirAvisos, pedirCamera, usePermissoes, type SituacaoPermissao } from '@/lib/permissoes-aparelho';
@@ -52,7 +52,7 @@ export function BoasVindas({ nome }: { nome: string }) {
  </dialog>;
 }
 const Tema = ({ t, ativo, tocando }: { t: TemaSom; ativo: boolean; tocando: boolean }) => <button type="button" className="som-tema" aria-pressed={ativo} style={{ '--s': t.cor } as CSSProperties} onClick={() => ajustarSom({ tema: t.id, ligado: true, ...(t.genero ? { combinar: false } : {}) })}><span aria-hidden="true">{ativo && tocando ? <Ondas ativo/> : <Music4 size={16}/>}</span>{t.nome}</button>;
-const FESTAS = [['auto', 'Automático', 'pela data', CalendarDays], ['natal', 'Natal', 'neve e luzes', Snowflake], ['anonovo', 'Ano Novo', 'fogos e ouro', PartyPopper], ['nenhuma', 'Nenhuma', 'sem enfeites', Ban]] as const;
+const FESTAS = [['auto', 'Automático', 'pela data', CalendarDays], ['natal', 'Natal', 'neve e luzes', Snowflake], ['anonovo', 'Ano Novo', 'fogos e ouro', PartyPopper], ['verao', 'Verão', 'lanternas e mar', Palmtree], ['nenhuma', 'Nenhuma', 'sem enfeites', Ban]] as const;
 /** O estilo muda a cara do site inteiro; a festa entra por cima de qualquer um. */
 function PainelTema({ capas }: { capas: string[] }) {
  const t = useTela();

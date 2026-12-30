@@ -11,6 +11,8 @@ import * as s from '../../db/schema';
 import { catalogo } from '../catalogo';
 import { situacoesColecao, type ItemColecao, type SituacaoColecao } from '../colecao';
 import { obterAcervo } from './catalogo-administrativo';
+import { semNome } from '../jogos-visitante';
+import { compararPalpite, ehArcade, PONTOS_MAXIMOS } from '../jogos-regras';
 import { dadosPublicos, type DadosJogo } from './jogos-publicos';
 import { ErroApi, identificador, inteiro, nomeInicial, texto } from './validacao';
 import { porInstantes } from './memoria';
@@ -254,9 +256,20 @@ export async function mutar(db: Db, usuario: Usuario, p: Record<string, unknown>
         return jogar(db, usuario, p);
     throw new ErroApi('Ação desconhecida.');
 }
-function jogoPublico(jogo: typeof s.jogos.$inferSelect, metadados: Map<string, {sinopse: string}> = titulos) { return dadosPublicos(jogo, id => metadados.get(id)?.sinopse); }
+function jogoPublico(jogo: typeof s.jogos.$inferSelect, metadados: Map<string, {sinopse: string; nome?: string}> = titulos) { return dadosPublicos(jogo, id => { const t = metadados.get(id); return t?.nome ? semNome({ nome: t.nome, sinopse: t.sinopse }) : t?.sinopse; }); }
+/** Jogos de habilidade rodam no aparelho. O servidor guarda uma linha por dia e o recorde; nada aqui vale XP direto, então pontuação inventada não rende nada. */
+async function jogarArcade(db: Db, usuario: Usuario, modo: string, pontos: unknown) {
+    const eu = usuario.id, recorde = async () => Number((await db.all<{ n: number | null }>(sql`select max(json_extract(dados,'$.melhor')) n from jogos where usuario_id=${eu} and modo=${modo} and json_valid(dados)`))[0]?.n) || 0;
+    if (pontos === undefined) return { ok: true, jogo: { modo, recorde: await recorde() } };
+    const feitos = inteiro(pontos, 'Pontos', 0, PONTOS_MAXIMOS), antes = await recorde(), agora = Date.now(), id = `${eu}:${modo}:${dia()}`;
+    await limitar(db, eu, `${modo}:${dia()}`, 200);
+    await db.run(sql`insert into jogos(id,usuario_id,modo,dados,criado_em,atualizado_em) values(${id},${eu},${modo},json_object('melhor',${feitos},'partidas',1,'concluido',json('true')),${agora},${agora})
+     on conflict(id) do update set atualizado_em=${agora},dados=json_object('melhor',max(json_extract(jogos.dados,'$.melhor'),${feitos}),'partidas',json_extract(jogos.dados,'$.partidas')+1,'concluido',json('true'))`);
+    return { ok: true, jogo: { modo, pontos: feitos, recorde: Math.max(antes, feitos), novoRecorde: feitos > antes } };
+}
 async function jogar(db: Db, usuario: Usuario, p: Record<string, unknown>) {
     const modo = texto(p.modo, 'Modo', 1, 20), agora = Date.now();
+    if (ehArcade(modo)) return jogarArcade(db, usuario, modo, p.pontos);
     const acervo = await obterAcervo(db);
     const titulos = new Map(acervo.catalogo.map(item => [item.id, item]));
     const titulo = (valor: unknown) => { const id = identificador(valor); if (!titulos.has(id)) throw new ErroApi('Título indisponível.', 404); return id; };
@@ -279,7 +292,7 @@ async function jogar(db: Db, usuario: Usuario, p: Record<string, unknown>) {
             if (dados.tentativas!.some(t => t.tituloId === palpite))
                 return { ok: true, jogo: jogoPublico(jogo, titulos) };
             const acertou = palpite === dados.respostaId;
-            dados.tentativas!.push({ tituloId: palpite, acertou });
+            dados.tentativas!.push({ tituloId: palpite, acertou, pista: compararPalpite(dados.dica!, titulos.get(palpite)!) });
             dados.ganhou = acertou;
             dados.concluido = acertou || dados.tentativas!.length >= 6;
             const novo = JSON.stringify(dados);

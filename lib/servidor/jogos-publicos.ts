@@ -1,8 +1,12 @@
+import { abrirDica, type Pista } from '../jogos-regras';
 export type DadosJogo = {
+    melhor?: number;
+    partidas?: number;
     respostaId?: string;
     tentativas?: {
         tituloId: string;
         acertou: boolean;
+        pista?: Pista;
     }[];
     concluido?: boolean;
     ganhou?: boolean;
@@ -40,8 +44,10 @@ type Jogo = {
 };
 export function dadosPublicos(jogo: Jogo, obterSinopse: (id: string) => string | undefined) {
     const dados = JSON.parse(jogo.dados) as DadosJogo;
-    if (jogo.modo === 'adivinhe' && !dados.concluido)
-        delete dados.respostaId;
+    if (jogo.modo === 'adivinhe') {
+        const { respostaId, dica, ...aberto } = dados;
+        return { id: jogo.id, modo: jogo.modo, ...aberto, ...(dica ? { dica: abrirDica(dica, dados.tentativas?.length || 0, !!dados.concluido) } : {}), ...(dados.concluido ? { respostaId } : {}) };
+    }
     if (jogo.modo === 'quiz') {
         const questao = dados.questoes?.[dados.indice || 0], sinopse = questao ? obterSinopse(questao.respostaId) : undefined;
         return { id: jogo.id, modo: jogo.modo, indice: dados.indice, pontos: dados.pontos, concluido: dados.concluido, versao: dados.versao, ultima: dados.ultima, ...(sinopse ? { pergunta: { sinopse, opcoes: questao!.opcoes } } : {}) };
