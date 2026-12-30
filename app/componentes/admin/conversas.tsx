@@ -7,7 +7,7 @@ import { confirmar } from '@/lib/confirmar';
 import { mensagemErro } from '@/lib/favoritos';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import type { Mensagem } from '@/lib/servidor/conversas';
-import { AvatarComunidade } from '../cartao-perfil';
+import { Retrato } from '../cartao-perfil';
 import { JanelaAcao, PAPEIS, podeSobre, type TipoAcao } from './pessoas';
 import type { PropsAdmin } from './tipos';
 import { EditarMensagem } from './editar-mensagem';
@@ -86,7 +86,7 @@ export default function Conversas({ usuario, administrador, catalogo, notificar,
      : trocando && !lista.itens.length ? <div aria-busy="true">{Array.from({ length: 6 }, (_, i) => <i key={i} className="cv-fantasma"/>)}</div>
      : !lista.itens.length ? <div className="cv-vazio"><MessageCircleHeart size={36} aria-hidden="true"/><p>{denuncia ? 'Nenhuma denúncia pendente. Que paz!' : 'Nada por aqui.'}</p></div>
      : <ul data-trocando={trocando}>{lista.itens.map((m, i) => { const k = chaveDe(m), apagada = estaApagada(m, mudancas); return <li key={k} data-marcada={marcadas.has(k)} data-aberta={!!aberta && chaveDe(aberta) === k} data-apagada={apagada} style={{ '--i': i % 30 } as CSSProperties}>
-      <button type="button" className="cv-marcar" aria-pressed={marcadas.has(k)} aria-label={`Selecionar mensagem de ${m.autor.nome}`} disabled={apagada} onClick={() => marcar(m)}><AvatarComunidade nome={m.autor.nome} avatar={m.autor.avatar} pequeno/><i aria-hidden="true"><Check size={15}/></i></button>
+      <button type="button" className="cv-marcar" aria-pressed={marcadas.has(k)} aria-label={`Selecionar mensagem de ${m.autor.nome}`} disabled={apagada} onClick={() => marcar(m)}><Retrato pessoa={m.autor} animado={false}/><i aria-hidden="true"><Check size={15}/></i></button>
       <button type="button" className="cv-item" onClick={() => setAberta({ lugar: m.lugar, id: m.id })}><span><b>{m.autor.nome}</b><time dateTime={new Date(m.criadoEm).toISOString()}>{haQuanto(m.criadoEm)}</time></span><p>{resumo(m)}</p><small>{m.denuncias.length > 0 && <em><Flag size={11} aria-hidden="true"/>{m.denuncias.length}<span className="sr-only"> denúncias</span></em>}{apagada && 'Apagada · '}{lugarDe(m, catalogo)}</small></button></li>; })}</ul>}
     {lista.proximo && !trocando && <button type="button" className="button button-subtle cv-mais" disabled={carregandoMais} onClick={() => void verMais()}>{carregandoMais ? 'Carregando…' : 'Ver mais antigas'}</button>}
    </div>
@@ -149,7 +149,7 @@ function Balao({ m, novoDia, primeira, alvo, eu, marcadas, mudancas, ocupado, ao
  const k = chaveDe(m), apagada = estaApagada(m, mudancas), [semFoto, setSemFoto] = useState(false);
  return <>{novoDia && <li className="cv-dia"><span>{dia(m.criadoEm)}</span></li>}
   <li className="cv-msg" data-alvo={k === alvo} data-minha={m.autor.id === eu} data-primeira={primeira} data-apagada={apagada} data-cabeca={m.lugar === 'publicacao'}>
-   {primeira ? <button type="button" className="cv-foto" aria-label={`Ficha de ${m.autor.nome}`} onClick={() => aoVerPessoa(m.autor.id)}><AvatarComunidade nome={m.autor.nome} avatar={m.autor.avatar} pequeno/></button> : <span className="cv-foto"/>}
+   {primeira ? <button type="button" className="cv-foto" aria-label={`Ficha de ${m.autor.nome}`} onClick={() => aoVerPessoa(m.autor.id)}><Retrato pessoa={m.autor} animado={false}/></button> : <span className="cv-foto"/>}
    <div><button type="button" className="cv-balao" aria-pressed={marcadas.has(k)} disabled={apagada} onClick={() => aoMarcar(m)}>
     {primeira && <b>{m.autor.nome}{m.autor.papel !== 'membro' && <em>{PAPEIS[m.autor.papel]}</em>}{m.autor.suspenso && <em data-tom="ruim">Suspensa</em>}</b>}
     {m.lugar === 'publicacao' && <strong>{m.titulo}</strong>}{m.spoiler && <small>Marcada como spoiler</small>}

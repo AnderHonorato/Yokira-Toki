@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { loteAtomico, type Db, type Usuario } from './permissoes';
+import { bordaSql, lerBorda } from './borda';
 import { nomeReservado } from './nomes';
 import { ErroApi, texto } from './validacao';
 import type { PessoaSocial, RelacaoSocial } from '../social';
@@ -11,13 +12,13 @@ export const amizadeAceita = (a: string, b: string): SQL => sql`exists(select 1 
  usuario_a=min(${a},${b}) and usuario_b=max(${a},${b}) and estado='aceita')`;
 export const nomeSeguro = (nome: string) => nome.includes('@') ? 'Membro Yokira' : nome;
 export const colunasPessoa = sql`u.id,case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end as nome,
- p.handle,cast(max(0,u.xp)/100 as integer)+1 as nivel`;
+ p.handle,cast(max(0,u.xp)/100 as integer)+1 as nivel,${bordaSql(sql`u.id`)} borda`;
 export const relacaoSql = (id: string): SQL => sql`case when u.id=${id} then 'proprio'
  when exists(select 1 from bloqueios_sociais where autor_id=${id} and alvo_id=u.id) then 'bloqueado'
  when a.estado='aceita' then 'amigo' when a.solicitante_id=${id} then 'enviada'
  when a.estado='pendente' then 'recebida' else 'nenhuma' end as relacao`;
-export function pessoa(linha: PessoaSocial): PessoaSocial {
- return { id: linha.id, nome: nomeSeguro(linha.nome), handle: linha.handle, nivel: Number(linha.nivel), relacao: linha.relacao as RelacaoSocial };
+export function pessoa(linha: PessoaSocial & { borda?: unknown }): PessoaSocial {
+ return { id: linha.id, nome: nomeSeguro(linha.nome), handle: linha.handle, nivel: Number(linha.nivel), relacao: linha.relacao as RelacaoSocial, ...lerBorda(linha.borda) };
 }
 /** Para abrir um perfil que já existe: só confere o formato. Um @ antigo continua valendo mesmo que hoje seja reservado. */
 export function lerHandle(valor: unknown) {

@@ -19,6 +19,8 @@
 .anel-balao b{font-size:14px}.anel-balao small{margin-left:4px;color:var(--dim);font:11px var(--sans)}
 .anel-nivel:is(:hover,:focus-visible,:focus) .anel-balao{opacity:1;translate:-50% 0;scale:1}
 .anel-nivel:focus-visible{outline:2px solid var(--accent);outline-offset:calc(var(--a-tam)*.2)}
+.retrato{display:inline-grid;place-items:center;flex:none;padding:6px}
+html .topbar .avatar-button:has(.retrato){border:0;background:none}html .topbar .avatar-inicial:has(.retrato){display:grid;width:26px;height:26px;background:none}.topbar .avatar-inicial>.retrato{padding:0}html .topbar .avatar-inicial .social-avatar.social-avatar{font-size:12px}.feed-amigos article{padding-left:14px}.feed-amigos .retrato{flex:none;width:max-content}.sala-pessoa{display:inline-flex;align-items:center;gap:8px}
 @media(prefers-reduced-motion:no-preference){
 .anel-nivel[data-animado=true] .anel-asas{animation:anel-asas 4.4s ease-in-out infinite}
 .anel-nivel[data-animado=true] .anel-xp-luz{animation:anel-pulsa 2.6s ease-in-out infinite}
@@ -39,3 +41,4 @@ html[data-efeitos=suave] .anel-metal *{animation:none!important}
 .anel-gotas i{position:absolute;left:18%;top:84%;width:3.2%;height:6%;border-radius:50% 50% 50% 50%/72% 72% 28% 28%;background:radial-gradient(circle at 34% 62%,#d9b3ff 0 12%,transparent 26%),linear-gradient(#3a0f86,#10031f);opacity:0}.anel-gotas i:nth-child(2){left:41%;top:90%}.anel-gotas i:nth-child(3){left:70%;top:91%;width:3.8%}
 @media(prefers-reduced-motion:no-preference){.anel-nivel[data-moldura=yokira][data-animado=true] .anel-metal>img{transform-origin:50% 34%;animation:anel-derrete 4.2s ease-in-out infinite}.anel-nivel[data-moldura=yokira] .anel-metal>.anel-luzes{animation:anel-derrete 4.2s ease-in-out infinite,veneno-pisca 3.9s linear infinite!important}.anel-nivel[data-animado=true] .anel-gotas i{animation:anel-gota 3.4s cubic-bezier(.6,0,.9,.6) infinite}.anel-gotas i:nth-child(2){animation-delay:-1.2s!important}.anel-gotas i:nth-child(3){animation-delay:-2.3s!important}}
 @keyframes anel-derrete{50%{transform:scaleY(1.045)}}@keyframes anel-gota{0%,25%{opacity:0;transform:translateY(-60%) scale(.5)}40%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(330%) scale(.8,1.25)}}
+@media(max-width:600px){.comentarios-ep li{gap:8px;padding-inline:2px}.comentarios-ep li li{position:relative}.comentarios-ep li ul{margin-left:-46px}.comentario-topo time{white-space:nowrap}}

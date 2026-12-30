@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { sql, type SQL } from 'drizzle-orm';
 import { DIA, preparar, textoPublico, type Escrita, type Leitura } from './comunidade-base';
+import { bordaSql, comBorda } from './borda';
 import { marcarConferindo, valendo } from './apoiadores';
 import { listarMensagens } from './conversas';
 import { encerrarSuspensoes, podeAgir } from './moderacao';
@@ -30,8 +31,8 @@ const escolher = <T>(opcoes: Record<string, T>, valor: string | null, padrao: st
  if (!Object.hasOwn(opcoes, chave)) throw new ErroApi('Escolha uma opção da lista.');
  return opcoes[chave];
 };
-type Linha = { id: string; nome: string; handle: string; avatar: string; papel: string; suspenso: number; nivel: number; criadoEm: number; visita: string | null };
-const colunas = sql`u.id,${nome} nome,coalesce(p.handle,'') handle,coalesce(p.avatar,'') avatar,u.papel,u.suspenso,cast(max(0,u.xp)/100 as integer)+1 nivel,u.criado_em criadoEm,${visita} visita`;
+type Linha = { id: string; nome: string; handle: string; avatar: string; papel: string; suspenso: number; nivel: number; criadoEm: number; visita: string | null; borda?: string };
+const colunas = sql`u.id,${nome} nome,coalesce(p.handle,'') handle,coalesce(p.avatar,'') avatar,u.papel,u.suspenso,cast(max(0,u.xp)/100 as integer)+1 nivel,u.criado_em criadoEm,${visita} visita,${bordaSql(sql`u.id`)} borda`;
 
 const lerPessoas: Leitura = async (db, usuario, q) => {
  exigirModeracao(usuario!); await encerrarSuspensoes(db);
@@ -40,7 +41,7 @@ const lerPessoas: Leitura = async (db, usuario, q) => {
   from usuarios u left join perfis_sociais p on p.usuario_id=u.id where ${escolher(FILTROS, q.get('filtro'), 'todas')()}
   ${termo ? sql`and ((instr(u.nome,'@')=0 and instr(lower(u.nome),${termo})>0) or instr(coalesce(p.handle,''),${termo})>0 or u.id=${termo})` : sql``}
   order by ${escolher(ORDENS, q.get('ordem'), 'recentes')} limit ${POR_PAGINA + 1} offset ${pagina * POR_PAGINA}`);
- return { pessoas: linhas.slice(0, POR_PAGINA).map(l => ({ ...l, suspenso: !!l.suspenso, avisouApoio: !!l.avisouApoio })), mais: linhas.length > POR_PAGINA };
+ return { pessoas: linhas.slice(0, POR_PAGINA).map(l => ({ ...comBorda(l), suspenso: !!l.suspenso, avisouApoio: !!l.avisouApoio })), mais: linhas.length > POR_PAGINA };
 };
 /** Só o bastante para reconhecer a conta: primeira letra e o provedor. */
 export const mascarar = (email: string) => email.replace(/^(.).*@/, '$1•••@');
@@ -69,7 +70,7 @@ const lerPessoa: Leitura = async (db, usuario, q) => {
  ]);
  if (!pessoa) throw new ErroApi('Essa pessoa não está mais por aqui.', 404);
  const { pode, numeros, suspensao, apoio, ...dados } = pessoa, [acesso] = conta;
- return { pessoa: { ...dados, suspenso: !!dados.suspenso }, suspensao: dados.suspenso && suspensao ? JSON.parse(suspensao) as unknown : null, numeros: JSON.parse(numeros) as Record<string, number>,
+ return { pessoa: { ...comBorda(dados), suspenso: !!dados.suspenso }, suspensao: dados.suspenso && suspensao ? JSON.parse(suspensao) as unknown : null, numeros: JSON.parse(numeros) as Record<string, number>,
   apoio: apoio ? JSON.parse(apoio) as unknown : null,
   denuncias: denuncias.map(d => ({ ...d, resolvida: !!d.resolvida })), advertencias, notas, historico, recentes: recentes.mensagens, pode: !!pode,
   conta: acesso ? { email: mascarar(acesso.email), sessoes: acesso.sessoes, entradas: JSON.parse(acesso.entradas) as string[] } : null };

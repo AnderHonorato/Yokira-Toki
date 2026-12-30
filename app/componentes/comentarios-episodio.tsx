@@ -8,7 +8,7 @@ import { avisarPortal, exigirConta, mensagemErro } from '@/lib/favoritos';
 import { haQuanto, type Autor, type ReacaoMensagem } from '@/lib/comunidade';
 import { comandoPlayer } from '@/lib/palco';
 import { tempo } from '@/lib/tempo-video';
-import CartaoPerfil, { AvatarComunidade } from './cartao-perfil';
+import CartaoPerfil, { Retrato } from './cartao-perfil';
 import './comentarios-episodio.css';
 import './texto-forum.css';
 import BotaoReagir from './botao-reagir';
@@ -30,7 +30,7 @@ export default function ComentariosEpisodio({ episodioId, usuarioId, moderador, 
  const responder = (c: Comentario) => { if (!exigirConta()) return; setPara(c); campo.current?.focus(); campo.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
  async function antigos() { if (!raizes.length) return; setOcupado(true); try { const r = await requisicaoSocial<Resposta>({ acao: 'comentarios-episodio', episodioId, antes: String(raizes.at(-1)!.criadoEm) }); setLista(l => { const tem = new Set(l?.map(c => c.id)); return [...(l || []), ...r.comentarios.filter(c => !tem.has(c.id))]; }); setMais(r.mais); } catch (e) { setErro(mensagemErro(e)); } finally { setOcupado(false); } }
  const linha = (c: Comentario, i: number, respostas?: ReactNode) => <li key={c.id} style={{ '--i': Math.min(i, 8) } as CSSProperties}>
-   <CartaoPerfil pessoa={{ ...c.autor, relacao: 'nenhuma' }} usuarioId={usuarioId || undefined} navegar={navegar}><AvatarComunidade nome={c.autor.nome} avatar={c.autor.avatar} pequeno/></CartaoPerfil>
+   <CartaoPerfil pessoa={{ ...c.autor, relacao: 'nenhuma' }} usuarioId={usuarioId || undefined} navegar={navegar}><Retrato pessoa={c.autor}/></CartaoPerfil>
    <div><span className="comentario-topo"><b>{c.autor.nome}</b><time dateTime={new Date(c.criadoEm).toISOString()}>{haQuanto(c.criadoEm)}</time>{c.segundo !== null && <button type="button" className="comentario-minuto" title="Ir para a cena" onClick={() => { const p = comandoPlayer(); if (p) p.ir(c.segundo!); else avisarPortal('Escolha o servidor e dê play para pular até a cena.'); }}><Clock size={12}/>{tempo(c.segundo)}</button>}{c.spoiler && <em>Spoiler</em>}</span>
     {c.oculto ? <button type="button" className="comentario-veu" onClick={() => void revelar(c.id)}><Eye size={16}/>Mostrar spoiler</button> : <p translate="no">{c.corpo}</p>}
     {!c.oculto && <span className="comentario-pe"><button type="button" className="comentario-responder" onClick={() => responder(c)}><Reply size={14}/>Responder</button><Reacao id={c.id} reacoes={c.reacoes}/></span>}{respostas}</div>

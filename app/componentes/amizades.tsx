@@ -4,7 +4,7 @@ import { Search, X } from 'lucide-react';
 import type { PainelAmizades, PessoaSocial } from '@/lib/social';
 import { requisicaoSocial } from '@/lib/social-cliente';
 import AcoesAmizade from './acoes-amizade';
-import { AvatarComunidade } from './cartao-perfil';
+import { Retrato } from './cartao-perfil';
 import { PessoasSugeridas } from './sugestoes';
 import { EmblemaNivel } from './emblema-nivel';
 import { avisarPortal, mensagemErro } from '@/lib/favoritos';
@@ -28,7 +28,7 @@ function Painel({ navegar,abaInicial }: Props) {
  useEffect(()=>{vivo.current=true;queueMicrotask(()=>{if(vivo.current)void carregar();});return()=>{vivo.current=false;};},[carregar]);
  const cartoes=(pessoas:PessoaSocial[])=><ul className="amizades-lista">{pessoas.map((p,i)=><li key={p.id} className="amizades-cartao" style={{'--i':i} as CSSProperties}>
   <button type="button" className="amizades-pessoa" aria-label={`Abrir perfil de ${p.nome}`} disabled={!navegar || p.relacao==='bloqueado'} onClick={()=>navegar?.('perfil-publico',{handle:p.handle})}>
-   <span className="amizades-retrato" data-online={!!p.online}><AvatarComunidade nome={p.nome} avatar={p.avatar} pequeno/><EmblemaNivel nivel={p.nivel} tamanho={30}/></span>
+   <span className="amizades-retrato" data-online={!!p.online}><Retrato pessoa={p} tamanho={42}/><EmblemaNivel nivel={p.nivel} tamanho={30}/></span>
    <span><b>{p.nome}</b><small>{p.online ? 'Online agora' : `@${p.handle}`}</small></span></button>
   <AcoesAmizade pessoa={p} atualizar={carregar}/></li>)}</ul>;
  const abas = [['amigos','Amigos'],['recebidas','Recebidos'],['enviadas','Enviados'],['bloqueados','Bloqueados']] as const;

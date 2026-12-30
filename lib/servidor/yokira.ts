@@ -1,4 +1,5 @@
 import { exigirVoz } from './chat-regras';
+import { bordaSql, comBorda, lerBorda } from './borda';
 import { avisar } from './comunidade-base';
 import { avisarFimDoPlano } from './apoiadores';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
@@ -54,7 +55,7 @@ async function limitar(db: Db, usuarioId: string, janela: string, max: number) {
     return max - linha.quantidade;
 }
 /** Os 100 com mais XP e os totais do site são iguais para todos: lidos uma vez por minuto. */
-const ranking = (db: Db) => porInstantes('ranking', 60_000, async () => db.select({ id: s.usuarios.id, nome: s.usuarios.nome, xp: s.usuarios.xp, avatar: sql<string>`coalesce(${s.perfisSociais.avatar},'')` }).from(s.usuarios).leftJoin(s.perfisSociais,eq(s.perfisSociais.usuarioId,s.usuarios.id)).where(eq(s.usuarios.suspenso,false)).orderBy(desc(s.usuarios.xp),s.usuarios.id).limit(100));
+const ranking = (db: Db) => porInstantes('ranking', 60_000, async () => db.select({ id: s.usuarios.id, nome: s.usuarios.nome, xp: s.usuarios.xp, avatar: sql<string>`coalesce(${s.perfisSociais.avatar},'')`, borda: sql<string>`${bordaSql(sql`${s.usuarios.id}`)}` }).from(s.usuarios).leftJoin(s.perfisSociais,eq(s.perfisSociais.usuarioId,s.usuarios.id)).where(eq(s.usuarios.suspenso,false)).orderBy(desc(s.usuarios.xp),s.usuarios.id).limit(100).then(l => l.map(comBorda)));
 const totais = (db: Db) => porInstantes('totais', 300_000, async () => {
     const [l] = await db.all<{ membros: number; atividades: number }>(sql`select (select count(*) from usuarios) membros,(select count(*) from publicacoes)+(select count(*) from respostas)+(select count(*) from jogos) atividades`);
     return { membros: Number(l?.membros) || 0, atividades: Number(l?.atividades) || 0 };
@@ -87,12 +88,14 @@ export async function estado(db: Db, usuario: Usuario) {
         totais(db)
     ]);
     const plano = await avisarFimDoPlano(db, usuario.id);
-    return { usuario: { ...publico(usuario), apoiador: !!plano, plano }, titulosOcultos: await titulosOcultos(db), estatisticas, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
+    const [foto] = await db.all<{ avatar: string; borda: string }>(sql`select avatar,${bordaSql(sql`perfis_sociais.usuario_id`)} borda from perfis_sociais where usuario_id=${usuario.id}`);
+    return { usuario: { ...publico(usuario), apoiador: !!plano, plano, avatar: foto?.avatar || '', ...lerBorda(foto?.borda) }, titulosOcultos: await titulosOcultos(db), estatisticas, membros: membros.map(m => ({ ...m, nivel: Math.floor(m.xp / 100) + 1 })), publicacoes: posts, minhaLista: minhaLista.map(t => t.tituloId), colecao: minhaLista.map(itemColecao), progresso, jogos: jogos.map(j => jogoPublico(j, metadados)) };
 }
 /** O bloqueio vale nos dois sentidos, como no chat. */
 const semBloqueio = (eu: string, autor: AnyColumn) => eu ? sql`not exists(select 1 from bloqueios_sociais b where (b.autor_id=${eu} and b.alvo_id=${autor}) or (b.autor_id=${autor} and b.alvo_id=${eu}))` : undefined;
+const autorTexto = { id: s.usuarios.id, nome: s.usuarios.nome, avatar: sql<string>`coalesce((select avatar from perfis_sociais where usuario_id=${s.usuarios.id}),'')`, borda: sql<string>`${bordaSql(sql`${s.usuarios.id}`)}` };
 export async function publicacoes(db: Db, usuarioId: string, id?: string, pagina?: { tipo: string; antes: number; limite: number }) {
-    const posts = await db.select({ id: s.publicacoes.id, tipo: s.publicacoes.tipo, titulo: s.publicacoes.titulo, corpo: s.publicacoes.corpo, spoiler: s.publicacoes.spoiler, editadoEm: s.publicacoes.editadoEm, criadoEm: s.publicacoes.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.publicacoes).innerJoin(s.usuarios, eq(s.usuarios.id, s.publicacoes.autorId)).where(and(eq(s.publicacoes.oculto, false), semBloqueio(usuarioId, s.publicacoes.autorId), id ? eq(s.publicacoes.id, id) : undefined, pagina ? and(eq(s.publicacoes.tipo, pagina.tipo as 'forum'), sql`${s.publicacoes.criadoEm}<${pagina.antes}`) : undefined)).orderBy(desc(s.publicacoes.criadoEm)).limit(id ? 1 : pagina?.limite || 50);
+    const posts = await db.select({ id: s.publicacoes.id, tipo: s.publicacoes.tipo, titulo: s.publicacoes.titulo, corpo: s.publicacoes.corpo, spoiler: s.publicacoes.spoiler, editadoEm: s.publicacoes.editadoEm, criadoEm: s.publicacoes.criadoEm, autor: autorTexto }).from(s.publicacoes).innerJoin(s.usuarios, eq(s.usuarios.id, s.publicacoes.autorId)).where(and(eq(s.publicacoes.oculto, false), semBloqueio(usuarioId, s.publicacoes.autorId), id ? eq(s.publicacoes.id, id) : undefined, pagina ? and(eq(s.publicacoes.tipo, pagina.tipo as 'forum'), sql`${s.publicacoes.criadoEm}<${pagina.antes}`) : undefined)).orderBy(desc(s.publicacoes.criadoEm)).limit(id ? 1 : pagina?.limite || 50);
     if (!posts.length)
         return [];
     const ids = posts.map(p => p.id);
@@ -100,9 +103,9 @@ export async function publicacoes(db: Db, usuarioId: string, id?: string, pagina
         db.select().from(s.opcoes).where(inArray(s.opcoes.publicacaoId, ids)),
         db.select({ publicacaoId: s.votos.publicacaoId, tituloId: s.votos.tituloId, total: sql<number> `count(*)`, meuVoto: sql<number> `max(case when ${s.votos.usuarioId}=${usuarioId} then 1 else 0 end)` }).from(s.votos).where(inArray(s.votos.publicacaoId, ids)).groupBy(s.votos.publicacaoId, s.votos.tituloId),
         db.select({ publicacaoId: s.respostas.publicacaoId, total: sql<number> `count(*)` }).from(s.respostas).where(and(inArray(s.respostas.publicacaoId, ids), eq(s.respostas.oculto, false))).groupBy(s.respostas.publicacaoId),
-        id ? db.select({ id: s.respostas.id, publicacaoId: s.respostas.publicacaoId, corpo: s.respostas.corpo, spoiler: s.respostas.spoiler, editadoEm: s.respostas.editadoEm, criadoEm: s.respostas.criadoEm, autor: { id: s.usuarios.id, nome: s.usuarios.nome } }).from(s.respostas).innerJoin(s.usuarios, eq(s.usuarios.id, s.respostas.autorId)).where(and(eq(s.respostas.publicacaoId, id), eq(s.respostas.oculto, false), semBloqueio(usuarioId, s.respostas.autorId))).orderBy(desc(s.respostas.criadoEm)).limit(200) : Promise.resolve([])
+        id ? db.select({ id: s.respostas.id, publicacaoId: s.respostas.publicacaoId, corpo: s.respostas.corpo, spoiler: s.respostas.spoiler, editadoEm: s.respostas.editadoEm, criadoEm: s.respostas.criadoEm, autor: autorTexto }).from(s.respostas).innerJoin(s.usuarios, eq(s.usuarios.id, s.respostas.autorId)).where(and(eq(s.respostas.publicacaoId, id), eq(s.respostas.oculto, false), semBloqueio(usuarioId, s.respostas.autorId))).orderBy(desc(s.respostas.criadoEm)).limit(200) : Promise.resolve([])
     ]);
-    return posts.map(p => ({ ...p, criadoEm: new Date(p.criadoEm).toISOString(), respostas: contagens.find(r => r.publicacaoId === p.id)?.total || 0, votos: votos.filter(v => v.publicacaoId === p.id).reduce((total, v) => total + v.total, 0), opcoes: opcoes.filter(o => o.publicacaoId === p.id).map(o => { const voto = votos.find(v => v.publicacaoId === p.id && v.tituloId === o.tituloId); return { tituloId: o.tituloId, votos: voto?.total || 0, meuVoto: !!voto?.meuVoto }; }), ...(id ? { comentarios: respostas.map(r => ({ ...r, criadoEm: new Date(r.criadoEm).toISOString() })) } : {}) }));
+    return posts.map(p => ({ ...p, autor: comBorda(p.autor), criadoEm: new Date(p.criadoEm).toISOString(), respostas: contagens.find(r => r.publicacaoId === p.id)?.total || 0, votos: votos.filter(v => v.publicacaoId === p.id).reduce((total, v) => total + v.total, 0), opcoes: opcoes.filter(o => o.publicacaoId === p.id).map(o => { const voto = votos.find(v => v.publicacaoId === p.id && v.tituloId === o.tituloId); return { tituloId: o.tituloId, votos: voto?.total || 0, meuVoto: !!voto?.meuVoto }; }), ...(id ? { comentarios: respostas.map(r => ({ ...r, autor: comBorda(r.autor), criadoEm: new Date(r.criadoEm).toISOString() })) } : {}) }));
 }
 const XP_TEXTO = { publicacoes: { xp: 10, porDia: 3 }, respostas: { xp: 2, porDia: 10 } } as const;
 /** Só os primeiros textos do dia rendem, e texto repetido não rende nunca. Publicar continua liberado. */

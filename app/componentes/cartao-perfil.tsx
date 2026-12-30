@@ -25,6 +25,11 @@ export function AvatarComunidade({ nome, avatar, pequeno = false }: { nome: stri
  const [falhou, setFalhou] = useState('');
  return <span className={`social-avatar${pequeno ? ' pequeno' : ''}`} aria-hidden="true">{avatar && falhou !== avatar ? <img src={avatar} alt="" loading="lazy" onError={() => setFalhou(avatar)}/> : nome.slice(0,1).toUpperCase()}</span>;
 }
+type Retratado = { nome: string; avatar?: string; moldura?: string; progresso?: number; premium?: boolean };
+/** A foto de alguém, sempre com a mesma borda, em qualquer lugar do site. */
+export function Retrato({ pessoa, tamanho = 36, animado = true }: { pessoa: Retratado; tamanho?: number; animado?: boolean }) {
+ return <span className="retrato"><AnelNivel moldura={pessoa.moldura} progresso={pessoa.progresso} premium={pessoa.premium} tamanho={tamanho} animado={animado}><AvatarComunidade nome={pessoa.nome} avatar={pessoa.avatar} pequeno/></AnelNivel></span>;
+}
 export function AtividadeComunidade({ atividade }: { atividade: AtividadePerfil | null }) {
  const [relogio, setRelogio] = useState(0);
  useEffect(() => {queueMicrotask(() => setRelogio(Date.now()));const timer = setInterval(() => setRelogio(Date.now()),30000);return () => clearInterval(timer);}, []);
@@ -74,7 +79,7 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
   <button type="button" ref={gatilho} className="cartao-perfil-gatilho" aria-label={`Ver perfil de ${pessoa.nome}`} aria-haspopup="dialog" aria-expanded={aberto} aria-controls={aberto ? id : undefined}
    onFocus={abrir} onBlur={e => {if (e.relatedTarget && !cartao.current?.contains(e.relatedTarget as Node)) {fixo.current=false;fecharDepois();}}} onClick={() => {fixo.current=true;abrir();}}
    onKeyDown={e => {if(e.key==='Escape'){e.stopPropagation();cancelar();setAberto(false);}if(aberto && (e.key==='ArrowDown' || (e.key==='Tab' && !e.shiftKey))){e.preventDefault();cartao.current?.querySelector<HTMLButtonElement>('button')?.focus();}}}>
-   {children || <><AvatarComunidade nome={pessoa.nome} avatar={pessoa.avatar} pequeno/><span>{pessoa.nome}</span></>}
+   {children || <><Retrato pessoa={pessoa}/><span>{pessoa.nome}</span></>}
   </button>
   {aberto && createPortal(<div id={id} ref={vincularCartao} popover="manual" data-moldura={visual.moldura} data-aura={visual.aura} data-veneno={visual.borda==='yokira'||undefined} data-animado={movimentoAtivo} role="dialog" aria-label={`Perfil de ${pessoa.nome}`} className="cartao-perfil social-painel" style={{...posicao,...coresTema(visual.tema)}}
    onMouseEnter={cancelar} onMouseLeave={fecharDepois} onFocus={cancelar} onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && e.relatedTarget !== gatilho.current) {fixo.current=false;fecharDepois();}}}
@@ -82,7 +87,7 @@ export default function CartaoPerfil({ pessoa, usuarioId, navegar, children }: P
    <div className="cartao-perfil-rolagem">
    <div className="cartao-perfil-capa" aria-hidden="true">{capa&&<img src={capa} alt=""/>}<span/></div>
    <button type="button" className="cartao-perfil-fechar" aria-label="Fechar cartão de perfil" onClick={() => {gatilho.current?.focus();cancelar();setAberto(false);}}>Fechar</button>
-   <div className="cartao-perfil-identidade"><AnelNivel moldura={visual.moldura} tamanho={58} premium={perfil?.plano==='yokira'} animado={movimentoAtivo}><AvatarComunidade nome={atual.nome} avatar={atual.avatar}/></AnelNivel><div><strong><NomeVivo nome={atual.nome} efeito={visual.nome} compacto/>{perfil?.plano==='apoio'&&<SeloApoiador tamanho={18}/>}</strong>{atual.handle&&<span>@{atual.handle}</span>}</div><EmblemaNivel nivel={atual.nivel} tamanho={50}/></div>
+   <div className="cartao-perfil-identidade"><AnelNivel moldura={perfil?visual.moldura:pessoa.moldura} progresso={perfil?.progresso??pessoa.progresso} tamanho={58} premium={perfil?.plano==='yokira'} animado={movimentoAtivo}><AvatarComunidade nome={atual.nome} avatar={atual.avatar}/></AnelNivel><div><strong><NomeVivo nome={atual.nome} efeito={visual.nome} compacto/>{perfil?.plano==='apoio'&&<SeloApoiador tamanho={18}/>}</strong>{atual.handle&&<span>@{atual.handle}</span>}</div><EmblemaNivel nivel={atual.nivel} tamanho={50}/></div>
    {!perfil && !erro && <p role="status">Carregando perfil…</p>}{erro && <p role="alert" className="social-erro">{erro}</p>}
    {perfil && <>{perfil.frase&&<FrasePerfil texto={perfil.frase} compacta/>}<div className="cartao-perfil-emblemas">{perfil.conquistas.map(c => <button key={c.badgeId} type="button" title={c.titulo} aria-label={`Ver ${c.titulo}`} onClick={()=>{setAberto(false);abrirEmblema({tipo:'conquista',badgeId:c.badgeId,obtidaEm:c.obtidaEm,dono:perfil.relacao==='proprio'});}}><EmblemaConquista badgeId={c.badgeId} tamanho={52} rotulo={false}/></button>)}</div>
     <AtividadeComunidade atividade={perfil.atividade}/>{!perfil.acessivel && <p className="social-ajuda">Perfil privado. Envie uma solicitação de amizade para conhecer esta pessoa.</p>}

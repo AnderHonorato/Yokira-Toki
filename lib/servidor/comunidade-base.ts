@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { autorPermitido, loteAtomico, podeModerar, type Db, type Usuario } from './permissoes';
+import { bordaSql, comBorda } from './borda';
 import { garantirPerfil, limitarSocial } from './social-base';
 import { ErroApi, identificador, texto } from './validacao';
 import { obterAcervo } from './catalogo-administrativo';
@@ -9,12 +10,12 @@ export type Dados = Record<string, unknown>;
 export type Leitura = (db: Db, usuario: Usuario | null, busca: URLSearchParams) => Promise<unknown>;
 export type Escrita = (db: Db, usuario: Usuario, dados: Dados) => Promise<unknown>;
 export const DIA = 86_400_000;
-export type Autor = { id: string; nome: string; handle: string; avatar: string; nivel: number };
+export type Autor = { id: string; nome: string; handle: string; avatar: string; nivel: number; moldura?: string; progresso?: number; premium?: boolean };
 /** Pessoa em JSON; `u` precisa ser o alias de usuarios na consulta. */
 export const autorSql = sql`json_object('id',u.id,'nome',case when instr(u.nome,'@')>0 then 'Membro Yokira' else u.nome end,
  'handle',coalesce((select handle from perfis_sociais where usuario_id=u.id),''),'avatar',coalesce((select avatar from perfis_sociais where usuario_id=u.id),''),
- 'nivel',cast(max(0,u.xp)/100 as integer)+1) as autor`;
-export const comAutor = <T extends { autor: string }>(l: T) => ({ ...l, autor: JSON.parse(l.autor) as Autor });
+ 'nivel',cast(max(0,u.xp)/100 as integer)+1,'borda',${bordaSql(sql`u.id`)}) as autor`;
+export const comAutor = <T extends { autor: string }>(l: T) => ({ ...l, autor: comBorda(JSON.parse(l.autor) as Autor & { borda?: unknown }) as Autor });
 export const visivelPara = (id: string): SQL => sql`u.suspenso=0 and not exists(select 1 from bloqueios_sociais b where
  (b.autor_id=${id} and b.alvo_id=u.id) or (b.autor_id=u.id and b.alvo_id=${id}))`;
 export function entrar(usuario: Usuario | null): Usuario {
