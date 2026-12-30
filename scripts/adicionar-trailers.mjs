@@ -7,7 +7,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const CANAIS = ['Attack on Titan Official', 'Aniplex USA', 'アニプレックス チャンネル', 'Crunchyroll', 'TOHO animation チャンネル', '東宝MOVIEチャンネル', 'バンダイナムコフィルムワークス チャンネル', 'mediafactory', 'KADOKAWAanime', 'avex pictures', 'Netflix Japan', 'Netflix Anime', 'Netflix', 'MBS Animation 公式チャンネル', 'TVアニメ【推しの子】公式チャンネル', 'MAPPA CHANNEL', '“GACHIAKUTA” Anime Official Channel', 'TMSアニメ公式チャンネル', 'TVアニメ「とんがり帽子のアトリエ」公式', 'TWIN ENGINE', 'vizmedia', 'Warner Bros. Japan Anime', 'ぽにきゃん-Anime PONY CANYON', 'SHOCHIKU animeチャンネル【公式】', 'TBSアニメ', '炎炎ノ消防隊', 'shonenjump_official', 'Sentai', 'NIS America', 'VAP Official', 'isekai channel @バンダイナムコフィルムワークス'];
+const CANAIS = ['Attack on Titan Official', 'Aniplex USA', 'アニプレックス チャンネル', 'Crunchyroll', 'TOHO animation チャンネル', '東宝MOVIEチャンネル', 'バンダイナムコフィルムワークス チャンネル', 'mediafactory', 'KADOKAWAanime', 'avex pictures', 'Netflix Japan', 'Netflix Anime', 'Netflix', 'MBS Animation 公式チャンネル', 'TVアニメ【推しの子】公式チャンネル', 'MAPPA CHANNEL', '“GACHIAKUTA” Anime Official Channel', 'TMSアニメ公式チャンネル', 'TVアニメ「とんがり帽子のアトリエ」公式', 'TWIN ENGINE', 'vizmedia', 'Warner Bros. Japan Anime', 'ぽにきゃん-Anime PONY CANYON', 'SHOCHIKU animeチャンネル【公式】', 'TBSアニメ', '炎炎ノ消防隊', 'shonenjump_official', 'Sentai', 'NIS America', 'Sentai Filmworks', 'VAP Official', 'isekai channel @バンダイナムコフィルムワークス'];
 const lote = process.argv[2], dia = basename(lote, '.json'); if (!/^\d{4}-\d\d-\d\d$/.test(dia)) throw new Error('O arquivo precisa se chamar AAAA-MM-DD.json');
 const raiz = new URL('../', import.meta.url), destino = new URL('lib/catalogo-trailers.ts', raiz), itens = JSON.parse(readFileSync(lote, 'utf8'));
 const texto = existsSync(destino) ? readFileSync(destino, 'utf8') : '', velhos = [...texto.matchAll(/^ (\{.*\}),$/gm)].map(m => JSON.parse(m[1])), antigos = readFileSync(new URL('lib/catalogo.ts', raiz), 'utf8');
@@ -48,6 +48,12 @@ writeFileSync(destino, `/** Animes que entraram só com o trailer oficial. Gerad
 export type FichaTrailer = { id: string; slug: string; nome: string; nomes: string; sinopse: string; ano: number; nota: number; generos: string[]; filme?: boolean; noAr?: boolean; episodios: number; duracao: number; trailer: string; entrou: string; pistas?: string };
 export const TRAILERS: FichaTrailer[] = [
 ${[...velhos, ...entram].map(v => ` ${JSON.stringify(v)},`).join('\n')}
+];
+`);
+// Vai para o navegador, então leva só o que a busca por descrição usa.
+writeFileSync(new URL('lib/pistas-trailers.ts', raiz), `/** Gerado por scripts/adicionar-trailers.mjs, a partir dos lotes. */
+export const PISTAS_TRAILERS: [nome: string, slug: string, pistas: string][] = [
+${[...velhos, ...entram].filter(v => v.pistas).map(v => ` ${JSON.stringify([v.nome, v.slug, v.pistas])},`).join('\n')}
 ];
 `);
 if (entram.length) execFileSync(process.execPath, [new URL('scripts/imagens-partilha.mjs', raiz).pathname, ...entram.map(e => e.slug)], { stdio: 'inherit' });

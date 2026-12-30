@@ -1,4 +1,4 @@
-import { TRAILERS } from './catalogo-trailers';
+import { PISTAS_TRAILERS } from './pistas-trailers';
 /** Outros nomes e trailers oficiais dos títulos que vêm com o site. O que a equipe preencher no editor vale mais. */
 export const FICHAS: Record<string, { nomes: string; trailer?: string }> = {
  bleach: { nomes: 'Bleach: Sennen Kessen-hen, Bleach TYBW, Guerra Sangrenta dos Mil Anos', trailer: 'fzR82oXbjnY' },
@@ -70,10 +70,10 @@ export const PISTAS: { nome: string; slug?: string; pistas: string }[] = [
  { nome: 'Princesa Mononoke', pistas: 'menina criada por lobos, espirito da floresta, javali gigante, cervo, filme ghibli natureza' },
  { nome: 'A Voz do Silêncio', slug: 'a-voz-do-silencio', pistas: 'menina surda, bullying escola, arrependimento, lingua de sinais, filme que faz chorar, aparelho auditivo, x no rosto das pessoas' },
  { nome: 'Violet Evergarden', slug: 'violet-evergarden', pistas: 'garota de cabelo loiro que escreve cartas, bracos de metal, ex soldado, aprender o que e amor, faz chorar muito, maquina de escrever, broche verde' },
- { nome: 'Your Lie in April', pistas: 'pianista e violinista, garota loira que toca violino doente, musica classica, faz chorar, menino que nao ouve o piano' },
+ { nome: 'Your Lie in April', slug: 'your-lie-in-april', pistas: 'pianista e violinista, garota loira que toca violino doente, musica classica, faz chorar, menino que nao ouve o piano' },
  { nome: 'Steins;Gate', slug: 'steins-gate', pistas: 'viagem no tempo, micro-ondas telefone que manda mensagem para o passado, cientista maluco de jaleco, garota ruiva genio, laboratorio, banana gelatina' },
  { nome: 'Re:Zero', slug: 're-zero', pistas: 'morre e volta no tempo, outro mundo isekai, menino de agasalho, empregada de cabelo azul gemea rosa, meio elfa de cabelo prata' },
- { nome: 'That Time I Got Reincarnated as a Slime', pistas: 'reencarna como slime gosma azul, outro mundo isekai, constroi cidade de monstros, engole poderes' },
+ { nome: 'That Time I Got Reincarnated as a Slime', slug: 'tensura', pistas: 'reencarna como slime gosma azul, outro mundo isekai, constroi cidade de monstros, engole poderes' },
  { nome: 'Solo Leveling', slug: 'solo-leveling', pistas: 'cacador fraco que sobe de nivel sozinho, exercito de sombras, portal masmorra, adagas, homem de cabelo preto olho azul' },
  { nome: 'Vinland Saga', slug: 'vinland-saga', pistas: 'viking, vinganca pelo pai, garoto loiro com duas adagas, guerra inglaterra navio, fazenda escravo' },
  { nome: 'Cowboy Bebop', slug: 'cowboy-bebop', pistas: 'cacadores de recompensa no espaco, jazz, nave, homem de terno azul e cabelo volumoso, cachorro corgi, garota ruiva hacker, futuro' },
@@ -90,10 +90,10 @@ export const PISTAS: { nome: string; slug?: string; pistas: string }[] = [
  { nome: 'Toradora!', pistas: 'baixinha brava com espada de madeira, garoto com cara de mau que limpa, romance escolar comedia' },
  { nome: 'Kaguya-sama: Love is War', slug: 'kaguya-sama', pistas: 'dois genios que nao querem se declarar, conselho estudantil, romance comedia, olho vermelho cabelo preto' },
  { nome: 'Dr. Stone', slug: 'dr-stone', pistas: 'mundo inteiro virou pedra, ciencia reconstruir a civilizacao, cabelo verde e branco para cima, cientista' },
- { nome: 'The Promised Neverland', pistas: 'orfanato onde criancas viram comida de demonio, fuga, menina de cabelo laranja, numero no pescoco' },
+ { nome: 'The Promised Neverland', slug: 'the-promised-neverland', pistas: 'orfanato onde criancas viram comida de demonio, fuga, menina de cabelo laranja, numero no pescoco' },
  { nome: 'Made in Abyss', slug: 'made-in-abyss', pistas: 'buraco gigante no chao, menina loira de oculos exploradora e menino robo, fofo mas pesado' },
  { nome: 'Digimon Adventure', pistas: 'criancas em mundo digital com monstros, menino de oculos na cabeca, dinossauro que evolui, acampamento' },
  { nome: 'Sakura Card Captors', pistas: 'menina que captura cartas magicas, bichinho amarelo com asas, baculo, roupas fofas' },
 ];
 // Os que entraram com o próprio lote de pistas.
-PISTAS.push(...TRAILERS.flatMap(t => t.pistas ? [{ nome: t.nome, slug: t.slug, pistas: t.pistas }] : []));
+PISTAS.push(...PISTAS_TRAILERS.map(([nome, slug, pistas]) => ({ nome, slug, pistas })));

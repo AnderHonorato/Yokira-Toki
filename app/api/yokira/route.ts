@@ -80,9 +80,12 @@ export async function GET(request: Request) {
         if (acao === 'captcha') return resposta(await novoCaptcha(url.searchParams.get('uso') === 'cadastro' ? 'cadastro' : 'entrar'));
         if (acao === 'provedores') return resposta({provedores: provedoresAtivos(), correio: temCorreio()});
         if (acao === 'perfil-publico') return resposta(await obterPerfilPublico(getDb(), url.searchParams.get('handle') || '', await usuarioOpcional(request)));
+        // A lista inteira, sem depender da conta: na queda do banco, vale a cópia guardada.
+        if (acao === 'acervo') return resposta(await comReserva('acervo', () => obterAcervo(getDb())));
+        const semAcervo = url.searchParams.get('acervo') === '0';
         // Somente informações públicas: nenhuma lista, nota, progresso ou jogo pessoal.
         if (acao === 'publico') {
-            const [comunidade, acervo, aparencia] = await Promise.all([estadoPublico(), obterAcervo(getDb()), obterAparencia(getDb())]);
+            const [comunidade, acervo, aparencia] = await Promise.all([estadoPublico(), semAcervo ? null : obterAcervo(getDb()), obterAparencia(getDb())]);
             return resposta({...comunidade, ...acervo, aparencia});
         }
         if (acao === 'tier')
@@ -129,7 +132,7 @@ export async function GET(request: Request) {
         }
         if (acao === 'moderacao') return resposta(await listarModeracao(db, usuario, url.searchParams.get('busca') || ''));
         if (acao === 'estado') {
-            const [pessoal, acervo, aparencia, areas] = await Promise.all([estado(db, usuario), obterAcervo(db), obterAparencia(db), lerAreas(db, usuario)]);
+            const [pessoal, acervo, aparencia, areas] = await Promise.all([estado(db, usuario), semAcervo ? null : obterAcervo(db), obterAparencia(db), lerAreas(db, usuario)]);
             return resposta({...pessoal, ...(areas ? { usuario: { ...pessoal.usuario, areas } } : {}), ...acervo, aparencia});
         }
         throw new ErroApi('Ação desconhecida.');
