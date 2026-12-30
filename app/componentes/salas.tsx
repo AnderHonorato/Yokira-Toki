@@ -1,4 +1,5 @@
 'use client';
+import { O_QUE_E_SALA } from '@/lib/o-que-e-sala';
 import { Seletor } from './seletor';
 import {useEffect,useState,type FormEvent} from 'react';
 import type {Anime} from '../../lib/catalogo';
@@ -35,7 +36,7 @@ export default function Salas({titulos,onAbrirSala,conviteInicial=''}:Props) {
  };
  const mudarTitulo=(id:string)=>{setTituloId(id);setEpisodios([]);setTemporadas([]);setEpisodioId('');setCarregandoEpisodios(true);setErro('');};
  const daTemporada=temporadas.length>1?episodios.filter(e=>e.temporadaId===temporadaId):episodios;
- return <section className="salas-pagina"><header><span className="eyebrow">Assista junto</span><h1>Salas</h1><p>Crie uma sala privada em dupla ou em grupo e converse durante o vídeo.</p></header>
+ return <section className="salas-pagina"><header><span className="eyebrow">Assista junto</span><h1>Salas</h1><p>{O_QUE_E_SALA}</p></header>
   {erro&&<p className="sala-erro" role="alert">{erro}</p>}{aviso&&<p role="status">{aviso}</p>}
   {conviteInicial.length===64&&<form className="sala-chamado" onSubmit={e=>void executar(e,'sala-entrar',{convite:conviteInicial})}><h2>Chamaram você para assistir junto</h2><button className="button button-primary" disabled={ocupado}>{ocupado?'Entrando…':'Entrar na sala'}</button></form>}
   <div className="salas-formularios"><form onSubmit={e=>void executar(e,'sala-criar',{tituloId,episodioId,modo})}><h2>Criar sala</h2><label htmlFor="sala-titulo">Título</label><Seletor id="sala-titulo" value={tituloId} onChange={e=>mudarTitulo(e.target.value)} required>{titulos.map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}</Seletor>

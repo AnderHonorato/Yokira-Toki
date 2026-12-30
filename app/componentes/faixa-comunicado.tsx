@@ -77,7 +77,6 @@ export function JanelaVisual({ comunicado: c, fechar, ir }: Visual) {
  const Icone = ICONES_TOM[c.tom] || Info;
  return <div className="aviso-janela-corpo" data-tom={c.tom}>
   {c.imagem ? <img src={c.imagem} alt=""/> : <span className="aviso-arte" aria-hidden="true"><Icone size={46}/></span>}
-  {c.tom !== 'info' && c.tom !== 'atencao' && <span className="aviso-confete" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i * 0.31) % 2.4}s`, background: ['#ffcf6e', '#ff7db4', '#7dd3fc', '#a78bfa'][i % 4] }}/>)}</span>}
   <div><h2>{c.titulo}</h2>{c.corpo && <p>{c.corpo}</p>}
    <div className="aviso-acoes"><button type="button" className="button" onClick={fechar}>{c.destino ? 'Agora não' : 'Entendi'}</button>{c.destino && <button type="button" className="button button-primary" onClick={ir}>{c.rotulo || 'Ver'}</button>}</div></div>
  </div>;

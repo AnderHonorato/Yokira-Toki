@@ -23,8 +23,9 @@ function rodar() {
  };
  quadro = requestAnimationFrame(passo);
 }
+/** Só dentro de uma partida: fora dela, nada cai por cima da página. */
 export function festejar(quantas = 130) {
- if (semMovimento()) return; const W = innerWidth, H = innerHeight;
+ if (semMovimento() || !document.querySelector('.jg-partida')) return; const W = innerWidth, H = innerHeight;
  for (let i = 0; i < quantas; i++) { const lado = i % 2, vida = entre(2.2, 3.8); pecas.push({ x: lado ? W + 10 : -10, y: H * entre(.5, .8), vx: (lado ? -1 : 1) * entre(180, Math.min(1500, W * 1.1)), vy: -entre(420, 980), a: entre(0, 6), g: entre(-6, 6), l: entre(4, 9), vida, total: vida, cor: escolher(CORES), tipo: 0 }); }
  rodar();
 }

@@ -7,7 +7,7 @@ import {ArrowLeft,Captions,Cast,Check,ChevronRight,FastForward,ListVideo,Lock,Lo
 import LinhaQuente from './linha-quente';
 import {PreviaVideo} from './previa-video';
 import {paraVtt,tempo} from '@/lib/tempo-video';
-import {FAIXAS_VAZIAS,guardarMarcas,nivelPara,useCalor,usePausarSozinho,usePreferenciasPlayer,type LegendaPronta} from './player-calor';
+import {FAIXAS_VAZIAS,guardarMarcas,nivelPara,useCalor,usePausarSozinho,usePreferenciasPlayer,type LegendaPronta,legendaDoAnime,lembrarLegenda} from './player-calor';
 import './player-extra.css';
 import {usePlayerSala} from './player-sala';
 import type {SincronizacaoPlayer} from '../../lib/salas';
@@ -172,10 +172,10 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
  useEffect(()=>{if(naAbertura&&pref.pularAbertura&&playing&&!sincronizacao)buscarRef.current(marcas!.aberturaFim!);},[naAbertura,pref.pularAbertura,playing,marcas,sincronizacao]);
  const escolherLegenda=(id:number)=>{setLegenda(id);if(hls.current)hls.current.subtitleTrack=id>=100?-1:id;const v=video.current;if(v)for(const t of Array.from(v.textTracks))t.mode=(t.id==='arquivo'?id===100:id>=0&&id<100)?'showing':'disabled';};
  const usarLegenda=(texto:string)=>{const endereco=URL.createObjectURL(new Blob([paraVtt(texto)],{type:'text/vtt'}));setArquivo(a=>{if(a)URL.revokeObjectURL(a);return endereco;});setTimeout(()=>escolherLegenda(100),120);};
- async function pegarLegenda(l:LegendaPronta){try{const r=await fetch('/api/yokira?'+new URLSearchParams({acao:'legenda',id:l.id}));if(!r.ok)throw new Error();usarLegenda((await r.json() as {corpo:string}).corpo);setLegendaPronta(l.id);mudarPref({idiomaLegenda:l.nome});}catch{avisarPortal('Esta legenda não carregou. Tente de novo.');}}
+ async function pegarLegenda(l:LegendaPronta){try{const r=await fetch('/api/yokira?'+new URLSearchParams({acao:'legenda',id:l.id}));if(!r.ok)throw new Error();usarLegenda((await r.json() as {corpo:string}).corpo);setLegendaPronta(l.id);mudarPref({idiomaLegenda:l.nome});lembrarLegenda(l.nome);}catch{avisarPortal('Esta legenda não carregou. Tente de novo.');}}
  const pegarRef=useRef(pegarLegenda);useEffect(()=>{pegarRef.current=pegarLegenda;});
- const legendaSalva=prontas.find(l=>l.nome===pref.idiomaLegenda);
- // Quem já escolheu um idioma recebe a legenda dele em todo episódio.
+ const legendaSalva=prontas.find(l=>l.nome===legendaDoAnime(pref.idiomaLegenda));
+ // Cada anime volta com a legenda que a pessoa escolheu nele.
  useEffect(()=>{if(legendaSalva&&!legendaPronta)void pegarRef.current(legendaSalva);},[legendaSalva,legendaPronta]);
  async function carregarLegenda(f:File|undefined){if(!f||f.size>2_000_000)return;usarLegenda(await f.text());setLegendaPronta('arquivo');}
  useEffect(()=>()=>{if(arquivo)URL.revokeObjectURL(arquivo);},[arquivo]);
@@ -287,7 +287,7 @@ export default function Player({url,titulo,poster,onProgresso,inicio=0,idioma='p
       {(levels.length>1||leve)&&chave('Economizar dados',pref.economizar,economizar)}{chave('Preencher a tela',pref.preencher,()=>mudarPref({preencher:!pref.preencher}))}{!sincronizacao&&chave('Repetir',pref.repetir,()=>mudarPref({repetir:!pref.repetir}))}{episodio?.admin&&linha('marcas','Marcar abertura','Admin')}</>}
      {painel==='velocidade'&&<>{voltar('Velocidade')}{VELOCIDADES.map(n=><Opcao key={n} nome={n===1?'Normal':`${n}×`} marcada={Number(speed)===n} agir={()=>mudarVelocidade(n)}/>)}</>}
      {painel==='qualidade'&&<>{voltar('Qualidade')}{arquivos.length>1&&arquivos.map(o=><Opcao key={o.id} nome={o.nome} marcada={o.id===qualidades!.atual} agir={()=>qualidades!.escolher(o.id)}/>)}{(levels.length>0||arquivos.length<2)&&[-1,...levels.map((_,i)=>i).reverse()].map(i=><Opcao key={i} nome={i<0?'Automática':levels[i].height?`${levels[i].height}p`:`${Math.round(levels[i].bitrate/1000)} kbps`} marcada={quality===String(i)} agir={()=>{setQuality(String(i));mudarPref({altura:i<0?0:levels[i].height||0});}}/>)}</>}
-     {painel==='legendas'&&<>{voltar('Legendas')}<Opcao nome="Desligadas" marcada={legenda<0} agir={()=>{escolherLegenda(-1);setLegendaPronta('nenhuma');mudarPref({idiomaLegenda:''});}}/>{prontas.map(l=><Opcao key={l.id} nome={l.nome} marcada={legenda===100&&legendaPronta===l.id} agir={()=>void pegarLegenda(l)}/>)}{legendas.map(l=><Opcao key={l.id} nome={l.nome} marcada={legenda===l.id} agir={()=>escolherLegenda(l.id)}/>)}{arquivo&&legendaPronta==='arquivo'&&<Opcao nome="Do arquivo" marcada={legenda===100} agir={()=>escolherLegenda(100)}/>}
+     {painel==='legendas'&&<>{voltar('Legendas')}<Opcao nome="Desligadas" marcada={legenda<0} agir={()=>{escolherLegenda(-1);setLegendaPronta('nenhuma');mudarPref({idiomaLegenda:''});lembrarLegenda('');}}/>{prontas.map(l=><Opcao key={l.id} nome={l.nome} marcada={legenda===100&&legendaPronta===l.id} agir={()=>void pegarLegenda(l)}/>)}{legendas.map(l=><Opcao key={l.id} nome={l.nome} marcada={legenda===l.id} agir={()=>escolherLegenda(l.id)}/>)}{arquivo&&legendaPronta==='arquivo'&&<Opcao nome="Do arquivo" marcada={legenda===100} agir={()=>escolherLegenda(100)}/>}
       <label className="yp-arquivo">Abrir arquivo .srt ou .vtt<input type="file" accept=".srt,.vtt,text/vtt" onChange={e=>void carregarLegenda(e.target.files?.[0])}/></label>
       <label className="yp-tamanho">Tamanho<input type="range" min="70" max="180" step="10" value={pref.legenda} onChange={e=>mudarPref({legenda:Number(e.target.value)})}/></label></>}
      {painel==='sono'&&<>{voltar('Pausar sozinho','mais')}{SONO.map(n=><Opcao key={n} nome={n?`Em ${n} minutos`:'Não pausar'} marcada={sono===n} agir={()=>setSono(n)}/>)}</>}

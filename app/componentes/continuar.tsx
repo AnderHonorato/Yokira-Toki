@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Play, X } from 'lucide-react';
 import { avisarPortal, mensagemErro } from '@/lib/favoritos';
 import type { ItemContinuar } from '@/lib/servidor/continuar';
@@ -25,9 +25,10 @@ export default function ContinuarAssistindo({ logado, navegar }: { logado: boole
   <button type="button" className="continuar-tirar" aria-label={`Tirar ${i.nome}`} title="Tirar da fila" onClick={() => void tirar(i.tituloId)}><X size={16}/></button></div>)}</Prateleira></section>;
 }
 /** Botão da página do anime: continua do ponto certo ou começa pelo primeiro episódio. Sem vídeo, não aparece. */
-export function BotaoContinuar({ logado, tituloId, navegar }: { logado: boolean; tituloId: string; navegar: Navegar }) {
- const item = useSituacao(logado, tituloId)?.itens[0], [primeiro, setPrimeiro] = useState('');
- useEffect(() => { let vivo = true; lerEpisodios(tituloId).then(d => { if (vivo) setPrimeiro(primeiroEpisodio(d)?.id || ''); }).catch(() => {}); return () => { vivo = false; }; }, [tituloId]);
+/** `semVideo` ocupa o lugar quando ainda não há episódio para abrir. */
+export function BotaoContinuar({ logado, tituloId, navegar, semVideo = null }: { logado: boolean; tituloId: string; navegar: Navegar; semVideo?: ReactNode }) {
+ const item = useSituacao(logado, tituloId)?.itens[0], [primeiro, setPrimeiro] = useState(''), [rotulo, setRotulo] = useState('Assistir'), [lido, setLido] = useState(false);
+ useEffect(() => { let vivo = true; lerEpisodios(tituloId).then(d => { const e = primeiroEpisodio(d); if (vivo) { setPrimeiro(e?.id || ''); setRotulo(e && (e.temporadaId || d.episodios.length > 1) ? `Assistir ep. ${e.numero}` : 'Assistir'); setLido(true); } }).catch(() => { if (vivo) setLido(true); }); return () => { vivo = false; }; }, [tituloId]);
  const id = item?.episodioId || primeiro;
- return id ? <button type="button" className="button button-primary botao-continuar" style={{ '--p': item?.parte || 0 } as CSSProperties} onClick={() => navegar('player', { id: tituloId, episodio: id })}><Play size={16} fill="currentColor"/>{item ? `${item.novo ? 'Assistir' : 'Continuar'} ep. ${item.numero}` : 'Assistir'}</button> : null;
+ return id ? <button type="button" className="button button-primary botao-continuar" style={{ '--p': item?.parte || 0 } as CSSProperties} onClick={() => navegar('player', { id: tituloId, episodio: id })}><Play size={16} fill="currentColor"/>{item ? `${item.novo ? 'Assistir' : 'Continuar'} ep. ${item.numero}` : rotulo}</button> : lido ? semVideo : null;
 }

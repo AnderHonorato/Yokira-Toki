@@ -18,9 +18,11 @@ import * as equipe from './equipe';
 import * as versoes from './versoes';
 import * as caixa from './caixa';
 import * as painel from './painel-equipe';
+import * as saude from './saude';
+import * as canais from './canais-oficiais';
 import { alcanca, daEquipe, editaVideos, type AreaEquipe } from '../areas-equipe';
 
-const modulos = [site, comunicados, conversas, pessoas, eventos, limpeza, horarios, apoiadores, copia, problemas, senha, legendas, equipe, versoes, caixa, painel];
+const modulos = [site, comunicados, conversas, pessoas, eventos, limpeza, horarios, apoiadores, copia, problemas, senha, legendas, equipe, versoes, caixa, painel, saude, canais];
 const juntar = <T>(listas: Record<string, T>[]) => Object.assign(Object.create(null), ...listas) as Record<string, T>;
 export const leiturasEquipe = juntar<Leitura>(modulos.map(m => m.leiturasEquipe));
 export const escritasEquipe = juntar<Escrita>(modulos.map(m => m.escritasEquipe));
@@ -32,7 +34,7 @@ const RESERVADAS = new Set(['chat-global-moderacao', 'banners-admin', 'salas-mod
 export const acaoDaEquipe = (acao: string) => RESERVADAS.has(acao) || acao in leiturasEquipe || acao in escritasEquipe;
 /** Para quem não é da equipe, a administração não existe: a resposta é a de uma ação desconhecida. */
 /** Ações de vídeo: administrador e editor de vídeos. */
-export const SO_VIDEOS = new Set(['acervo-admin', 'temporadas-admin', 'salvar-acervo', 'salvar-temporada', 'salvar-episodio', 'episodio-marcas', 'legendas-admin', 'legenda-salvar', 'legenda-excluir', 'versoes', 'versao-restaurar', 'edicao-aqui', 'episodios-agendar']);
+export const SO_VIDEOS = new Set(['acervo-admin', 'temporadas-admin', 'salvar-acervo', 'salvar-temporada', 'salvar-episodio', 'episodio-marcas', 'legendas-admin', 'legenda-salvar', 'legenda-excluir', 'versoes', 'versao-restaurar', 'edicao-aqui', 'episodios-agendar', 'canais-oficiais']);
 /** Área de cada ação. O que não aparece aqui segue só a regra de papel da própria ação. */
 const AREA_DA_ACAO: [RegExp, AreaEquipe[]][] = [
  [/^(pessoas?|pessoa-.+|equipe-pessoa|suspender-usuario|editar-usuario|recado-.*-equipe)$/, ['pessoas']],

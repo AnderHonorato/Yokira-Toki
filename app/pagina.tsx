@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { env } from 'cloudflare:workers';
 import Portal from './portal';
 import { getDb } from '../db';
+import { comReserva } from '../lib/servidor/guardado';
 import { obterAcervo } from '../lib/servidor/catalogo-administrativo';
 import { obterAparencia } from '../lib/servidor/aparencia';
 import { catalogo, editoriais } from '../lib/catalogo';
@@ -14,7 +15,7 @@ import { PAGINAS_PUBLICAS, TEXTOS, montarEndereco, tituloDaPagina } from '../lib
 
 /** Uma leitura por visita; sem banco, vale o que vem no próprio código. */
 export const obterSite = cache(async () => { try { return await lerSite(getDb()); } catch { return SITE_PADRAO; } });
-export const acervo = cache(async () => { try { return await obterAcervo(getDb()); } catch { console.error('ACERVO-03'); return { catalogo, editoriais }; } });
+export const acervo = cache(async () => { try { return await comReserva('acervo', () => obterAcervo(getDb())); } catch { console.error('ACERVO-03'); return { catalogo, editoriais }; } });
 /** Endereço oficial do site, usado em links para buscadores. */
 export function origem() { const v = env as unknown as Record<string, string | undefined>; try { return new URL(v.SITE_URL || v.BETTER_AUTH_URL || '').origin; } catch { return 'https://yokira.yokira.workers.dev'; } }
 

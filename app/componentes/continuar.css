@@ -6,3 +6,6 @@
 .botao-continuar{position:relative;overflow:hidden}.botao-continuar::after{content:'';position:absolute;inset:auto 0 0;height:3px;background:#fff;transform:scaleX(var(--p));transform-origin:left;opacity:.85}
 @media(max-width:600px){.continuar{margin:18px 0}.continuar .continuar-item{flex-basis:68vw}}
 @media(prefers-reduced-motion:no-preference){.continuar-item{animation:continuar-surge .5s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i)*60ms)}.continuar-arte em::after{animation:continuar-enche .9s .3s cubic-bezier(.2,.8,.2,1) backwards}@keyframes continuar-surge{from{opacity:0;transform:translateX(34px)}}@keyframes continuar-enche{from{transform:scaleX(0)}}}
+
+.detail-assistir{margin:4px 0 18px}.detail-assistir:empty{display:none}.detail-assistir>.button{min-height:50px;padding-inline:26px;font-size:16px}@media(max-width:560px){.detail-assistir>.button{width:100%;justify-content:center}}
+.detail-copy:has(.detail-assistir .botao-trailer) .detail-actions .botao-trailer{display:none}

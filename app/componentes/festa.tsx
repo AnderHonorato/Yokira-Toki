@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { Gamepad2, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Gamepad2 } from 'lucide-react';
 import { nevar, soltarFogos, vagalumes, type Cena } from '@/lib/festa-cena';
 import { festaDe, useTela } from '@/lib/tela';
 import { livre } from '@/lib/mascote';
@@ -14,14 +14,14 @@ function useFesta() {
  return { festa: agora ? festaDe(escolha, agora) : '', calma, pronto: !!agora };
 }
 const CENAS = { natal: nevar, anonovo: soltarFogos, verao: vagalumes }, parado = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-/** Fogos e lanternas que a pessoa solta: tomam a tela por alguns segundos e vão embora. Sem pedido, nada passa na frente do conteúdo. */
+/** Os fogos passam por cima da página só na virada do ano, por alguns segundos. */
 export function Festa({ video }: { video: boolean }) {
  const { festa, calma, pronto } = useFesta(), quadro = useRef<HTMLCanvasElement>(null);
  useEffect(() => { if (pronto) document.documentElement.dataset.festa = festa; }, [festa, pronto]);
  useEffect(() => {
-  if (!festa || video || calma || parado()) return;
+  if (festa !== 'anonovo' || video || calma || parado()) return;
   let cena: Cena | null = null, fim: ReturnType<typeof setTimeout>; const parar = () => { cena?.parar(); cena = null; };
-  const pedir = (e: Event) => { if (!quadro.current) return; cena ||= CENAS[festa](quadro.current, document.documentElement.dataset.theme === 'light'); clearTimeout(fim); fim = setTimeout(parar, festa === 'verao' ? 26_000 : 9000); const p = (e as CustomEvent<{ x?: number; y?: number; n?: number }>).detail || {}; cena.soltar(p.x, p.y, p.n); };
+  const pedir = (e: Event) => { if (!quadro.current) return; cena ||= CENAS[festa](quadro.current, document.documentElement.dataset.theme === 'light'); clearTimeout(fim); fim = setTimeout(parar, 9000); const p = (e as CustomEvent<{ x?: number; y?: number; n?: number }>).detail || {}; cena.soltar(p.x, p.y, p.n); };
   addEventListener(PEDIDO, pedir); return () => { clearTimeout(fim); removeEventListener(PEDIDO, pedir); parar(); };
  }, [festa, video, calma]);
  if (!festa) return null;
@@ -68,22 +68,20 @@ function Visitante({ festa }: { festa: keyof typeof FOFOS }) {
 const Casa = ({ n, nome }: { n: number; nome: string }) => <span><b key={n}>{String(n).padStart(2, '0')}</b><small>{nome}</small></span>;
 /** Contagem na página inicial; nos dez segundos finais, toma a tela toda. */
 export function ContagemFesta({ destaque, jogar }: { destaque: boolean; jogar?: () => void }) {
- const { festa, pronto } = useFesta(), { calma } = useTela(), [agora, setAgora] = useState(0);
+ const { festa, pronto } = useFesta(), [agora, setAgora] = useState(0);
  useEffect(() => { if (!festa) return; const t0 = setTimeout(() => setAgora(Date.now()), 0), t = setInterval(() => setAgora(Date.now()), 1000); return () => { clearTimeout(t0); clearInterval(t); }; }, [festa]);
  const hoje = new Date(agora), janeiro = hoje.getMonth() === 0, ano = hoje.getFullYear() + (janeiro ? 0 : 1);
  const alvo = festa === 'natal' ? new Date(hoje.getFullYear(), 11, 25).getTime() : new Date(ano, 0, 1).getTime(), falta = Math.max(0, Math.ceil((alvo - agora) / 1000)), chegou = !falta;
  const naHora = festa === 'anonovo' && !!agora && janeiro && agora - alvo < 9000, reta = festa === 'anonovo' && !chegou && falta <= 10;
  useEffect(() => { if (naHora) dispatchEvent(new CustomEvent(PEDIDO, { detail: { n: 14 } })); }, [naHora]);
  // O lugar já nasce guardado (o tamanho é o mesmo), para a página não descer quando a contagem começa.
- if (!pronto || (festa && !agora)) return destaque ? <section className="festa-contagem festa-espera" aria-hidden="true"><h2>&nbsp;</h2><div className="festa-relogio">{['dias', 'horas', 'min', 'seg'].map(x => <Casa key={x} n={0} nome={x}/>)}</div><span className="button"><Sparkles size={17}/>Soltar fogos</span></section> : null;
+ if (!pronto || (festa && !agora)) return destaque ? <section className="festa-contagem festa-espera" aria-hidden="true"><h2>&nbsp;</h2><div className="festa-relogio">{['dias', 'horas', 'min', 'seg'].map(x => <Casa key={x} n={0} nome={x}/>)}</div></section> : null;
  if (!festa) return null;
- const soltarDaqui = (n: number) => (e: MouseEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); dispatchEvent(new CustomEvent(PEDIDO, { detail: { x: r.left + r.width / 2, y: Math.max(90, r.top - 60), n } })); };
- if (festa === 'verao') return destaque ? <section className="festa-contagem" data-tipo="verao" aria-label="Festival de Verão"><i className="festa-brilho" aria-hidden="true"/><h2>Festival de Verão</h2><span className="festa-acoes">{!calma && <button type="button" className="button" onClick={soltarDaqui(7)}><Sparkles size={17}/>Soltar lanternas</button>}{jogar && <button type="button" className="button festa-segundo" onClick={jogar}><Gamepad2 size={17}/>Jogar</button>}</span></section> : null;
+ if (festa === 'verao') return destaque ? <section className="festa-contagem" data-tipo="verao" aria-label="Festival de Verão"><i className="festa-brilho" aria-hidden="true"/><h2>Festival de Verão</h2><span className="festa-acoes">{jogar && <button type="button" className="button festa-segundo" onClick={jogar}><Gamepad2 size={17}/>Jogar</button>}</span></section> : null;
  const longe = falta > 86400 * 31, frase = festa === 'natal' ? chegou || longe ? 'Feliz Natal!' : 'Falta pouco para o Natal' : chegou ? `Feliz ${ano}!` : `${ano} está chegando`;
  return <>
   {(reta || naHora) && <div className="festa-virada" role="status" data-chegou={naHora}><b key={falta}>{naHora ? ano : falta}</b><span>{naHora ? 'Feliz ano novo!' : 'Prepare o pedido'}</span></div>}
   {destaque && <section className="festa-contagem" data-tipo={festa} aria-label={frase}><i className="festa-brilho" aria-hidden="true"/><h2>{frase}</h2>
-   {!chegou && !longe && <div className="festa-relogio" role="timer" aria-live="off"><Casa n={Math.floor(falta / 86400)} nome="dias"/><Casa n={Math.floor(falta / 3600) % 24} nome="horas"/><Casa n={Math.floor(falta / 60) % 60} nome="min"/><Casa n={falta % 60} nome="seg"/></div>}
-   {festa === 'anonovo' && !calma && <button type="button" className="button" onClick={soltarDaqui(5)}><Sparkles size={17}/>Soltar fogos</button>}</section>}
+   {!chegou && !longe && <div className="festa-relogio" role="timer" aria-live="off"><Casa n={Math.floor(falta / 86400)} nome="dias"/><Casa n={Math.floor(falta / 3600) % 24} nome="horas"/><Casa n={Math.floor(falta / 60) % 60} nome="min"/><Casa n={falta % 60} nome="seg"/></div>}</section>}
  </>;
 }

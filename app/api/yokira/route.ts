@@ -1,4 +1,5 @@
 import { getDb } from '../../../db';
+import { comReserva } from '../../../lib/servidor/guardado';
 import { avisarAparelhos } from '../../../lib/servidor/aparelho';
 import { listarMarcos } from '../../../lib/servidor/categorias';
 import { contexto, estado, estadoPublico, mutar, obterTier, publicacoes } from '../../../lib/servidor/yokira';
@@ -37,6 +38,7 @@ import { enviarChatGlobal } from '../../../lib/servidor/chat-global-escrita';
 import { listarChatModeracao, moderarChatGlobal } from '../../../lib/servidor/chat-global-moderacao';
 import { obterCartaoPerfil } from '../../../lib/servidor/perfis-ricos';
 import { registrarAtividadeVideo } from '../../../lib/servidor/atividade-video';
+const recusa = (erro: unknown) => erro instanceof ErroApi;
 async function usuarioOpcional(request: Request) {
     try { return (await contexto(request)).usuario; }
     catch (erro) { if (erro instanceof ErroApi && erro.status === 401) return null; throw erro; }
@@ -62,6 +64,10 @@ export async function GET(request: Request) {
             exigirEquipe(usuario, acao, await lerAreas(db, usuario));
             if (acao in leiturasEquipe) return resposta(await leiturasEquipe[acao](db, usuario, url.searchParams));
         }
+        // Públicos e iguais para todos: continuam respondendo mesmo com o banco fora do ar.
+        if (acao === 'episodios') { const id = identificador(url.searchParams.get('tituloId')); return resposta(await comReserva(`episodios-${id}`, async () => { await conferirLeitura(getDb(), () => usuarioOpcional(request), acao); return obterEpisodiosPublicos(getDb(), id, url.origin); }, recusa)); }
+        if (acao === 'agenda') return resposta(await comReserva('agenda', async () => { await conferirLeitura(getDb(), () => usuarioOpcional(request), acao); return leituras.agenda(getDb(), null, url.searchParams); }, recusa));
+        if (acao === 'banners') return resposta(await comReserva('banners', async () => { await conferirLeitura(getDb(), () => usuarioOpcional(request), acao); return { banners: await obterBanners(getDb()) }; }, recusa));
         await conferirLeitura(getDb(), () => usuarioOpcional(request), acao);
         if (acao in leiturasAbertas) return resposta(await leiturasAbertas[acao](getDb(), await usuarioOpcional(request), url.searchParams));
         if (acao === 'chat-global') return resposta(await listarChatGlobal(getDb(), await usuarioOpcional(request), chaves => { const b = env.BUCKET as R2Bucket | undefined; if (b) void Promise.allSettled(chaves.map(c => b.delete(c))); }, url.searchParams.get('marca') || '', Math.max(0, Number(url.searchParams.get('antes')) || 0)));
@@ -70,15 +76,12 @@ export async function GET(request: Request) {
         if (Object.hasOwn(leituras, acao)) return resposta(await leituras[acao](getDb(), await usuarioOpcional(request), url.searchParams));
         if (acao === 'captcha') return resposta(await novoCaptcha(url.searchParams.get('uso') === 'cadastro' ? 'cadastro' : 'entrar'));
         if (acao === 'provedores') return resposta({provedores: provedoresAtivos(), correio: temCorreio()});
-        if (acao === 'banners') return resposta({banners: await obterBanners(getDb())});
         if (acao === 'perfil-publico') return resposta(await obterPerfilPublico(getDb(), url.searchParams.get('handle') || '', await usuarioOpcional(request)));
         // Somente informações públicas: nenhuma lista, nota, progresso ou jogo pessoal.
         if (acao === 'publico') {
             const [comunidade, acervo, aparencia] = await Promise.all([estadoPublico(), obterAcervo(getDb()), obterAparencia(getDb())]);
             return resposta({...comunidade, ...acervo, aparencia});
         }
-        if (acao === 'episodios')
-            return resposta(await obterEpisodiosPublicos(getDb(), identificador(url.searchParams.get('tituloId')), url.origin));
         if (acao === 'tier')
             return resposta({ tier: await obterTier(getDb(), identificador(url.searchParams.get('id'))) });
         if (acao === 'publicacao') {

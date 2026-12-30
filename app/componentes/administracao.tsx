@@ -1,5 +1,7 @@
 'use client';
 
+import Saude from './admin/saude';
+import {salvarSimulacao} from '@/lib/simulacao-anuncios';
 import { useEffect, useRef, useState } from 'react';
 import {CalendarHeart,ChartNoAxesColumn,Clapperboard,FlaskConical,Flag,History,LayoutDashboard,Megaphone,MessagesSquare,Palette,RefreshCw,Search,SquarePen,Users,Wallet,type LucideIcon} from 'lucide-react';
 import EditorSite from './admin/site';
@@ -41,11 +43,13 @@ type Grupo={nome:string;Icone:LucideIcon;abas:[string,string][]};
 const SEM_LISTA=['usuarios','conversas','denuncias','registros','caixa','audiencia','site','comunicados','eventos','geral','evolucao','emblemas','anuncios','aparencia','banners'];
 const data = (valor:number)=>new Date(valor).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 
+const CHAVE_TESTES='yokira-area-testes',DE_TESTE=['anuncios','evolucao','emblemas'];
 export default function Administracao({usuario,catalogo,navegar,notificar,recarregar}:Props) {
  const permitido=daEquipe(usuario);
  const administrador=usuario?.papel==='administrador';
  const [dados,setDados]=useState<Dados|null>(null);
- const [aba,setAba]=useState(()=>{const s=new URLSearchParams(location.search).get('s')||'geral';return s==='chat-global'||s==='salas'?'conversas':s;});const [alvo,setAlvo]=useState(()=>new URLSearchParams(location.search).get('alvo')||'');
+ const [abaPedida,setAba]=useState(()=>{const s=new URLSearchParams(location.search).get('s')||'geral';return s==='chat-global'||s==='salas'?'conversas':s;});const [alvo,setAlvo]=useState(()=>new URLSearchParams(location.search).get('alvo')||'');
+ const [testes,setTestes]=useState(()=>{try{return localStorage.getItem(CHAVE_TESTES)==='sim';}catch{return false;}}),aba=!testes&&DE_TESTE.includes(abaPedida)?'geral':abaPedida;
  const comLista=!SEM_LISTA.includes(aba);
  const [busca,setBusca]=useState('');const [consulta,setConsulta]=useState('');const [versao,setVersao]=useState(0);
  const [carregando,setCarregando]=useState(false);const [enviando,setEnviando]=useState(false);
@@ -96,11 +100,13 @@ export default function Administracao({usuario,catalogo,navegar,notificar,recarr
   ...(administrador?[{nome:'Site',Icone:Palette,abas:[['site','Editor do site'],['banners','Banners'],['aparencia','Cenário']]} satisfies Grupo]:[]),
   ...(pode('videos')&&usuario.papel!=='editor'?[{nome:'Acervo',Icone:Clapperboard,abas:[['catalogo','Acervo']]} satisfies Grupo]:[]),
   ...(pode('eventos')?[{nome:'Eventos',Icone:CalendarHeart,abas:[['eventos','Eventos']]} satisfies Grupo]:[]),
-  ...(administrador?[{nome:'Testes',Icone:FlaskConical,abas:[['anuncios','Propaganda'],['evolucao','Níveis'],['emblemas','Emblemas']]} satisfies Grupo]:[]),
+  ...(administrador&&testes?[{nome:'Testes',Icone:FlaskConical,abas:[['anuncios','Propaganda'],['evolucao','Níveis'],['emblemas','Emblemas']]} satisfies Grupo]:[]),
   ...(pode('historico')?[{nome:'Histórico',Icone:History,abas:[['registros','Histórico']]} satisfies Grupo]:[]),
  ];
  const grupo=grupos.find(g=>g.abas.some(([id])=>id===aba))||grupos[0];
  const abrir=(id:string,novoAlvo='')=>{setAba(id);setAlvo(novoAlvo);setPendente(null);setSucesso('');const q=new URLSearchParams({p:'admin'});if(id!=='geral')q.set('s',id);if(novoAlvo)q.set('alvo',novoAlvo);window.history.replaceState({},'','/?'+q);};
+ /** Desligar também encerra o que estava sendo simulado. */
+ const mudarTestes=(liga:boolean)=>{setTestes(liga);try{localStorage.setItem(CHAVE_TESTES,liga?'sim':'nao');}catch{/* Vale só agora. */}if(!liga)salvarSimulacao({anuncios:false,bloqueador:'desligado'});};
  const comuns:PropsAdmin={usuario:{id:usuario.id||'',papel:usuario.papel||'',xp:usuario.xp},administrador,catalogo,notificar,recarregar,navegar,abrir,alvo};
  const faixa=useRef<HTMLElement>(null);
  // No celular a faixa rola sozinha até a área aberta, sem mexer na página.
@@ -112,6 +118,7 @@ export default function Administracao({usuario,catalogo,navegar,notificar,recarr
   {grupo.abas.length>1&&<nav className="segmentos" aria-label={grupo.nome}>{grupo.abas.map(([id,rotulo])=><button type="button" key={id} aria-current={aba===id?'page':undefined} disabled={enviando} onClick={()=>abrir(id)}>{rotulo}</button>)}</nav>}
   <div className="admin-cena" key={aba}>
   <Modulo area="admin" compacto>
+  {aba==='geral'&&administrador&&<Saude/>}
   {aba==='geral'&&administrador&&<CopiaSeguranca notificar={notificar}/>}
   {aba==='geral'&&videos&&!administrador&&<button type="button" className="button button-primary eq-editar" onClick={()=>navegar('acervo-admin')}><SquarePen size={17}/>Vídeos e acervo</button>}
   {aba==='geral'&&pode('videos')&&<PublicarHoje navegar={navegar} podeEditar={videos}/>}
@@ -130,6 +137,7 @@ export default function Administracao({usuario,catalogo,navegar,notificar,recarr
   {aba==='evolucao'&&administrador&&usuario.id&&<EvolucaoAdmin xp={usuario.xp||0} notificar={notificar} recarregar={recarregar}/>}
   {aba==='anuncios'&&administrador&&<AdminAnuncios/>}
   {aba==='geral'&&administrador&&<Modulo area="admin" silencioso><LimparAcervo notificar={notificar} recarregar={recarregar}/></Modulo>}
+  {aba==='geral'&&administrador&&<div className="testes-chave"><div><b>Área de testes</b><small>Simular propaganda, níveis e emblemas. Só aparece para você, neste aparelho.</small></div><button type="button" className="button" aria-pressed={testes} onClick={()=>mudarTestes(!testes)}>{testes?'Desligar':'Ligar'}</button></div>}
   {aba==='emblemas'&&administrador&&<AdminEmblemas/>}
   {aba==='aparencia'&&administrador&&<AparenciaAdmin notificar={notificar} recarregar={recarregar}/>}
   {aba==='banners'&&administrador&&<BannersAdmin notificar={notificar}/>}

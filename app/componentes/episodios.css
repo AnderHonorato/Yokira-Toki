@@ -26,3 +26,5 @@
 .episodios-publicos-item[data-atual]{border-color:color-mix(in srgb,var(--accent) 60%,transparent)!important;background:color-mix(in srgb,var(--accent) 9%,transparent)}
 @keyframes ep-encher{from{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){.ep-parado::after{animation:none}}
+
+.ep-esconder{min-height:40px;font-size:13px}.ep-esconder[aria-pressed=true]{color:var(--accent)}

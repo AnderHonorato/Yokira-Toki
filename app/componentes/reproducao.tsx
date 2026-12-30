@@ -4,6 +4,8 @@ import {editaVideos} from '@/lib/areas-equipe';
 import { usePlayerExterno } from '@/lib/som';
 import { useEffect, useRef, useState } from 'react';
 import Player from './player';
+import type { Titulo } from './catalogo';
+import { TrailerReserva } from './ficha-extras';
 import {useAtividadeVideo} from './atividade-video';
 import ComentariosEpisodio from './comentarios-episodio';
 import PlayerYoutube from './player-youtube';
@@ -20,7 +22,7 @@ import { requisicaoSocial } from '@/lib/social-cliente';
 
 type Fonte = {id:string;nome:string;tipo:'direto'|'drive'|'incorporado';url:string;ordem:number;ativo:boolean;audio?:'dublado'|'legendado'|''};
 type Episodio = {id:string;titulo:string;videoUrl:string;poster:string;numero:number;sinopse?:string;duracao?:number;fontes?:Fonte[]};
-type Props = {anime?:{nome:string;sinopse:string};tituloId:string;episodioId:string;idioma:string;usuario:Record<string,unknown>|null;
+type Props = {anime?:Titulo;tituloId:string;episodioId:string;idioma:string;usuario:Record<string,unknown>|null;
  progresso:{tituloId:string;segundos:number}[];navegar:(pagina:string,parametros?:Record<string,string>)=>void};
 
 /** Duas linhas; um toque mostra o resto. */
@@ -105,12 +107,12 @@ export default function Reproducao({anime,tituloId,episodioId,idioma,usuario,pro
   espera.current=setTimeout(()=>{const i=fontes.indexOf(outra);setEscolha(outra.id);setServidor(i);if(tocava)setTrocou(outra.id);setIncorporado(outra.tipo==='direto'||!tocava?'':outra.id);},600);
  };
  async function vistoSozinho(){if(vistos.includes(episodioId))return;try{await requisicaoSocial(null,{acao:'episodio-visto',episodioId,visto:true});setVersaoVisto(v=>v+1);}catch{/* Dá para marcar no botão. */}}
- const tituloEp=atual?(episodios.length>1?`${atual.numero}. ${atual.titulo}`:atual.titulo):'Reprodução';
+ const tituloEp=atual?(episodios.length>1?`${atual.numero}. ${atual.titulo}`:atual.titulo):erro?'Vídeo fora do ar':'Reprodução';
  const inicio=posicoes[chavePosicao]??(usuario?progresso.find(item=>item.tituloId===`episodio:${episodioId}`)?.segundos:atual&&lerParei(episodioId))??0;
  const comum=atual&&fonte&&{titulo:tituloEp,poster:atual.poster,qualidades,continuar:trocou===fonte.id,inicio,onProgresso:(segundos:number)=>void salvar(segundos),episodio:contexto,aoFalhar};
  const chave=episodioId+fonte?.id+remontagem;
  return <section className="player-page"><div className="page-heading"><div className="ep-titulo">{anime&&<button type="button" className="ep-anime" onClick={()=>navegar('titulo',{id:tituloId})}>{anime.nome}</button>}<h1>{tituloEp}</h1></div></div>
-  <div data-palco>{carregando?<p role="status" className="palco-espera">Carregando episódio…</p>:erro?<div className="empty-state" role="alert"><h2>{erro}</h2><button className="button" onClick={()=>setTentativa(valor=>valor+1)}>Tentar novamente</button></div>:atual&&(escolhendo?<EscolherServidor fontes={fontes} poster={atual.poster} titulo={atual.titulo} escolher={qualidades.escolher} ultimo={preferida.servidor}/>:youtube&&comum?<PlayerYoutube key={chave} id={youtube} {...comum}/>:fonte?.tipo==='direto'&&comum?<Player key={chave} url={fonte.url} idioma={idioma} {...comum}/>:fonte&&<PlayerExterno key={chave} url={fonte.url} titulo={tituloEp} poster={atual.poster} qualidades={qualidades} direto={trocou===fonte.id} aoAbrir={()=>setIncorporado(fonte.id)} minutos={usuario?atual.duracao:0} aoTerminar={()=>void vistoSozinho()}/>)}</div>
+  <div data-palco>{carregando?<p role="status" className="palco-espera">Carregando episódio…</p>:erro?<div className="palco-reserva"><TrailerReserva titulo={anime} aviso={erro==='Este episódio está indisponível.'?erro:'O vídeo não respondeu agora.'} tentar={()=>setTentativa(valor=>valor+1)}/></div>:atual&&(escolhendo?<EscolherServidor fontes={fontes} poster={atual.poster} titulo={atual.titulo} escolher={qualidades.escolher} ultimo={preferida.servidor}/>:youtube&&comum?<PlayerYoutube key={chave} id={youtube} {...comum}/>:fonte?.tipo==='direto'&&comum?<Player key={chave} url={fonte.url} idioma={idioma} {...comum}/>:fonte&&<PlayerExterno key={chave} url={fonte.url} titulo={tituloEp} poster={atual.poster} qualidades={qualidades} direto={trocou===fonte.id} aoAbrir={()=>setIncorporado(fonte.id)} minutos={usuario?atual.duracao:0} aoTerminar={()=>void vistoSozinho()}/>)}</div>
   {!carregando&&!erro&&atual&&<>
    {audios.length>1&&<div className="ep-audio" role="group" aria-label="Áudio">{(['legendado','dublado'] as const).map(a=><button key={a} type="button" aria-pressed={audio===a} onClick={()=>trocarAudio(a)}>{a==='dublado'?'Dublado':'Legendado'}</button>)}</div>}
    {!escolhendo&&fontes.length>1&&<TrocarServidor fontes={fontes} atual={fonte.id} escolher={qualidades.escolher}/>}

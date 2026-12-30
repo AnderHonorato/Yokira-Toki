@@ -14,12 +14,18 @@ export function NotaComunidade({ id }: { id: string }) {
  const n = useNotas()?.[id];
  return n ? <span className="nota-comunidade" title="Média das notas que as pessoas deram na própria lista"><Users size={15} aria-hidden="true"/><b>{n[0].toFixed(1)}</b><small>{n[1]} {n[1] === 1 ? 'voto' : 'votos'}</small></span> : null;
 }
-export function BotaoTrailer({ titulo }: { titulo: Titulo }) {
+export function BotaoTrailer({ titulo, principal = false }: { titulo: Titulo; principal?: boolean }) {
  const id = idDoTrailer(titulo.trailer), janela = useRef<HTMLDialogElement>(null), [aberto, setAberto] = useState(false);
  if (!id) return null;
  const fechar = () => { janela.current?.close(); setAberto(false); };
- return <><button type="button" className="button" onClick={() => { setAberto(true); janela.current?.showModal(); }}><Clapperboard size={17}/>Trailer</button>
+ return <><button type="button" className={principal ? 'button button-primary botao-trailer' : 'button botao-trailer'} onClick={() => { setAberto(true); janela.current?.showModal(); }}><Clapperboard size={17}/>{principal ? 'Ver trailer' : 'Trailer'}</button>
   <dialog ref={janela} className="trailer-janela" aria-label={`Trailer de ${titulo.nome}`} onCancel={() => setAberto(false)} onClick={e => { if (e.target === e.currentTarget) fechar(); }}>{aberto && <div><header><b>{titulo.nome}</b><button type="button" aria-label="Fechar trailer" onClick={fechar}><X size={20}/></button></header><PlayerYoutube id={id} titulo={`Trailer: ${titulo.nome}`} poster={titulo.capa || titulo.poster}/></div>}</dialog></>;
+}
+/** Sem vídeo ou com o vídeo fora do ar, o trailer oficial ocupa o lugar da tela vazia. */
+export function TrailerReserva({ titulo, aviso, tentar }: { titulo?: Titulo; aviso: string; tentar?: () => void }) {
+ const id = idDoTrailer(titulo?.trailer);
+ return <div className="trailer-reserva" data-sem={!id || undefined}><header role={tentar ? 'alert' : undefined}><Clapperboard size={20} aria-hidden="true"/><p><b>{aviso}</b>{id && <small>Enquanto isso, veja o trailer.</small>}</p>{tentar && <button type="button" className="button button-subtle" onClick={tentar}>Tentar de novo</button>}</header>
+  {id && titulo && <PlayerYoutube id={id} titulo={`Trailer: ${titulo.nome}`} poster={titulo.capa || titulo.poster}/>}</div>;
 }
 /** Temporadas e filmes da mesma história, numerados. */
 export function OrdemParaAssistir({ titulo, dados, navegar }: { titulo: Titulo; dados: Titulo[]; navegar: Navegar }) {
