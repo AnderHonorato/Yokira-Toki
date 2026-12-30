@@ -4,7 +4,7 @@ import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { paginaPronta } from "./paginas-prontas";
 import { trancarScripts } from "./csp";
 import { passouDoLimite, type Limites } from "./limite";
-import { getDb } from "../db";
+import { bancoDuplo, getDb } from "../db";
 import { avisarEpisodios } from "../lib/servidor/aparelho";
 import { avisarFalhas } from "../lib/servidor/alerta-falhas";
 import { limparTecnico } from "../lib/servidor/painel-equipe";
@@ -53,8 +53,10 @@ const worker = {
     }
     return proteger(await trancarScripts(await paginaPronta(request, env as unknown as { DB?: D1Database; VERSAO?: string }, ctx, async r => runWithConnectorBinding(binding, () => handler.fetch(r, env, ctx)))));
   },
-  /** A cada 15 minutos: avisa no aparelho quem salvou um anime que ganhou episódio. */
+  /** A cada 15 minutos: devolve o que ficou no reserva e avisa no aparelho quem salvou um anime que ganhou episódio. */
   async scheduled(evento: ScheduledController) {
+    // Primeiro, o principal recebe o que ficou anotado no reserva durante uma queda.
+    await bancoDuplo()?.devolver(40).catch(() => {});
     await avisarEpisodios(getDb(), evento.scheduledTime, 15 * 60_000).catch(() => {});
     await avisarFalhas(getDb(), evento.scheduledTime).catch(() => {});
     const hora = new Date(evento.scheduledTime);

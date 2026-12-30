@@ -45,3 +45,13 @@ npx wrangler d1 execute DB --remote --config dist/server/wrangler.json --command
 ## Recuperar senha por e-mail
 
 Sem configurar nada, um administrador cria o link em Pessoas. Para o site enviar sozinho, salve `RESEND_API_KEY` e `EMAIL_REMETENTE` como segredos do Worker.
+
+## Banco reserva
+
+O D1 grátis tem limite diário de leituras. Quando ele acaba, login e chat passam para um banco reserva (Turso/libSQL).
+
+- Ligar: no Worker `yokira`, crie o segredo `RESERVA_TOKEN` com o token do banco no Turso. Sem ele, o site usa só o D1.
+- Dia normal: o D1 responde e cada gravação é copiada para o reserva em segundo plano.
+- Queda: o reserva responde e anota as gravações em `_diario`. Quando o D1 volta, elas são repetidas nele, uma vez só cada.
+- Publicar sem `SEM_BANCO` renova o reserva com a cópia do D1 (`scripts/encher-reserva.mjs`).
+- Registros que o D1 recusar ficam em `_diario`, com o motivo em `falhou`.
