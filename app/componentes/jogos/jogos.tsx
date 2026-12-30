@@ -37,7 +37,9 @@ function Arcade({ modo, catalogo, logado, aoMudar }: { modo: ModoArcade; catalog
 export default function Jogos({ catalogo, logado, modo, navegar, aoMudar }: Omit<DiarioProps, 'navegar'> & { navegar: Navegar; modo?: string }) {
  const atual = MODOS.find(m => m === modo && m !== 'tier'), capas = comCapa(catalogo);
  useEffect(() => { aquecer(); }, []);
- if (!atual) return <>{modo && <p className="jg-aviso" role="alert">Este jogo não existe. Escolha outro.</p>}<Vitrine catalogo={catalogo} navegar={navegar}/></>;
+ // Links antigos da tier list, guardados em avisos, ainda chegam por aqui.
+ const antigo = modo === 'tier'; useEffect(() => { if (antigo) navegar('tier', { id: 'nova' }); }, [antigo, navegar]);
+ if (!atual) return <>{modo && !antigo && <p className="jg-aviso" role="alert">Este jogo não existe. Escolha outro.</p>}<Vitrine catalogo={catalogo} navegar={navegar}/></>;
  const d: DiarioProps = { catalogo, logado, navegar, aoMudar }, minimo = atual === 'torneio' ? 8 : atual === 'memoria' ? 6 : 4;
  return <section className="jg" data-modo={atual} style={estilo({ '--c': COR[atual] })}><header className="jg-topo"><button type="button" aria-label="Voltar aos jogos" onClick={() => navegar('jogos')}><ArrowLeft size={21}/></button><h1>{NOMES[atual][0]}</h1></header>
   {capas.length < minimo ? <p className="jg-espera">Ainda faltam animes no acervo para este jogo.</p> : ehArcade(atual) ? <Arcade key={atual} modo={atual} catalogo={catalogo} logado={logado} aoMudar={aoMudar}/> : atual === 'adivinhe' ? <Adivinhe {...d}/> : atual === 'quiz' ? <Quiz {...d}/> : atual === 'duelo' ? <Duelo {...d}/> : atual === 'torneio' ? <Torneio {...d}/> : <Pacote {...d}/>}
