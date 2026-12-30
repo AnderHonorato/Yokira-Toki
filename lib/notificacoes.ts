@@ -1,3 +1,4 @@
+import { MODOS } from './jogos-regras';
 export type Notificacao = {
     id: string; tipo: 'conquista' | 'nivel' | 'amizade' | 'aviso'; titulo: string; descricao: string; destino: string;
     badgeId?: string | null;
@@ -20,7 +21,7 @@ export function origemNotificacao(destino: unknown): { pagina: string; params: R
     for (const [nome, valor] of url.searchParams) {
         if (nome === 'p') continue;
         if (!permitidos[pagina].includes(nome) || !(pagina === 'admin' ? /^[a-zA-Z0-9:_-]{1,200}$/ : /^[a-zA-Z0-9_-]{1,160}$/).test(valor)) return padrao;
-        if (nome === 'modo' && !['adivinhe', 'gacha', 'duelo', 'tier', 'quiz', 'torneio'].includes(valor)) return padrao;
+        if (nome === 'modo' && !(MODOS as readonly string[]).includes(valor)) return padrao;
         if (nome === 'aba' && pagina === 'descobrir' && !['hoje', 'semana', 'mata', 'missoes', 'temporada', 'bolao', 'pedidos', 'retrospectiva'].includes(valor)) return padrao;
         if (nome === 'aba' && pagina === 'amizades' && !['amigos','recebidas','enviadas','bloqueados'].includes(valor)) return padrao;
         params[nome] = valor;

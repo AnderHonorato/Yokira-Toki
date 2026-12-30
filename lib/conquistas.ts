@@ -74,7 +74,7 @@ export const conquistas: readonly ConquistaDefinicao[] = [
  ...familia('album', 'dragao', '#ffd98a', 'cartas', n => `Junte ${n} cartas diferentes.`, [
   ['album-10', 10, 'Primeiro baralho'], ['album-30', 30, 'Mão cheia'], ['album-75', 75, 'Colecionador de cartas'], ['album-150', 150, 'Dono do baralho']]),
  unica('explorador-jogos', 'Todos os caminhos', 'Experimente 4 modos de jogo.', 'epica', 'oni', '#a9a0ff', 4, 'modos'),
- unica('mestre-modos', 'Senhor das arenas', 'Jogue os 6 modos.', 'mitica', 'oni', '#c9a6ff', 6, 'modos', true),
+ unica('mestre-modos', 'Senhor das arenas', 'Jogue os 12 modos.', 'mitica', 'oni', '#c9a6ff', 12, 'modos', true),
  unica('coruja', 'Coruja', 'Participe de madrugada.', 'lendaria', 'lua', '#8f9bff', 1, 'madrugada', true),
  unica('gosto-perfeito', 'Gosto impecável', 'Dê 10 notas máximas.', 'lendaria', 'fenix', '#fff0a6', 10, 'notasMaximas', true),
  ...CATEGORIAS.flatMap(c => c.titulos.map((titulo, i): ConquistaDefinicao => ({ badgeId: `cat-${c.id}-${i + 1}`, titulo, descricao: `Some ${METAS_CATEGORIA[i].toLocaleString('pt-BR')} pontos em ${c.genero}.`,

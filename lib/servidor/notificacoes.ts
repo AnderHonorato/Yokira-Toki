@@ -17,6 +17,11 @@ export function registrarNivelAlcancado(usuarioId: string, pontos: number, desti
             'Esta participação abriu um novo capítulo da sua jornada.',${origem},${Date.now()}
         from usuarios where id=${usuarioId} and changes()>0 and xp>=100 and xp%100<${pontos}`;
 }
+/** Só os níveis mais recentes viram aviso: um salto de milhares de níveis não pode criar (nem reler) milhares de linhas. */
+const NIVEIS_NO_SINO = 12;
+/** Os avisos que contam para a pessoa: conquistas e os últimos níveis. Cada metade tem o seu índice, então o custo não cresce com o acúmulo antigo. */
+const meus = (id: string) => sql`(select *,rowid ordem from notificacoes where usuario_id=${id} and tipo='conquista' union all
+    select *,rowid ordem from notificacoes where usuario_id=${id} and evento in (select 'nivel:'||(cast(max(0,u.xp)/100 as integer)+1-k.value) from usuarios u,json_each(${JSON.stringify(Array.from({ length: NIVEIS_NO_SINO }, (_, i) => i))}) k where u.id=${id}))`;
 const colunas = sql`id,tipo,titulo,descricao,destino,criado_em as criadoEm,lida_em as lidaEm,celebrada_em as celebradaEm,badge_id as badgeId`;
 function eventos(resultado: { results?: unknown[] }): Notificacao[] {
     return ((resultado.results || []) as Notificacao[]).map(item => ({
@@ -34,14 +39,14 @@ export async function paginaNotificacoes(db: Db, usuario: Usuario, leve = false,
         // A checagem automática só lê; a apuração completa roda ao entrar, ao ganhar pontos e de tempos em tempos.
         ...(leve ? [] : sincronizarConquistas(id, await mapaCategorias(db))),
         ...(leve ? [] : [sql`with recursive niveis(n,limite) as (
-                select 2,cast(max(0,xp)/100 as integer)+1 from usuarios where id=${id} and xp>=100
+                select max(2,cast(max(0,xp)/100 as integer)+2-${sql.raw(String(NIVEIS_NO_SINO))}),cast(max(0,xp)/100 as integer)+1 from usuarios where id=${id} and xp>=100
                 union all select n+1,limite from niveis where n<limite
             ) insert or ignore into notificacoes(id,usuario_id,evento,tipo,titulo,descricao,destino,criado_em)
             select lower(hex(randomblob(16))),${id},'nivel:'||n,'nivel','Nível '||n||' alcançado',
                 'Sua participação abriu um novo capítulo da sua jornada.','/?p=perfil',${agora} from niveis`]),
-        sql`select coalesce(sum(tipo<>'nivel'),0)+coalesce(max(tipo='nivel'),0) n from notificacoes where usuario_id=${id} and apagada=0 and lida_em is null`, contarSociais(id), contarAvisos(id),
-        antes ? sql`select 1 where 0` : sql`select ${colunas} from notificacoes where usuario_id=${id} and celebrada_em is null order by criado_em desc limit 500`,
-        sql`select ${colunas} from notificacoes where usuario_id=${id} and apagada=0 and celebrada_em is not null ${antes ? sql`and criado_em<${antes}` : sql``} order by criado_em desc,rowid desc limit ${PAGINA + 1}`,
+        sql`select coalesce(sum(tipo<>'nivel'),0)+coalesce(max(tipo='nivel'),0) n from ${meus(id)} where apagada=0 and lida_em is null`, contarSociais(id), contarAvisos(id),
+        antes ? sql`select 1 where 0` : sql`select ${colunas} from ${meus(id)} where celebrada_em is null order by 0+criado_em desc limit 500`,
+        sql`select ${colunas} from ${meus(id)} where apagada=0 and celebrada_em is not null ${antes ? sql`and criado_em<${antes}` : sql``} order by 0+criado_em desc,ordem desc limit ${PAGINA + 1}`,
         listarNotificacoesSociais(id, antes),
         ...(leve ? [] : [gerarAvisosEpisodio(id)]),
         listarAvisos(id, antes),
@@ -61,8 +66,8 @@ export async function apagarNotificacoes(db: Db, usuario: Usuario, p: Record<str
     const grupos = ids ? Array.from({ length: Math.ceil(ids.length / 80) }, (_, i) => sql`id in (${sql.join(ids.slice(i * 80, i * 80 + 80).map(id => sql`${id}`), sql`,`)})`) : [p.todas === true ? sql`1=1` : sql`lida_em is not null`];
     // Apagar também lê: o que sai da lista não pode continuar contando no sino.
     const agora = Date.now(), some = sql`apagada=1,lida_em=coalesce(lida_em,${agora})`;
-    if (!ids && p.niveis === true) { await loteAtomico(db, [sql`update notificacoes set ${some} where usuario_id=${eu} and tipo='nivel' and celebrada_em is not null`]); return { ok: true }; }
-    await loteAtomico(db, grupos.flatMap(qual => [sql`update notificacoes set ${some} where usuario_id=${eu} and celebrada_em is not null and ${qual}`,
+    if (!ids && p.niveis === true) { await loteAtomico(db, [sql`update notificacoes set ${some} where id in (select id from ${meus(eu)} where tipo='nivel' and celebrada_em is not null)`]); return { ok: true }; }
+    await loteAtomico(db, grupos.flatMap(qual => [sql`update notificacoes set ${some} where +usuario_id=${eu} and ${ids ? qual : sql`id in (select id from ${meus(eu)} where ${qual})`} and celebrada_em is not null`,
         sql`update notificacoes_sociais set ${some} where usuario_id=${eu} and ${qual}`, sql`update avisos set ${some} where usuario_id=${eu} and ${qual}`]));
     return { ok: true };
 }
@@ -83,7 +88,7 @@ export async function verNotificacoes(db: Db, usuario: Usuario, dados: Record<st
     const resultados = await loteAtomico(db, filtros.flatMap(filtro=>[sql`update notificacoes set
         lida_em=case when ${dados.ler === true ? 1 : 0}=1 then coalesce(lida_em,${agora}) else lida_em end,
         celebrada_em=case when ${dados.celebrar === true ? 1 : 0}=1 then ${agora} else celebrada_em end
-        where usuario_id=${usuario.id} and ${filtro}
+        where +usuario_id=${usuario.id} and ${ids === undefined ? sql`id in (select id from ${meus(usuario.id)})` : filtro}
         and (${dados.celebrar === true ? 1 : 0}=0 or celebrada_em is null) returning ${colunas}`,
         ...(dados.ler === true && dados.celebrar !== true ? [lerNotificacoesSociais(usuario.id, filtro), lerAvisos(usuario.id, filtro)] : [])]));
     return { eventos: resultados.flatMap(eventos) };

@@ -30,7 +30,7 @@ export const TEXTOS: Record<string, [string, string]> = {
  editorial: ['Editorial: guias e matérias de anime', 'Guias para começar, curadorias e reflexões sobre animes.'],
  forum: ['Fórum de animes', 'Converse sobre animes, teorias e indicações com outros fãs.'],
  comunidade: ['Comunidade de fãs de anime', 'Veja quem está por aqui e o que a comunidade anda assistindo.'],
- jogos: ['Jogos de anime: quiz, duelo e torneio', 'Teste o que você sabe sobre animes em jogos rápidos.'],
+ jogos: ['Jogos de anime: corrida, memória, quiz e duelo', 'Doze jogos rápidos de anime: corrida do gato, corte ninja, memória, quebra-cabeça, quiz, duelo e mais.'],
  clubes: ['Clubes de anime', 'Grupos para conversar sobre cada anime.'],
 };
 export const tituloDaPagina = (p: string, t?: { nome: string; ano: number }, genero = '') => t ? `${t.nome} (${t.ano}): sinopse, episódios e nota` : genero ? `Animes de ${genero}` : TEXTOS[p]?.[0] || '';

@@ -267,6 +267,13 @@
       "when": 1798586284345,
       "tag": "0037_atividade",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1798594230607,
+      "tag": "0038_sino_leve",
+      "breakpoints": true
     }
   ]
 }
