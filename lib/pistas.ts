@@ -87,7 +87,7 @@ export const PISTAS: { nome: string; slug?: string; pistas: string }[] = [
  { nome: 'JoJo’s Bizarre Adventure', pistas: 'poses estranhas, homens musculosos, vampiro loiro, espirito que luta stand, familia com marca de estrela' },
  { nome: 'Yu Yu Hakusho', pistas: 'garoto que morre salvando crianca e vira detetive espiritual, tiro de energia pelo dedo, torneio das trevas, cabelo vermelho rosa chicote' },
  { nome: 'Samurai X', pistas: 'samurai ruivo com cicatriz em cruz no rosto, espada de lamina invertida, nao mata mais, era meiji' },
- { nome: 'Toradora!', pistas: 'baixinha brava com espada de madeira, garoto com cara de mau que limpa, romance escolar comedia' },
+ { nome: 'Toradora!', slug: 'toradora', pistas: 'baixinha brava com espada de madeira, garoto com cara de mau que limpa, romance escolar comedia' },
  { nome: 'Kaguya-sama: Love is War', slug: 'kaguya-sama', pistas: 'dois genios que nao querem se declarar, conselho estudantil, romance comedia, olho vermelho cabelo preto' },
  { nome: 'Dr. Stone', slug: 'dr-stone', pistas: 'mundo inteiro virou pedra, ciencia reconstruir a civilizacao, cabelo verde e branco para cima, cientista' },
  { nome: 'The Promised Neverland', slug: 'the-promised-neverland', pistas: 'orfanato onde criancas viram comida de demonio, fuga, menina de cabelo laranja, numero no pescoco' },

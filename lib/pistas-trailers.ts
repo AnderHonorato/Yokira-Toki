@@ -23,4 +23,13 @@ export const PISTAS_TRAILERS: [nome: string, slug: string, pistas: string][] = [
  ["Blue Exorcist","blue-exorcist","filho do diabo, chamas azuis, escola de exorcistas, espada que libera poder, irmaos gemeos, menino com rabo e orelhas pontudas"],
  ["Komi Can’t Communicate","komi-cant-communicate","menina linda que nao consegue falar, cem amigos, escreve no quadro e no caderno, ansiedade para conversar, cabelo preto longo com orelhinhas de gato"],
  ["Overlord","overlord","esqueleto feiticeiro, preso no jogo como vilao, rei esqueleto com capa roxa, servos monstros leais, mulher de chifres e asas pretas, heroi do mal"],
+ ["Madoka Magica","madoka-magica","garotas magicas sombrio, bichinho branco que oferece contrato, desejo com preco terrivel, menina de cabelo rosa, viagem no tempo para salvar a amiga, bruxas"],
+ ["Gurren Lagann","gurren-lagann","robo gigante com broca, vila subterranea, oculos escuros pontudos, furar o ceu, robos que crescem ate o tamanho de galaxias, homem sem camisa de cabelo azul"],
+ ["Death Parade","death-parade","bar depois da morte, jogos para julgar almas, barman de cabelo branco, dardos e boliche com a vida em jogo, mortos sem memoria"],
+ ["The Rising of the Shield Hero","the-rising-of-the-shield-hero","heroi com escudo, acusado injustamente por princesa, menina guaxinim, passaro gigante que puxa carroca, quatro herois lendarios, outro mundo"],
+ ["Akame ga Kill!","akame-ga-kill","grupo de assassinos contra o imperio, espada que mata com um corte, menina de olhos vermelhos e cabelo preto, todo mundo morre, general do gelo"],
+ ["Blue Box","blue-box","romance com esporte na escola, badminton e basquete, menina mora na casa do menino, treino de manha no ginasio, ginastica ritmica"],
+ ["Mashle: Magia e Músculos","mashle","menino sem magia muito forte, escola de magia parodia, adora bomba de creme, cabelo de tigela preto, vence feiticos no soco"],
+ ["86 Eighty-Six","86-eighty-six","pilotos que o governo diz nao existir, robos aranha de guerra, major de cabelo prateado fala pelo radio, discriminacao, ceifador que carrega nomes dos mortos"],
+ ["Dororo","dororo","samurai com bracos de espada, recupera partes do corpo ao matar demonios, pai vendeu o filho, crianca ladra, japao antigo"],
 ];

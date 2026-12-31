@@ -21,7 +21,11 @@ async function anilist(ids) {
  }
  return saida;
 }
-const novos = itens.filter(x => !velhos.some(v => v.slug === x.slug) && !antigos.includes(`"slug": "${x.slug}"`)); console.log(`${novos.length} novos de ${itens.length}`); if (!novos.length) process.exit();
+// O mesmo anime pode já estar no site com outro endereço: compara todos os nomes conhecidos.
+const chave = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), pistas = readFileSync(new URL('lib/pistas.ts', raiz), 'utf8');
+const conhecidos = new Set([...[...antigos.matchAll(/"nome": "([^"]+)"/g)].map(m => m[1]), ...[...pistas.matchAll(/^ '[\w-]+': \{ nomes: '([^']+)'/gm)].flatMap(m => m[1].split(', '))].map(chave));
+const repetido = x => [x.nome, ...x.nomes.split(', ')].some(n => conhecidos.has(chave(n))) && (console.log('FORA', x.nome, 'já está no site com outro endereço'), true);
+const novos = itens.filter(x => !velhos.some(v => v.slug === x.slug) && !antigos.includes(`"slug": "${x.slug}"`) && !repetido(x)); console.log(`${novos.length} novos de ${itens.length}`); if (!novos.length) process.exit();
 const fichas = await anilist(novos.map(x => x.anilist)), vistos = new Map(fichas), dono = new Map(novos.map(x => [x.slug, new Set([x.anilist])]));
 // A página vale pela história inteira: soma os episódios de todas as temporadas ligadas.
 for (let volta = 0; volta < 9; volta++) {
