@@ -30,3 +30,5 @@ export const tierLists = sqliteTable('tier_lists', {
 export const verificacoesIdade = sqliteTable('verificacoes_idade', {
  usuarioId: text('usuario_id').primaryKey().notNull().references(() => usuarios.id, { onDelete: 'cascade' }), adulto: integer('adulto').notNull(), tentativas: integer('tentativas').notNull().default(1), criadoEm: integer('criado_em').notNull(),
 }, t => [check('verificacoes_idade_adulto', sql`${t.adulto} IN (0,1)`)]);
+/** Gravações feitas no banco reserva durante uma queda e já repetidas aqui: cada uma entra uma vez só. */
+export const diarioFeito = sqliteTable('diario_feito', { id: text('id').primaryKey().notNull(), em: integer('em').notNull() });

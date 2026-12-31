@@ -281,6 +281,13 @@
       "when": 1798594290607,
       "tag": "0039_equipe_filler",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798663000000,
+      "tag": "0040_diario_reserva",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,9 @@ if (!/^[0-9a-f-]{36}$/.test(id || '')) {
   console.error('Defina D1_ID com o identificador mostrado por: npx wrangler d1 create yokira');
   process.exit(1);
 }
+// Endereço do banco reserva. A chave fica só na Cloudflare, no segredo RESERVA_TOKEN; sem ela, o reserva não é usado.
+process.env.RESERVA_URL ??= 'https://yokirabase-anderhonorato.aws-sa-east-1.turso.io';
+if (process.env.HTTPS_PROXY) process.env.NODE_USE_ENV_PROXY ??= '1';
 const rodar = (...args) => execFileSync(process.execPath, args, { stdio: 'inherit' });
 const wrangler = 'node_modules/wrangler/bin/wrangler.js';
 const caminho = 'dist/server/wrangler.json';
@@ -24,6 +27,7 @@ config.r2_buckets = process.env.SEM_R2 ? [] : [{ binding: 'BUCKET', bucket_name:
 config.ratelimits = [{ name: 'LIMITE_VISITA', namespace_id: '7001', simple: { limit: 600, period: 60 } }, { name: 'LIMITE_FALHA', namespace_id: '7002', simple: { limit: 10, period: 60 } }];
 // O servidor lê daqui a cópia pública quando o banco falha.
 config.assets = { ...config.assets, binding: 'ASSETS' };
+if (process.env.RESERVA_URL) config.vars = { ...config.vars, RESERVA_URL: process.env.RESERVA_URL };
 config.triggers = { crons: ['*/15 * * * *'] };
 config.vars = { ...config.vars, HOSPEDAGEM_PROPRIA: '1', VERSAO: `${readFileSync('dist/server/BUILD_ID', 'utf8').trim()}-${Date.now().toString(36)}` };
 writeFileSync(caminho, JSON.stringify(config));
@@ -40,6 +44,8 @@ else {
   }
   const copia = existsSync('copias') && readdirSync('copias').filter(a => a.endsWith('.sql')).sort().at(-1);
   if (copia) rodar('scripts/guardar-publico.mjs', `copias/${copia}`, 'dist/client/guardado');
+  // Com cópia nova do principal, o banco reserva começa igual a ele.
+  if (copia && process.env.RESERVA_URL && !process.env.SEM_BANCO) try { rodar('scripts/encher-reserva.mjs', `copias/${copia}`); } catch { console.error('O banco reserva não foi atualizado; o site segue com a cópia anterior.'); }
   rodar(wrangler, 'deploy', '--config', caminho);
 }
 // Deixa as páginas principais montadas antes de alguém pedir.

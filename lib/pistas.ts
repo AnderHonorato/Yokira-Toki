@@ -1,4 +1,4 @@
-import { TRAILERS } from './catalogo-trailers';
+import { PISTAS_TRAILERS } from './pistas-trailers';
 /** Outros nomes e trailers oficiais dos títulos que vêm com o site. O que a equipe preencher no editor vale mais. */
 export const FICHAS: Record<string, { nomes: string; trailer?: string }> = {
  bleach: { nomes: 'Bleach: Sennen Kessen-hen, Bleach TYBW, Guerra Sangrenta dos Mil Anos', trailer: 'fzR82oXbjnY' },
@@ -61,7 +61,7 @@ export const PISTAS: { nome: string; slug?: string; pistas: string }[] = [
  { nome: 'Mob Psycho 100', slug: 'mob-psycho-100', pistas: 'menino de cabelo tigela preto com poder psiquico, vidente falso mestre, exorcista enganador, explode de emocao em porcentagem, espirito verde' },
  { nome: 'Haikyu!!', slug: 'haikyu', pistas: 'volei escola, baixinho de cabelo laranja que pula alto, levantador serio, time de esporte, corvos quadra' },
  { nome: 'Blue Lock', slug: 'blue-lock', pistas: 'futebol atacante egoista, prisao de treino, trezentos jogadores, chuteira gol' },
- { nome: 'Kuroko no Basket', pistas: 'basquete, jogador invisivel de cabelo azul, geracao dos milagres' },
+ { nome: 'Kuroko no Basket', slug: 'kuroko-no-basket', pistas: 'basquete, jogador invisivel de cabelo azul, geracao dos milagres' },
  { nome: 'Slam Dunk', pistas: 'basquete antigo, delinquente ruivo alto, joga para impressionar a garota' },
  { nome: 'Your Name', slug: 'your-name', pistas: 'troca de corpo menino e menina, cometa, filme romance que faz chorar, fita vermelha no cabelo, cidade e interior, esquecer o nome' },
  { nome: 'A Viagem de Chihiro', slug: 'a-viagem-de-chihiro', pistas: 'pais que viram porco, casa de banho de espiritos, fantasma de mascara branca sem rosto, bruxa velha cabeca grande, menino que vira dragao branco, menina perdida em outro mundo, filme ghibli, trem na agua' },
@@ -70,10 +70,10 @@ export const PISTAS: { nome: string; slug?: string; pistas: string }[] = [
  { nome: 'Princesa Mononoke', pistas: 'menina criada por lobos, espirito da floresta, javali gigante, cervo, filme ghibli natureza' },
  { nome: 'A Voz do Silêncio', slug: 'a-voz-do-silencio', pistas: 'menina surda, bullying escola, arrependimento, lingua de sinais, filme que faz chorar, aparelho auditivo, x no rosto das pessoas' },
  { nome: 'Violet Evergarden', slug: 'violet-evergarden', pistas: 'garota de cabelo loiro que escreve cartas, bracos de metal, ex soldado, aprender o que e amor, faz chorar muito, maquina de escrever, broche verde' },
- { nome: 'Your Lie in April', pistas: 'pianista e violinista, garota loira que toca violino doente, musica classica, faz chorar, menino que nao ouve o piano' },
+ { nome: 'Your Lie in April', slug: 'your-lie-in-april', pistas: 'pianista e violinista, garota loira que toca violino doente, musica classica, faz chorar, menino que nao ouve o piano' },
  { nome: 'Steins;Gate', slug: 'steins-gate', pistas: 'viagem no tempo, micro-ondas telefone que manda mensagem para o passado, cientista maluco de jaleco, garota ruiva genio, laboratorio, banana gelatina' },
  { nome: 'Re:Zero', slug: 're-zero', pistas: 'morre e volta no tempo, outro mundo isekai, menino de agasalho, empregada de cabelo azul gemea rosa, meio elfa de cabelo prata' },
- { nome: 'That Time I Got Reincarnated as a Slime', pistas: 'reencarna como slime gosma azul, outro mundo isekai, constroi cidade de monstros, engole poderes' },
+ { nome: 'That Time I Got Reincarnated as a Slime', slug: 'tensura', pistas: 'reencarna como slime gosma azul, outro mundo isekai, constroi cidade de monstros, engole poderes' },
  { nome: 'Solo Leveling', slug: 'solo-leveling', pistas: 'cacador fraco que sobe de nivel sozinho, exercito de sombras, portal masmorra, adagas, homem de cabelo preto olho azul' },
  { nome: 'Vinland Saga', slug: 'vinland-saga', pistas: 'viking, vinganca pelo pai, garoto loiro com duas adagas, guerra inglaterra navio, fazenda escravo' },
  { nome: 'Cowboy Bebop', slug: 'cowboy-bebop', pistas: 'cacadores de recompensa no espaco, jazz, nave, homem de terno azul e cabelo volumoso, cachorro corgi, garota ruiva hacker, futuro' },
@@ -87,13 +87,13 @@ export const PISTAS: { nome: string; slug?: string; pistas: string }[] = [
  { nome: 'JoJo’s Bizarre Adventure', pistas: 'poses estranhas, homens musculosos, vampiro loiro, espirito que luta stand, familia com marca de estrela' },
  { nome: 'Yu Yu Hakusho', pistas: 'garoto que morre salvando crianca e vira detetive espiritual, tiro de energia pelo dedo, torneio das trevas, cabelo vermelho rosa chicote' },
  { nome: 'Samurai X', pistas: 'samurai ruivo com cicatriz em cruz no rosto, espada de lamina invertida, nao mata mais, era meiji' },
- { nome: 'Toradora!', pistas: 'baixinha brava com espada de madeira, garoto com cara de mau que limpa, romance escolar comedia' },
+ { nome: 'Toradora!', slug: 'toradora', pistas: 'baixinha brava com espada de madeira, garoto com cara de mau que limpa, romance escolar comedia' },
  { nome: 'Kaguya-sama: Love is War', slug: 'kaguya-sama', pistas: 'dois genios que nao querem se declarar, conselho estudantil, romance comedia, olho vermelho cabelo preto' },
  { nome: 'Dr. Stone', slug: 'dr-stone', pistas: 'mundo inteiro virou pedra, ciencia reconstruir a civilizacao, cabelo verde e branco para cima, cientista' },
- { nome: 'The Promised Neverland', pistas: 'orfanato onde criancas viram comida de demonio, fuga, menina de cabelo laranja, numero no pescoco' },
+ { nome: 'The Promised Neverland', slug: 'the-promised-neverland', pistas: 'orfanato onde criancas viram comida de demonio, fuga, menina de cabelo laranja, numero no pescoco' },
  { nome: 'Made in Abyss', slug: 'made-in-abyss', pistas: 'buraco gigante no chao, menina loira de oculos exploradora e menino robo, fofo mas pesado' },
  { nome: 'Digimon Adventure', pistas: 'criancas em mundo digital com monstros, menino de oculos na cabeca, dinossauro que evolui, acampamento' },
  { nome: 'Sakura Card Captors', pistas: 'menina que captura cartas magicas, bichinho amarelo com asas, baculo, roupas fofas' },
 ];
 // Os que entraram com o próprio lote de pistas.
-PISTAS.push(...TRAILERS.flatMap(t => t.pistas ? [{ nome: t.nome, slug: t.slug, pistas: t.pistas }] : []));
+PISTAS.push(...PISTAS_TRAILERS.map(([nome, slug, pistas]) => ({ nome, slug, pistas })));

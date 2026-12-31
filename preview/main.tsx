@@ -1,7 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import Portal from '../app/portal';
-import { catalogo, editoriais, demonstracaoVideo } from '../lib/catalogo';
+import { catalogo, editoriais } from '../lib/catalogo';
+import { demonstracaoVideo } from '../lib/demonstracao';
 import { CENARIOS_HERO } from '../app/componentes/cenarios-hero';
 import '../app/globals.css';
 import '../app/efeitos-visuais.css';
