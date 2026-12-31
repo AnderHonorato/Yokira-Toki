@@ -7,8 +7,8 @@ export type TipoNota = 'novo' | 'melhor' | 'corrigido';
 export type Nota = { data: string; titulo: string; itens: [TipoNota, string][] };
 export const TIPOS_NOTA: Record<TipoNota, string> = { novo: 'Novo', melhor: 'Melhorou', corrigido: 'Corrigido' };
 export const NOTAS: Nota[] = [
- { data: '2026-12-31', titulo: 'Mais animes com trailer: 20 novidades', itens: [
-  ['novo', 'Anohana, Banana Fish, Beastars, Black Butler, Bungo Stray Dogs, Clannad e outros 14.'],
+ { data: '2026-12-31', titulo: 'Mais animes com trailer: 30 novidades', itens: [
+  ['novo', 'Anohana, Banana Fish, Beastars, Black Butler, Bungo Stray Dogs, Clannad e outros 24.'],
  ] },
  { data: '2026-12-30', titulo: 'Mais 54 animes no catálogo', itens: [
   ['novo', 'Attack on Titan, Demon Slayer, Death Note, Chainsaw Man, Solo Leveling e outros 49, por enquanto só com o trailer oficial.'],
